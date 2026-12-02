@@ -21,6 +21,9 @@ import {
   Film,
   Camera,
   Video,
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
@@ -32,11 +35,22 @@ interface SidebarProps {
   onClose?: () => void;
 }
 
+type SidebarSectionKey = 'overview' | 'work' | 'team';
+
 export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
   const location = useLocation();
   const { user } = useAuth();
   const theme = useAccentTheme();
   const [pendingTaskCount, setPendingTaskCount] = useState<number>(0);
+  const [isRailCollapsed, setIsRailCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('pf_sidebar_rail_collapsed') === 'true';
+  });
+  const [collapsedSections, setCollapsedSections] = useState<Record<SidebarSectionKey, boolean>>({
+    overview: false,
+    work: false,
+    team: false,
+  });
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -92,6 +106,20 @@ export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
     }
   };
 
+  const toggleRailCollapse = () => {
+    setIsRailCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('pf_sidebar_rail_collapsed', String(next));
+      }
+      return next;
+    });
+  };
+
+  const toggleSection = (key: SidebarSectionKey) => {
+    setCollapsedSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
   const sidebarClasses = `
     fixed inset-y-0 left-0 z-40 flex flex-col overflow-hidden shrink-0
     bg-white/95 dark:bg-[#161b22]/95 backdrop-blur-xl
@@ -100,7 +128,7 @@ export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
     transition-all duration-300 ease-in-out lg:static lg:h-full
     ${
       isOpen
-        ? 'w-64 translate-x-0 opacity-100'
+        ? `${isRailCollapsed ? 'w-64 lg:w-[72px]' : 'w-64'} translate-x-0 opacity-100`
         : 'w-0 -translate-x-full lg:w-0 lg:translate-x-0 opacity-0 pointer-events-none border-none'
     }
   `;
@@ -131,29 +159,62 @@ export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
           </div>
         )}
 
+        {/* Desktop Rail Collapse Toggle */}
+        <div
+          className={`hidden h-10 shrink-0 items-center border-b border-gray-200/70 px-3 dark:border-gray-800/70 lg:flex ${
+            isRailCollapsed ? 'justify-center' : 'justify-between'
+          }`}
+        >
+          {!isRailCollapsed && (
+            <span className="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+              Navigation
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={toggleRailCollapse}
+            aria-label={isRailCollapsed ? 'Expand sidebar rail' : 'Collapse sidebar rail'}
+            title={isRailCollapsed ? 'Expand sidebar' : 'Collapse to icon rail'}
+            className={`rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-200 ${theme.ringAccent}`}
+          >
+            {isRailCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+          </button>
+        </div>
+
         <nav
           aria-label="Main navigation"
-          className="custom-scrollbar flex-1 space-y-1 overflow-y-auto px-3.5 py-4"
+          className={`custom-scrollbar flex-1 space-y-1 overflow-y-auto py-3 ${
+            isRailCollapsed ? 'px-3.5 lg:px-2' : 'px-3.5'
+          }`}
         >
-          <div className="mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-            Overview
-          </div>
-          <NavItem
-            to="/dashboard"
-            icon={<LayoutGrid size={17} />}
+          <SectionHeader
             label="Overview"
-            isActive={location.pathname === '/dashboard'}
-            theme={theme}
-            onClick={handleNavClick}
+            collapsed={collapsedSections.overview}
+            railCollapsed={isRailCollapsed}
+            onToggle={() => toggleSection('overview')}
           />
-          <NavItem
-            to="/analytics"
-            icon={<BarChart2 size={17} />}
-            label="Analytics"
-            isActive={location.pathname === '/analytics'}
-            theme={theme}
-            onClick={handleNavClick}
-          />
+          {(!collapsedSections.overview || isRailCollapsed) && (
+            <div className="space-y-0.5">
+              <NavItem
+                to="/dashboard"
+                icon={<LayoutGrid size={17} />}
+                label="Overview"
+                isActive={location.pathname === '/dashboard'}
+                theme={theme}
+                collapsed={isRailCollapsed}
+                onClick={handleNavClick}
+              />
+              <NavItem
+                to="/analytics"
+                icon={<BarChart2 size={17} />}
+                label="Analytics"
+                isActive={location.pathname === '/analytics'}
+                theme={theme}
+                collapsed={isRailCollapsed}
+                onClick={handleNavClick}
+              />
+            </div>
+          )}
 
           {/* Mobile Actions: visible strictly on mobile drawers and hidden on desktop */}
           <div className="lg:hidden">
@@ -188,147 +249,221 @@ export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
             </div>
           </div>
 
-          <div className="mb-2 mt-5 px-3 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-            Work
-          </div>
-          <div className="space-y-0.5">
-            <NavItem
-              to="/projects"
-              icon={<FolderKanban size={17} />}
-              label="Projects"
-              isActive={location.pathname.startsWith('/projects')}
-              theme={theme}
-              onClick={handleNavClick}
-            />
-            <NavItem
-              to="/meetings"
-              icon={<Video size={17} />}
-              label="Meetings"
-              isActive={location.pathname === '/meetings'}
-              theme={theme}
-              onClick={handleNavClick}
-            />
-            <NavItem
-              to="/tasks"
-              icon={<CheckSquare size={17} />}
-              label="My Tasks"
-              badge={pendingTaskCount > 0 ? String(pendingTaskCount) : undefined}
-              isActive={location.pathname === '/tasks'}
-              theme={theme}
-              onClick={handleNavClick}
-            />
+          <SectionHeader
+            label="Work"
+            collapsed={collapsedSections.work}
+            railCollapsed={isRailCollapsed}
+            onToggle={() => toggleSection('work')}
+            className="mt-4"
+          />
+          {(!collapsedSections.work || isRailCollapsed) && (
+            <div className="space-y-0.5">
+              <NavItem
+                to="/projects"
+                icon={<FolderKanban size={17} />}
+                label="Projects"
+                isActive={location.pathname.startsWith('/projects')}
+                theme={theme}
+                collapsed={isRailCollapsed}
+                onClick={handleNavClick}
+              />
+              <NavItem
+                to="/meetings"
+                icon={<Video size={17} />}
+                label="Meetings"
+                isActive={location.pathname === '/meetings'}
+                theme={theme}
+                collapsed={isRailCollapsed}
+                onClick={handleNavClick}
+              />
+              <NavItem
+                to="/tasks"
+                icon={<CheckSquare size={17} />}
+                label="My Tasks"
+                badge={pendingTaskCount > 0 ? String(pendingTaskCount) : undefined}
+                isActive={location.pathname === '/tasks'}
+                theme={theme}
+                collapsed={isRailCollapsed}
+                onClick={handleNavClick}
+              />
 
-            {/* Desktop utilities */}
-            <NavItem
-              to="/sprint-planner"
-              icon={<Sparkles size={17} />}
-              label="Sprint Planner"
-              isActive={location.pathname === '/sprint-planner'}
-              theme={theme}
-              onClick={handleNavClick}
-              desktopOnly
-            />
-            <NavItem
-              to="/code"
-              icon={<Code2 size={17} />}
-              label="Code Studio"
-              isActive={location.pathname === '/code'}
-              theme={theme}
-              onClick={handleNavClick}
-              desktopOnly
-            />
-            <NavItem
-              to="/api-playground"
-              icon={<Terminal size={17} />}
-              label="API Console"
-              isActive={location.pathname === '/api-playground'}
-              theme={theme}
-              onClick={handleNavClick}
-              desktopOnly
-            />
-            <NavItem
-              to="/docs"
-              icon={<BookOpen size={17} />}
-              label="API Docs"
-              isActive={location.pathname === '/docs'}
-              theme={theme}
-              onClick={handleNavClick}
-            />
-            <NavItem
-              to="/timesheets"
-              icon={<Clock size={17} />}
-              label="Timesheets"
-              isActive={location.pathname === '/timesheets'}
-              theme={theme}
-              onClick={handleNavClick}
-            />
-            <NavItem
-              to="/automations"
-              icon={<Zap size={17} />}
-              label="Automations"
-              isActive={location.pathname === '/automations'}
-              theme={theme}
-              onClick={handleNavClick}
-            />
-          </div>
+              {/* Desktop utilities */}
+              <NavItem
+                to="/sprint-planner"
+                icon={<Sparkles size={17} />}
+                label="Sprint Planner"
+                isActive={location.pathname === '/sprint-planner'}
+                theme={theme}
+                collapsed={isRailCollapsed}
+                onClick={handleNavClick}
+                desktopOnly
+              />
+              <NavItem
+                to="/code"
+                icon={<Code2 size={17} />}
+                label="Code Studio"
+                isActive={location.pathname === '/code'}
+                theme={theme}
+                collapsed={isRailCollapsed}
+                onClick={handleNavClick}
+                desktopOnly
+              />
+              <NavItem
+                to="/api-playground"
+                icon={<Terminal size={17} />}
+                label="API Console"
+                isActive={location.pathname === '/api-playground'}
+                theme={theme}
+                collapsed={isRailCollapsed}
+                onClick={handleNavClick}
+                desktopOnly
+              />
+              <NavItem
+                to="/docs"
+                icon={<BookOpen size={17} />}
+                label="API Docs"
+                isActive={location.pathname === '/docs'}
+                theme={theme}
+                collapsed={isRailCollapsed}
+                onClick={handleNavClick}
+              />
+              <NavItem
+                to="/timesheets"
+                icon={<Clock size={17} />}
+                label="Timesheets"
+                isActive={location.pathname === '/timesheets'}
+                theme={theme}
+                collapsed={isRailCollapsed}
+                onClick={handleNavClick}
+              />
+              <NavItem
+                to="/automations"
+                icon={<Zap size={17} />}
+                label="Automations"
+                isActive={location.pathname === '/automations'}
+                theme={theme}
+                collapsed={isRailCollapsed}
+                onClick={handleNavClick}
+              />
+            </div>
+          )}
 
-          <div className="mb-2 mt-5 px-3 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-            Team
-          </div>
-          <div className="space-y-0.5">
-            <NavItem
-              to="/messages/room_1"
-              icon={<MessageSquare size={17} />}
-              label="Team Chat"
-              isActive={location.pathname.startsWith('/messages')}
-              theme={theme}
-              onClick={handleNavClick}
-            />
-            <NavItem
-              to="/team"
-              icon={<Users size={17} />}
-              label="Team"
-              isActive={location.pathname === '/team'}
-              theme={theme}
-              onClick={handleNavClick}
-            />
-            <NavItem
-              to="/retrospectives"
-              icon={<MessageSquareCode size={17} />}
-              label="Retrospectives"
-              isActive={location.pathname === '/retrospectives'}
-              theme={theme}
-              onClick={handleNavClick}
-              desktopOnly
-            />
-            <NavItem
-              to="/calendar"
-              icon={<Calendar size={17} />}
-              label="Calendar"
-              isActive={location.pathname === '/calendar'}
-              theme={theme}
-              onClick={handleNavClick}
-            />
-          </div>
+          <SectionHeader
+            label="Team"
+            collapsed={collapsedSections.team}
+            railCollapsed={isRailCollapsed}
+            onToggle={() => toggleSection('team')}
+            className="mt-4"
+          />
+          {(!collapsedSections.team || isRailCollapsed) && (
+            <div className="space-y-0.5">
+              <NavItem
+                to="/messages/room_1"
+                icon={<MessageSquare size={17} />}
+                label="Team Chat"
+                isActive={location.pathname.startsWith('/messages')}
+                theme={theme}
+                collapsed={isRailCollapsed}
+                onClick={handleNavClick}
+              />
+              <NavItem
+                to="/team"
+                icon={<Users size={17} />}
+                label="Team"
+                isActive={location.pathname === '/team'}
+                theme={theme}
+                collapsed={isRailCollapsed}
+                onClick={handleNavClick}
+              />
+              <NavItem
+                to="/retrospectives"
+                icon={<MessageSquareCode size={17} />}
+                label="Retrospectives"
+                isActive={location.pathname === '/retrospectives'}
+                theme={theme}
+                collapsed={isRailCollapsed}
+                onClick={handleNavClick}
+                desktopOnly
+              />
+              <NavItem
+                to="/calendar"
+                icon={<Calendar size={17} />}
+                label="Calendar"
+                isActive={location.pathname === '/calendar'}
+                theme={theme}
+                collapsed={isRailCollapsed}
+                onClick={handleNavClick}
+              />
+            </div>
+          )}
         </nav>
 
-        {/* Sandbox widget only shown on desktop */}
-        <div className="hidden px-3 pb-2.5 lg:block">
-          <GettingStartedWidget />
-        </div>
+        {/* Sandbox widget only shown on expanded desktop */}
+        {!isRailCollapsed && (
+          <div className="hidden px-3 pb-2.5 lg:block">
+            <GettingStartedWidget />
+          </div>
+        )}
 
-        <div className="border-t border-gray-200/80 bg-gray-50/50 p-3 dark:border-gray-800/80 dark:bg-[#0d1117]/40">
+        <div
+          className={`border-t border-gray-200/80 bg-gray-50/50 dark:border-gray-800/80 dark:bg-[#0d1117]/40 ${
+            isRailCollapsed ? 'p-3 lg:p-2' : 'p-3'
+          }`}
+        >
           <NavItem
             to="/settings"
             icon={<Settings size={17} />}
             label="Settings"
             isActive={location.pathname.startsWith('/settings')}
             theme={theme}
+            collapsed={isRailCollapsed}
             onClick={handleNavClick}
           />
         </div>
       </aside>
     </>
+  );
+}
+
+interface SectionHeaderProps {
+  label: string;
+  collapsed: boolean;
+  railCollapsed: boolean;
+  onToggle: () => void;
+  className?: string;
+}
+
+function SectionHeader({
+  label,
+  collapsed,
+  railCollapsed,
+  onToggle,
+  className = '',
+}: SectionHeaderProps) {
+  if (railCollapsed) {
+    return (
+      <div
+        aria-hidden="true"
+        className={`hidden border-t border-gray-200/70 dark:border-gray-800/70 lg:block ${
+          className ? 'my-2' : 'mb-1'
+        }`}
+      />
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={!collapsed}
+      className={`mb-1.5 flex w-full items-center justify-between rounded-lg px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-gray-400 transition-colors hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 ${className}`}
+    >
+      <span>{label}</span>
+      <ChevronDown
+        size={12}
+        className={`transition-transform duration-200 ${collapsed ? '-rotate-90' : ''}`}
+      />
+    </button>
   );
 }
 
@@ -339,21 +474,34 @@ interface NavItemProps {
   isActive: boolean;
   badge?: string;
   theme: AccentThemeClasses;
+  collapsed?: boolean;
   onClick?: () => void;
   desktopOnly?: boolean;
 }
 
-function NavItem({ icon, label, to, isActive, badge, theme, onClick, desktopOnly }: NavItemProps) {
+function NavItem({
+  icon,
+  label,
+  to,
+  isActive,
+  badge,
+  theme,
+  collapsed = false,
+  onClick,
+  desktopOnly,
+}: NavItemProps) {
   return (
     <Link
       to={to}
       onClick={onClick}
+      title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
       aria-current={isActive ? 'page' : undefined}
-      className={`app-nav-link group relative min-h-10 items-center rounded-xl px-3 py-2 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 ${
+      className={`app-nav-link group relative min-h-10 items-center rounded-xl py-2 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 ${
         theme.ringAccent
       } focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900 ${
-        desktopOnly ? 'hidden lg:flex' : 'flex'
-      } ${
+        collapsed ? 'px-3 lg:justify-center lg:px-0' : 'px-3'
+      } ${desktopOnly ? 'hidden lg:flex' : 'flex'} ${
         isActive
           ? `${theme.bgSubtle} ${theme.textAccent} font-semibold shadow-2xs`
           : 'text-gray-600 hover:bg-gray-100/90 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800/70 dark:hover:text-gray-100'
@@ -366,7 +514,7 @@ function NavItem({ icon, label, to, isActive, badge, theme, onClick, desktopOnly
         />
       )}
       <span
-        className={`mr-3 shrink-0 transition-colors ${
+        className={`shrink-0 transition-colors ${collapsed ? 'mr-3 lg:mr-0' : 'mr-3'} ${
           isActive
             ? theme.textAccent
             : 'text-gray-400 group-hover:text-gray-600 dark:text-gray-500 dark:group-hover:text-gray-300'
@@ -374,10 +522,12 @@ function NavItem({ icon, label, to, isActive, badge, theme, onClick, desktopOnly
       >
         {icon}
       </span>
-      <span className="truncate">{label}</span>
+      <span className={`truncate ${collapsed ? 'lg:hidden' : ''}`}>{label}</span>
       {badge && (
         <span
-          className={`ml-auto rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold leading-none ${
+          className={`ml-auto rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold leading-none tabular-nums ${
+            collapsed ? 'lg:hidden' : ''
+          } ${
             isActive
               ? `${theme.bgSubtle} ${theme.textAccent} ${theme.borderAccent}/30`
               : 'border-gray-200 bg-gray-100 text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300'
@@ -385,6 +535,12 @@ function NavItem({ icon, label, to, isActive, badge, theme, onClick, desktopOnly
         >
           {badge}
         </span>
+      )}
+      {badge && collapsed && (
+        <span
+          aria-hidden="true"
+          className={`hidden lg:block absolute right-2.5 top-2 h-1.5 w-1.5 rounded-full ${theme.toggleActive}`}
+        />
       )}
     </Link>
   );

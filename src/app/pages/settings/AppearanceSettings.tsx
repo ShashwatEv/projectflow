@@ -3,6 +3,7 @@ import {
   useTheme,
   AccentColor,
   TypographySize,
+  UiDensity,
   type ChatWallpaper,
 } from '../../../context/ThemeContext';
 import {
@@ -29,6 +30,8 @@ export default function AppearanceSettings() {
     setAccentColor,
     typographySize,
     setTypographySize,
+    uiDensity,
+    setUiDensity,
     reduceMotion,
     setReduceMotion,
     chatWallpaper,
@@ -164,29 +167,56 @@ export default function AppearanceSettings() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-        {/* 3. Typography Size */}
-        <div>
-          <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">
-            Typography Size
-          </label>
-          <div className="inline-flex bg-gray-100 dark:bg-gray-800 p-1 rounded-xl border border-gray-200 dark:border-gray-700">
-            {(['compact', 'default', 'large'] as TypographySize[]).map((size) => (
-              <button
-                key={size}
-                type="button"
-                onClick={() => {
-                  setTypographySize(size);
-                  toast.success(`Font scale set to ${size}`);
-                }}
-                className={`px-4 py-2 rounded-lg text-xs font-semibold capitalize transition-all ${
-                  typographySize === size
-                    ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
-                    : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
-                }`}
-              >
-                {size}
-              </button>
-            ))}
+        {/* 3. Typography Size & Interface Density */}
+        <div className="space-y-5">
+          <div>
+            <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">
+              Typography Size
+            </label>
+            <div className="inline-flex bg-gray-100 dark:bg-gray-800 p-1 rounded-xl border border-gray-200 dark:border-gray-700">
+              {(['compact', 'default', 'large'] as TypographySize[]).map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => {
+                    setTypographySize(size);
+                    toast.success(`Font scale set to ${size}`);
+                  }}
+                  className={`px-4 py-2 rounded-lg text-xs font-semibold capitalize transition-all ${
+                    typographySize === size
+                      ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
+                      : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
+                  }`}
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">
+              Interface Density
+            </label>
+            <div className="inline-flex bg-gray-100 dark:bg-gray-800 p-1 rounded-xl border border-gray-200 dark:border-gray-700">
+              {(['comfortable', 'compact'] as UiDensity[]).map((density) => (
+                <button
+                  key={density}
+                  type="button"
+                  onClick={() => {
+                    setUiDensity(density);
+                    toast.success(`Interface density set to ${density}`);
+                  }}
+                  className={`px-4 py-2 rounded-lg text-xs font-semibold capitalize transition-all ${
+                    uiDensity === density
+                      ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
+                      : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
+                  }`}
+                >
+                  {density}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

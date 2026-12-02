@@ -124,17 +124,18 @@ export default function HeaderTaskTimer() {
   if (!activeTask) return null;
 
   return (
-    <div className="flex items-center gap-2.5 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 font-mono text-xs shadow-xs animate-in fade-in duration-200">
-      <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-      <span className="truncate max-w-[130px] font-sans font-semibold text-white">
+    <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 font-mono text-xs text-emerald-700 shadow-xs animate-in fade-in duration-200 dark:border-emerald-500/20 dark:text-emerald-400">
+      <div className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-emerald-500" />
+      <span className="max-w-[130px] truncate font-sans font-semibold text-emerald-950 dark:text-white">
         {activeTask.title}
       </span>
-      <span className="font-bold shrink-0">{formatTime(elapsedSec)}</span>
+      <span className="shrink-0 font-bold tabular-nums">{formatTime(elapsedSec)}</span>
       <button
         type="button"
         disabled={isSubmitting}
         onClick={stopAndLogTime}
-        className="p-1 hover:bg-emerald-500/20 rounded text-emerald-300 transition-colors disabled:opacity-50"
+        aria-label="Stop and log time to Timesheets"
+        className="rounded p-1 text-emerald-700 transition-colors hover:bg-emerald-500/20 disabled:opacity-50 dark:text-emerald-300"
         title="Stop & Log to Timesheets"
       >
         <CheckCircle2 size={15} />

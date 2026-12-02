@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GitPullRequest, X, Loader2, Wand2 } from 'lucide-react';
 import { createPullRequest } from '../../lib/githubService';
 import { askGeminiCodeAssistant } from '../../lib/geminiClient';
@@ -32,6 +32,20 @@ export default function CodeStudioPRModal({
   const [baseBranch] = useState(defaultBaseBranch);
   const [loading, setLoading] = useState(false);
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    titleInputRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !loading) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, loading, onClose]);
 
   if (!isOpen) return null;
 
@@ -99,24 +113,31 @@ export default function CodeStudioPRModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="w-full max-w-lg overflow-hidden rounded-3xl border border-gray-800 bg-[#161b22] shadow-2xl">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pr-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-md animate-in fade-in duration-200 dark:bg-black/75"
+    >
+      <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-800 dark:bg-[#161b22]">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-800 bg-[#0d1117]/80 px-6 py-4">
-          <div className="flex items-center gap-2.5 text-indigo-400">
+        <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50/90 px-6 py-4 dark:border-gray-800 dark:bg-[#0d1117]/80">
+          <div className="flex items-center gap-2.5 text-indigo-600 dark:text-indigo-400">
             <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/10 p-2">
               <GitPullRequest size={18} />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white">Create Pull Request</h3>
-              <p className="text-[11px] text-gray-400">Targeting {repo}</p>
+              <h3 id="pr-modal-title" className="text-sm font-bold text-gray-900 dark:text-white">
+                Create Pull Request
+              </h3>
+              <p className="text-[11px] text-gray-500 dark:text-gray-400">Targeting {repo}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close pull request modal"
-            className="rounded-lg p-1 text-gray-400 transition-colors hover:bg-gray-800 hover:text-white"
+            className={`rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-200/70 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white ${theme.ringAccent}`}
           >
             <X size={16} />
           </button>
@@ -124,13 +145,14 @@ export default function CodeStudioPRModal({
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 p-6 text-xs">
           {/* Branch Comparator */}
-          <div className="flex items-center justify-between rounded-2xl border border-gray-800 bg-[#0d1117] p-3 font-mono text-[11px] text-gray-400">
+          <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 p-3 font-mono text-[11px] text-gray-600 dark:border-gray-800 dark:bg-[#0d1117] dark:text-gray-400">
             <span>
-              base: <strong className="text-indigo-400">{baseBranch}</strong>
+              base: <strong className="text-indigo-600 dark:text-indigo-400">{baseBranch}</strong>
             </span>
-            <span className="text-gray-600">←</span>
+            <span className="text-gray-400 dark:text-gray-600">←</span>
             <span>
-              compare: <strong className="text-emerald-400">{currentBranch}</strong>
+              compare:{' '}
+              <strong className="text-emerald-600 dark:text-emerald-400">{currentBranch}</strong>
             </span>
           </div>
 
@@ -140,7 +162,7 @@ export default function CodeStudioPRModal({
               type="button"
               disabled={isGeneratingAi}
               onClick={() => void handleGenerateAiSummary()}
-              className="flex items-center gap-1.5 rounded-xl border border-purple-500/30 bg-purple-500/10 px-3 py-1.5 text-xs font-bold text-purple-400 transition-all hover:bg-purple-500/20 disabled:opacity-50"
+              className={`flex items-center gap-1.5 rounded-lg border border-purple-500/30 bg-purple-500/10 px-3 py-1.5 text-xs font-bold text-purple-600 transition-all hover:bg-purple-500/20 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50 dark:text-purple-400 ${theme.ringAccent}`}
             >
               {isGeneratingAi ? (
                 <Loader2 size={13} className="animate-spin" />
@@ -153,46 +175,55 @@ export default function CodeStudioPRModal({
 
           {/* Title Field */}
           <div>
-            <label className="mb-1 block font-semibold text-gray-300">
+            <label
+              htmlFor="pr-title-input"
+              className="mb-1 block font-semibold text-gray-700 dark:text-gray-300"
+            >
               Pull Request Title *
             </label>
             <input
+              id="pr-title-input"
+              ref={titleInputRef}
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. feat(auth): enforce OTP verification gates"
-              className={`w-full rounded-xl border border-gray-800 bg-[#0d1117] px-3.5 py-2.5 font-mono text-white outline-none ${theme.ringAccent}`}
+              className={`w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 font-mono text-gray-900 outline-none focus-visible:ring-2 dark:border-gray-800 dark:bg-[#0d1117] dark:text-white ${theme.ringAccent}`}
             />
           </div>
 
           {/* Body Field */}
           <div>
-            <label className="mb-1 block font-semibold text-gray-300">
+            <label
+              htmlFor="pr-body-input"
+              className="mb-1 block font-semibold text-gray-700 dark:text-gray-300"
+            >
               Description (Markdown Supported)
             </label>
             <textarea
+              id="pr-body-input"
               rows={6}
               value={body}
               onChange={(e) => setBody(e.target.value)}
               placeholder="Summarize what changed, why it was needed, and how it was tested..."
-              className={`custom-scrollbar w-full resize-none rounded-xl border border-gray-800 bg-[#0d1117] px-3.5 py-2.5 font-mono text-[11px] leading-relaxed text-white outline-none ${theme.ringAccent}`}
+              className={`custom-scrollbar w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 font-mono text-[11px] leading-relaxed text-gray-900 outline-none focus-visible:ring-2 dark:border-gray-800 dark:bg-[#0d1117] dark:text-white ${theme.ringAccent}`}
             />
           </div>
 
           {/* Footer Actions */}
-          <div className="flex justify-end gap-2.5 border-t border-gray-800/80 pt-3">
+          <div className="flex justify-end gap-2.5 border-t border-gray-200/80 pt-3 dark:border-gray-800/80">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl px-4 py-2 text-xs font-semibold text-gray-400 transition-colors hover:bg-gray-800 hover:text-white"
+              className={`rounded-lg px-4 py-2 text-xs font-semibold text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white ${theme.ringAccent}`}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className={`flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold shadow-md transition-all active:scale-95 disabled:opacity-50 ${theme.btnPrimary}`}
+              className={`flex items-center gap-1.5 rounded-lg px-5 py-2 text-xs font-bold shadow-md transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50 ${theme.btnPrimary} ${theme.ringAccent}`}
             >
               {loading && <Loader2 size={13} className="animate-spin" />}
               <span>Create Pull Request</span>

@@ -9,6 +9,7 @@ import {
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type AccentColor = 'indigo' | 'emerald' | 'blue' | 'purple' | 'rose' | 'orange';
 export type TypographySize = 'compact' | 'default' | 'large';
+export type UiDensity = 'comfortable' | 'compact';
 export type { ChatTextTheme, ChatWallpaper };
 
 interface ThemeContextType {
@@ -20,6 +21,8 @@ interface ThemeContextType {
   setAccentColor: (color: AccentColor) => void;
   typographySize: TypographySize;
   setTypographySize: (size: TypographySize) => void;
+  uiDensity: UiDensity;
+  setUiDensity: (density: UiDensity) => void;
   reduceMotion: boolean;
   setReduceMotion: (reduce: boolean) => void;
   chatWallpaper: ChatWallpaper;
@@ -48,6 +51,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // 3. Typography Size
   const [typographySize, setTypographySizeState] = useState<TypographySize>(() => {
     return (localStorage.getItem('pf_typography_size') as TypographySize) || 'default';
+  });
+
+  // 3b. Interface Density (Comfortable / Compact)
+  const [uiDensity, setUiDensityState] = useState<UiDensity>(() => {
+    return (localStorage.getItem('pf_ui_density') as UiDensity) || 'comfortable';
   });
 
   // 4. Accessibility / Reduce Motion
@@ -118,6 +126,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('pf_typography_size', typographySize);
   }, [typographySize]);
 
+  // Handle Interface Density (updates data-density attribute)
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-density', uiDensity);
+    localStorage.setItem('pf_ui_density', uiDensity);
+  }, [uiDensity]);
+
   // Handle Accessibility (adds / removes .reduce-motion class)
   useEffect(() => {
     const root = document.documentElement;
@@ -147,6 +162,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setTypographySize = (size: TypographySize) => {
     setTypographySizeState(size);
+  };
+
+  const setUiDensity = (density: UiDensity) => {
+    setUiDensityState(density);
   };
 
   const setReduceMotion = (reduce: boolean) => {
@@ -182,6 +201,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         setAccentColor,
         typographySize,
         setTypographySize,
+        uiDensity,
+        setUiDensity,
         reduceMotion,
         setReduceMotion,
         chatWallpaper,

@@ -241,9 +241,30 @@ export function ModernHeader({
 
   const getPageTitle = () => {
     const path = location.pathname.split('/')[1];
-    if (!path) return 'Dashboard';
-    if (path === 'code') return 'Code Studio';
-    return path.charAt(0).toUpperCase() + path.slice(1);
+    const titles: Record<string, string> = {
+      dashboard: 'Overview',
+      tasks: 'My Tasks',
+      projects: 'Projects',
+      meetings: 'Meetings',
+      code: 'Code Studio',
+      'sprint-planner': 'Sprint Planner',
+      'api-playground': 'API Console',
+      docs: 'API Docs',
+      timesheets: 'Timesheets',
+      automations: 'Automations',
+      messages: 'Team Chat',
+      team: 'Team',
+      retrospectives: 'Retrospectives',
+      calendar: 'Calendar',
+      analytics: 'Analytics',
+      settings: 'Settings',
+      profile: 'Profile',
+      notifications: 'Notifications',
+      downloads: 'Downloads',
+      about: 'About',
+    };
+    if (!path) return 'Overview';
+    return titles[path] ?? path.charAt(0).toUpperCase() + path.slice(1).replace(/-/g, ' ');
   };
 
   return (

@@ -82,9 +82,9 @@ export default function SmartTaskAdvisor({
   };
 
   return (
-    <div className="space-y-2.5 rounded-2xl border border-gray-800 bg-[#0d1117] p-3.5">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-purple-400">
+    <div className="space-y-2.5 rounded-xl border border-gray-200 bg-gray-50 p-3.5 dark:border-gray-800 dark:bg-[#0d1117]">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-xs font-bold text-purple-600 dark:text-purple-400">
           <Sparkles size={14} />
           <span>Task Estimate & Duplicate Check</span>
         </div>
@@ -92,7 +92,7 @@ export default function SmartTaskAdvisor({
           type="button"
           onClick={() => void handleAnalyze()}
           disabled={analyzing || !currentTitle.trim()}
-          className="flex items-center gap-1 rounded-lg border border-purple-500/30 bg-purple-500/10 px-2.5 py-1 text-[10px] font-bold text-purple-400 transition-all hover:bg-purple-500/20 disabled:opacity-50"
+          className={`flex items-center gap-1 rounded-lg border border-purple-500/30 bg-purple-500/10 px-2.5 py-1 text-[10px] font-bold text-purple-600 transition-all hover:bg-purple-500/20 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50 dark:text-purple-400 ${theme.ringAccent}`}
         >
           {analyzing ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
           <span>{analyzing ? 'Checking...' : 'Check Duplicates & Hours'}</span>
@@ -102,29 +102,32 @@ export default function SmartTaskAdvisor({
       {advice && (
         <div className="animate-in fade-in space-y-2 pt-1 text-xs">
           {advice.duplicateWarning && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-500/20 bg-amber-500/10 p-2.5 text-amber-400">
+            <div className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 p-2.5 text-amber-700 dark:text-amber-400">
               <AlertCircle size={15} className="mt-0.5 shrink-0" />
               <p className="text-[11px] leading-relaxed">{advice.duplicateWarning}</p>
             </div>
           )}
 
-          <div className="flex items-center justify-between rounded-xl border border-gray-800 bg-[#161b22] p-2.5">
-            <div className="flex items-center gap-2 text-[11px] text-gray-300">
+          <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-2.5 dark:border-gray-800 dark:bg-[#161b22]">
+            <div className="flex items-center gap-2 text-[11px] text-gray-700 dark:text-gray-300">
               <Clock size={13} className={theme.textAccent} />
               <span>
-                Suggested Estimate: <strong>{advice.estimatedHours} hrs</strong>
+                Suggested Estimate:{' '}
+                <strong className="tabular-nums">{advice.estimatedHours} hrs</strong>
               </span>
             </div>
             <button
               type="button"
               onClick={() => onApplyEstimate(advice.estimatedHours)}
-              className="flex items-center gap-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-400 hover:bg-emerald-500/30"
+              className={`flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-700 transition-colors hover:bg-emerald-500/25 focus-visible:outline-none focus-visible:ring-2 dark:text-emerald-400 ${theme.ringAccent}`}
             >
               <Check size={11} /> Apply
             </button>
           </div>
 
-          <p className="px-1 text-[10px] italic text-gray-400">{advice.suggestions}</p>
+          <p className="px-1 text-[10px] italic text-gray-500 dark:text-gray-400">
+            {advice.suggestions}
+          </p>
         </div>
       )}
     </div>
