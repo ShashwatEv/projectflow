@@ -1081,6 +1081,7 @@ export type Database = {
           channel_id: string;
           user_id: string;
           wallpaper: string | null;
+          wallpaper_url: string | null;
           is_muted: boolean;
           updated_at: string;
         };
@@ -1088,6 +1089,7 @@ export type Database = {
           channel_id: string;
           user_id: string;
           wallpaper?: string | null;
+          wallpaper_url?: string | null;
           is_muted?: boolean;
           updated_at?: string;
         };
@@ -1095,6 +1097,7 @@ export type Database = {
           channel_id?: string;
           user_id?: string;
           wallpaper?: string | null;
+          wallpaper_url?: string | null;
           is_muted?: boolean;
           updated_at?: string;
         };

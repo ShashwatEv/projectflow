@@ -1,9 +1,15 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import {
+  isChatTextTheme,
+  isChatWallpaper,
+  type ChatTextTheme,
+  type ChatWallpaper,
+} from '../lib/chatThemes';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type AccentColor = 'indigo' | 'emerald' | 'blue' | 'purple' | 'rose' | 'orange';
 export type TypographySize = 'compact' | 'default' | 'large';
-export type ChatWallpaper = 'whatsapp' | 'telegram' | 'subtle-grid' | 'dots' | 'gradient' | 'minimal' | 'cyberpunk';
+export type { ChatTextTheme, ChatWallpaper };
 
 interface ThemeContextType {
   theme: 'light' | 'dark';
@@ -18,6 +24,10 @@ interface ThemeContextType {
   setReduceMotion: (reduce: boolean) => void;
   chatWallpaper: ChatWallpaper;
   setChatWallpaper: (wallpaper: ChatWallpaper) => void;
+  customWallpaperUrl: string;
+  setCustomWallpaperUrl: (url: string) => void;
+  chatTextTheme: ChatTextTheme;
+  setChatTextTheme: (textTheme: ChatTextTheme) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -45,9 +55,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return localStorage.getItem('pf_reduce_motion') === 'true';
   });
 
-  // 5. Chat Wallpaper (WhatsApp, Telegram, Subtle Grid, Dots, Gradient, Minimal, Cyberpunk)
+  // 5. Chat Wallpaper, Custom URL & Text Color Theme
   const [chatWallpaper, setChatWallpaperState] = useState<ChatWallpaper>(() => {
-    return (localStorage.getItem('pf_chat_wallpaper') as ChatWallpaper) || 'whatsapp';
+    const stored = localStorage.getItem('pf_chat_wallpaper');
+    return isChatWallpaper(stored) ? stored : 'whatsapp';
+  });
+
+  const [customWallpaperUrl, setCustomWallpaperUrlState] = useState<string>(() => {
+    return localStorage.getItem('pf_chat_wallpaper_url') || '';
+  });
+
+  const [chatTextTheme, setChatTextThemeState] = useState<ChatTextTheme>(() => {
+    const stored = localStorage.getItem('pf_chat_text_theme');
+    return isChatTextTheme(stored) ? stored : 'default';
   });
 
   // --- Handlers & Synchronization Effects ---
@@ -139,6 +159,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     window.dispatchEvent(new CustomEvent('chat-wallpaper-changed', { detail: wallpaper }));
   };
 
+  const setCustomWallpaperUrl = (url: string) => {
+    const trimmed = url.trim();
+    setCustomWallpaperUrlState(trimmed);
+    localStorage.setItem('pf_chat_wallpaper_url', trimmed);
+  };
+
+  const setChatTextTheme = (textTheme: ChatTextTheme) => {
+    setChatTextThemeState(textTheme);
+    localStorage.setItem('pf_chat_text_theme', textTheme);
+    window.dispatchEvent(new CustomEvent('chat-text-theme-changed', { detail: textTheme }));
+  };
+
   return (
     <ThemeContext.Provider
       value={{
@@ -154,6 +186,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         setReduceMotion,
         chatWallpaper,
         setChatWallpaper,
+        customWallpaperUrl,
+        setCustomWallpaperUrl,
+        chatTextTheme,
+        setChatTextTheme,
       }}
     >
       {children}

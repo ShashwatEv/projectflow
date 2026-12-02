@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { FileText, Pencil, Trash2, Smile, Plus, MessageSquare, Play, Pause } from 'lucide-react';
 import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react';
 import { useTheme } from '../../context/ThemeContext';
+import { getChatTextThemeOption } from '../../lib/chatThemes';
 import AvatarWithFrame, {
   AVATAR_FRAMES,
   type AvatarFrameId,
@@ -30,7 +31,15 @@ function normalizeFrameId(value: unknown): AvatarFrameId {
   return 'blue-sparkles';
 }
 
-function AudioPlayer({ src, isMe }: { src: string; isMe: boolean }) {
+function AudioPlayer({
+  src,
+  isMe,
+  isCustomTextTheme,
+}: {
+  src: string;
+  isMe: boolean;
+  isCustomTextTheme: boolean;
+}) {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [duration, setDuration] = useState<number>(0);
@@ -85,7 +94,9 @@ function AudioPlayer({ src, isMe }: { src: string; isMe: boolean }) {
         aria-label={isPlaying ? 'Pause voice note' : 'Play voice note'}
         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-95 ${
           isMe
-            ? 'bg-white/20 text-white hover:bg-white/30'
+            ? isCustomTextTheme
+              ? 'bg-current/10 text-current hover:bg-current/15'
+              : 'bg-white/20 text-white hover:bg-white/30'
             : 'bg-indigo-600 text-white shadow-xs hover:bg-indigo-700'
         }`}
       >
@@ -95,17 +106,23 @@ function AudioPlayer({ src, isMe }: { src: string; isMe: boolean }) {
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div
           className={`h-1.5 w-full overflow-hidden rounded-full ${
-            isMe ? 'bg-black/20' : 'bg-gray-200 dark:bg-gray-700'
+            isMe ? (isCustomTextTheme ? 'bg-current/20' : 'bg-black/20') : 'bg-gray-200 dark:bg-gray-700'
           }`}
         >
           <div
-            className={`h-full transition-all duration-100 ${isMe ? 'bg-white' : 'bg-indigo-600'}`}
+            className={`h-full transition-all duration-100 ${
+              isMe ? (isCustomTextTheme ? 'bg-current/70' : 'bg-white') : 'bg-indigo-600'
+            }`}
             style={{ width: `${duration > 0 ? (currentTime / duration) * 100 : 0}%` }}
           />
         </div>
         <div
           className={`flex justify-between font-mono text-[10px] leading-none ${
-            isMe ? 'text-indigo-100' : 'text-gray-500 dark:text-gray-400'
+            isMe
+              ? isCustomTextTheme
+                ? 'text-current/75'
+                : 'text-indigo-100'
+              : 'text-gray-500 dark:text-gray-400'
           }`}
         >
           <span>{formatTime(currentTime)}</span>
@@ -125,7 +142,9 @@ export default function MessageBubble({
   onReact,
   onOpenThread,
 }: MessageBubbleProps) {
-  const { theme } = useTheme();
+  const { theme, chatTextTheme } = useTheme();
+  const textTheme = getChatTextThemeOption(chatTextTheme);
+  const isCustomTextTheme = chatTextTheme !== 'default';
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(message.content);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -343,17 +362,21 @@ export default function MessageBubble({
         )}
 
         <div
-          style={isMe ? { backgroundColor: accentColor } : undefined}
+          style={isMe && !isCustomTextTheme ? { backgroundColor: accentColor } : undefined}
           className={`relative break-words p-3.5 text-sm shadow-sm transition-all ${
             isMe
-              ? 'rounded-2xl rounded-tr-sm bg-indigo-600 text-white'
-              : 'rounded-2xl rounded-tl-sm border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100'
+              ? `rounded-2xl rounded-tr-sm ${textTheme.bubbleMeClass} ${textTheme.textMeClass}`
+              : `rounded-2xl rounded-tl-sm border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800 ${textTheme.textThemClass}`
           }`}
         >
           {message.file_url && (
             <div className="mb-2.5">
               {isAudioFile ? (
-                <AudioPlayer src={message.file_url} isMe={isMe} />
+                <AudioPlayer
+                  src={message.file_url}
+                  isMe={isMe}
+                  isCustomTextTheme={isCustomTextTheme}
+                />
               ) : message.file_type === 'image' ? (
                 <a
                   href={message.file_url}
@@ -375,7 +398,9 @@ export default function MessageBubble({
                   rel="noreferrer"
                   className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
                     isMe
-                      ? 'border-white/20 bg-white/15 text-white hover:bg-white/25'
+                      ? isCustomTextTheme
+                        ? `border-current/20 bg-current/5 text-current hover:bg-current/10 ${textTheme.textMeClass}`
+                        : 'border-white/20 bg-white/15 text-white hover:bg-white/25'
                       : 'border-gray-200 bg-gray-50 text-indigo-600 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-indigo-400'
                   }`}
                 >
@@ -419,8 +444,8 @@ export default function MessageBubble({
               <p className="whitespace-pre-wrap leading-relaxed">{message.content}</p>
               {message.is_edited && (
                 <span
-                  className={`ml-1.5 text-[10px] opacity-60 ${
-                    isMe ? 'text-indigo-200' : 'text-gray-400'
+                  className={`ml-1.5 text-[10px] opacity-70 ${
+                    isMe ? textTheme.editedMeClass : 'text-gray-400'
                   }`}
                 >
                   • edited
@@ -435,7 +460,9 @@ export default function MessageBubble({
               onClick={handleTriggerThread}
               className={`mt-2 flex items-center gap-1.5 border-t pt-2 text-xs font-bold hover:underline ${
                 isMe
-                  ? 'border-white/20 text-indigo-100'
+                  ? isCustomTextTheme
+                    ? `border-current/20 text-current ${textTheme.textMeClass}`
+                    : 'border-white/20 text-indigo-100'
                   : 'border-gray-200 text-indigo-500 dark:border-gray-700 dark:text-indigo-400'
               }`}
             >

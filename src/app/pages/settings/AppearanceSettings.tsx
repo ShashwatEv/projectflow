@@ -1,5 +1,15 @@
 import { Check, Sun, Moon, Laptop } from 'lucide-react';
-import { useTheme, AccentColor, TypographySize } from '../../../context/ThemeContext';
+import {
+  useTheme,
+  AccentColor,
+  TypographySize,
+  type ChatWallpaper,
+} from '../../../context/ThemeContext';
+import {
+  CHAT_WALLPAPER_OPTIONS,
+  getChatWallpaperSurface,
+  isValidChatWallpaperUrl,
+} from '../../../lib/chatThemes';
 import { toast } from 'sonner';
 
 const ACCENTS: { id: AccentColor; bg: string; ring: string }[] = [
@@ -23,7 +33,11 @@ export default function AppearanceSettings() {
     setReduceMotion,
     chatWallpaper,
     setChatWallpaper,
+    customWallpaperUrl,
+    setCustomWallpaperUrl,
   } = useTheme();
+  const customWallpaperPreview = getChatWallpaperSurface('custom', customWallpaperUrl);
+  const isCustomWallpaperUrlValid = isValidChatWallpaperUrl(customWallpaperUrl);
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
@@ -214,87 +228,46 @@ export default function AppearanceSettings() {
         <div className="flex items-center justify-between mb-3">
           <div>
             <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider">
-              Chat Wallpaper & Theme
+              Default Chat Wallpaper
             </label>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-              Choose your chat backdrop style (WhatsApp doodle, Telegram blue, Ambient Aurora, or Engineering Grids).
+              Used for conversations without a saved wallpaper. Choose per-conversation wallpapers in chat.
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-          {[
-            {
-              id: 'whatsapp',
-              name: 'WhatsApp Doodle',
-              desc: 'Classic geometric doodle',
-              bgClass: 'bg-[#efeae2] dark:bg-[#0b141a] border-[#00a884]/40',
-              previewStyle: 'radial-gradient(#128c7e25 1.5px, transparent 1.5px)',
-            },
-            {
-              id: 'telegram',
-              name: 'Telegram Clouds',
-              desc: 'Iconic soft gradient sky',
-              bgClass: 'bg-gradient-to-b from-[#72b5e8]/30 via-[#2a75b2]/20 to-[#1d2733] border-sky-400/40',
-              previewStyle: 'none',
-            },
-            {
-              id: 'cyberpunk',
-              name: 'Cyberpunk Neon',
-              desc: 'High-contrast dark grid',
-              bgClass: 'bg-[#05050c] border-pink-500/40',
-              previewStyle: 'linear-gradient(to right, #ec489915 1px, transparent 1px), linear-gradient(to bottom, #3b82f615 1px, transparent 1px)',
-            },
-            {
-              id: 'subtle-grid',
-              name: 'Subtle Grid',
-              desc: 'Technical dot grid',
-              bgClass: 'bg-gray-100 dark:bg-gray-900 border-gray-300 dark:border-gray-700',
-              previewStyle: 'linear-gradient(to right, #80808012 1px, transparent 1px), linear-gradient(to bottom, #80808012 1px, transparent 1px)',
-            },
-            {
-              id: 'dots',
-              name: 'Blueprint Dots',
-              desc: 'Architectural blueprint',
-              bgClass: 'bg-indigo-50/50 dark:bg-[#0d1117] border-indigo-400/40',
-              previewStyle: 'radial-gradient(#6366f125 1.5px, transparent 1.5px)',
-            },
-            {
-              id: 'gradient',
-              name: 'Ambient Aurora',
-              desc: 'Soft glowing hues',
-              bgClass: 'bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-pink-500/5 dark:bg-gray-900 border-purple-400/40',
-              previewStyle: 'none',
-            },
-            {
-              id: 'minimal',
-              name: 'Clean Solid',
-              desc: 'Pure distraction-free',
-              bgClass: 'bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-700',
-              previewStyle: 'none',
-            },
-          ].map((item) => {
+          {CHAT_WALLPAPER_OPTIONS.map((item) => {
             const isSelected = chatWallpaper === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => {
-                  setChatWallpaper(item.id as any);
-                  toast.success(`Chat theme set to ${item.name}`);
+                  const wallpaper: ChatWallpaper = item.id;
+                  setChatWallpaper(wallpaper);
+                  toast.success(`Default chat wallpaper set to ${item.name}`);
                 }}
+                aria-pressed={isSelected}
                 className={`group text-left p-3 rounded-2xl border transition-all relative overflow-hidden flex flex-col justify-between ${
                   isSelected
                     ? 'border-indigo-600 dark:border-indigo-400 ring-2 ring-indigo-500/30 shadow-md bg-white dark:bg-gray-800'
                     : 'border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:border-gray-300 dark:hover:border-gray-700'
                 }`}
               >
-                {/* Mini Preview Box */}
                 <div
                   className={`h-16 w-full rounded-xl border border-gray-200/60 dark:border-gray-700/60 mb-2.5 p-2 flex flex-col justify-end relative overflow-hidden ${item.bgClass}`}
                   style={{
-                    backgroundImage: item.previewStyle !== 'none' ? item.previewStyle : undefined,
-                    backgroundSize: item.previewStyle !== 'none' ? '12px 12px' : undefined,
+                    backgroundImage: item.imageUrl
+                      ? `linear-gradient(to bottom, rgba(15,23,42,0.2), rgba(15,23,42,0.4)), url("${item.imageUrl}")`
+                      : item.previewStyle !== 'none'
+                      ? item.previewStyle
+                      : undefined,
+                    backgroundSize: item.imageUrl
+                      ? 'cover'
+                      : item.previewStyle !== 'none'
+                      ? '12px 12px'
+                      : undefined,
                   }}
                 >
                   <div className="flex gap-1.5 justify-end">
@@ -315,6 +288,58 @@ export default function AppearanceSettings() {
               </button>
             );
           })}
+          <button
+            type="button"
+            disabled={!isCustomWallpaperUrlValid}
+            onClick={() => {
+              setChatWallpaper('custom');
+              toast.success('Custom wallpaper set as the default');
+            }}
+            aria-pressed={chatWallpaper === 'custom'}
+            className={`group text-left p-3 rounded-2xl border transition-all relative overflow-hidden flex flex-col justify-between disabled:cursor-not-allowed disabled:opacity-60 ${
+              chatWallpaper === 'custom'
+                ? 'border-indigo-600 dark:border-indigo-400 ring-2 ring-indigo-500/30 shadow-md bg-white dark:bg-gray-800'
+                : 'border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:border-gray-300 dark:hover:border-gray-700'
+            }`}
+          >
+            <div
+              className={`h-16 w-full rounded-xl border border-gray-200/60 dark:border-gray-700/60 mb-2.5 p-2 flex flex-col justify-end relative overflow-hidden ${customWallpaperPreview.className}`}
+              style={customWallpaperPreview.style}
+            >
+              <span className="self-end rounded-md bg-indigo-600 px-2 py-0.5 text-[9px] font-semibold text-white">
+                Custom image
+              </span>
+            </div>
+            <div className="flex w-full items-center justify-between">
+              <span className="text-xs font-bold text-gray-900 dark:text-white">Custom URL</span>
+              {chatWallpaper === 'custom' && (
+                <Check size={14} className="text-indigo-600 dark:text-indigo-400" />
+              )}
+            </div>
+          </button>
+        </div>
+
+        <div className="mt-4 rounded-2xl border border-gray-200 bg-gray-50/70 p-3.5 dark:border-gray-800 dark:bg-gray-900/50">
+          <label
+            htmlFor="default-chat-wallpaper-url"
+            className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400"
+          >
+            Custom wallpaper image URL
+          </label>
+          <input
+            id="default-chat-wallpaper-url"
+            type="url"
+            value={customWallpaperUrl}
+            onChange={(event) => setCustomWallpaperUrl(event.target.value)}
+            placeholder="https://example.com/image.jpg"
+            aria-invalid={Boolean(customWallpaperUrl) && !isCustomWallpaperUrlValid}
+            className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 outline-none focus:border-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+          />
+          {Boolean(customWallpaperUrl) && !isCustomWallpaperUrlValid && (
+            <p className="mt-1.5 text-[11px] text-red-600 dark:text-red-400">
+              Enter a valid HTTP or HTTPS image URL.
+            </p>
+          )}
         </div>
       </div>
     </div>

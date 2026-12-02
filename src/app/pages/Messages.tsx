@@ -7,7 +7,14 @@ import {
 import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
-import { ChatWallpaper, useTheme } from '../../context/ThemeContext';
+import { useTheme, type ChatWallpaper } from '../../context/ThemeContext';
+import {
+  CHAT_TEXT_THEME_OPTIONS,
+  CHAT_WALLPAPER_OPTIONS,
+  getChatWallpaperSurface,
+  isChatWallpaper,
+  isValidChatWallpaperUrl,
+} from '../../lib/chatThemes';
 import { useTyping } from '../../hooks/useTyping';
 import { useOnlineUsers } from '../../hooks/useOnlineUsers';
 import TypingIndicator from '../components/TypingIndicator';
@@ -66,7 +73,15 @@ const DEFAULT_CHANNELS: Channel[] = [
 
 export default function Messages() {
   const { user } = useAuth();
-  const { theme, accentColor, chatWallpaper, reduceMotion } = useTheme();
+  const {
+    theme,
+    accentColor,
+    chatWallpaper,
+    customWallpaperUrl,
+    chatTextTheme,
+    setChatTextTheme,
+    reduceMotion,
+  } = useTheme();
   const navigate = useNavigate();
   const { roomId } = useParams<{ roomId: string }>();
   const currentRoomId = roomId || 'room_1';
@@ -81,6 +96,8 @@ export default function Messages() {
   const [lastMessagePreviews, setLastMessagePreviews] = useState<Record<string, string>>({});
   const [mutedRooms, setMutedRooms] = useState<Record<string, boolean>>({});
   const [activeWallpaper, setActiveWallpaper] = useState(chatWallpaper);
+  const [activeWallpaperUrl, setActiveWallpaperUrl] = useState(customWallpaperUrl);
+  const activeWallpaperSurface = getChatWallpaperSurface(activeWallpaper, activeWallpaperUrl);
   const [isCurrentRoomMuted, setIsCurrentRoomMuted] = useState(false);
   const [newChannelIsPrivate, setNewChannelIsPrivate] = useState(false);
   const [inviteeIds, setInviteeIds] = useState<string[]>([]);
@@ -280,18 +297,24 @@ export default function Messages() {
     const loadRoomPreferences = async () => {
       const { data, error } = await supabase
         .from('workspace_channel_preferences')
-        .select('wallpaper, is_muted')
+        .select('wallpaper, wallpaper_url, is_muted')
         .eq('channel_id', currentRoomId)
         .eq('user_id', user.id)
         .maybeSingle();
       if (!active) return;
       if (error) {
-        console.warn('Per-conversation chat settings are unavailable until the collaboration migration is applied.', error);
+        console.warn('Per-conversation chat settings are unavailable. Check that the chat wallpaper migration has been applied.', error);
         setActiveWallpaper(chatWallpaper);
+        setActiveWallpaperUrl(customWallpaperUrl);
         setIsCurrentRoomMuted(false);
         return;
       }
-      setActiveWallpaper((data?.wallpaper as ChatWallpaper) || chatWallpaper);
+      setActiveWallpaper(isChatWallpaper(data?.wallpaper) ? data.wallpaper : chatWallpaper);
+      setActiveWallpaperUrl(
+        typeof data?.wallpaper_url === 'string' && isValidChatWallpaperUrl(data.wallpaper_url)
+          ? data.wallpaper_url.trim()
+          : customWallpaperUrl
+      );
       setIsCurrentRoomMuted(data?.is_muted || false);
       setMutedRooms((current) => ({ ...current, [currentRoomId]: data?.is_muted || false }));
     };
@@ -299,7 +322,7 @@ export default function Messages() {
     return () => {
       active = false;
     };
-  }, [currentRoomId, user?.id, chatWallpaper]);
+  }, [currentRoomId, user?.id, chatWallpaper, customWallpaperUrl]);
 
   useEffect(() => {
     let active = true;
@@ -487,25 +510,41 @@ export default function Messages() {
     setUnreadCounts((current) => ({ ...current, [currentRoomId]: 0 }));
   };
 
-  const saveRoomPreference = async (updates: { wallpaper?: typeof chatWallpaper; is_muted?: boolean }) => {
-    if (!user?.id) return;
+  const saveRoomPreference = async (
+    updates: { wallpaper?: ChatWallpaper; wallpaper_url?: string | null; is_muted?: boolean }
+  ): Promise<boolean> => {
+    if (!user?.id) return false;
+    const wallpaperUrl =
+      updates.wallpaper_url !== undefined
+        ? updates.wallpaper_url
+        : activeWallpaper === 'custom' && isValidChatWallpaperUrl(activeWallpaperUrl)
+        ? activeWallpaperUrl.trim()
+        : null;
+    if (wallpaperUrl && !isValidChatWallpaperUrl(wallpaperUrl)) {
+      toast.error('Enter a valid HTTP or HTTPS wallpaper URL before applying it.');
+      return false;
+    }
     const { error } = await supabase.from('workspace_channel_preferences').upsert(
       {
         channel_id: currentRoomId,
         user_id: user.id,
         wallpaper: updates.wallpaper ?? activeWallpaper,
+        wallpaper_url: wallpaperUrl,
         is_muted: updates.is_muted ?? isCurrentRoomMuted,
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'channel_id,user_id' }
     );
+    let saved = true;
     if (error) {
-      console.warn('Could not save chat preference. Apply the collaboration migration to sync this setting.', error);
-      toast.warning('This preference is only saved for this session until the collaboration migration is applied.');
+      console.warn('Could not save chat preference. Check that the chat wallpaper migration has been applied.', error);
+      toast.warning('This preference is only saved for this session until the chat wallpaper migration is applied.');
+      saved = false;
     }
     if (updates.is_muted !== undefined) {
       setMutedRooms((current) => ({ ...current, [currentRoomId]: updates.is_muted || false }));
     }
+    return saved;
   };
 
   const fetchMessages = async (reset = true, search = '') => {
@@ -1240,35 +1279,8 @@ export default function Messages() {
               if (!wasAtLatest) void markRoomRead();
             }
           }}
-          className={`flex-1 overflow-y-auto p-4 md:p-6 space-y-5 transition-all duration-300 relative touch-scroll-smooth ${
-            activeWallpaper === 'whatsapp'
-              ? 'bg-[#efeae2] dark:bg-[#0b141a]'
-              : activeWallpaper === 'telegram'
-              ? 'bg-gradient-to-b from-[#72b5e8]/25 via-[#2a75b2]/15 to-[#0e1621] dark:bg-[#0e1621]'
-              : activeWallpaper === 'cyberpunk'
-              ? 'bg-[#06060e] text-white'
-              : activeWallpaper === 'dots'
-              ? 'bg-[radial-gradient(#6366f125_1.5px,transparent_1.5px)] bg-[size:18px_18px] bg-indigo-50/40 dark:bg-[#0b0e14]'
-              : activeWallpaper === 'gradient'
-              ? 'bg-gradient-to-b from-indigo-500/10 via-purple-500/10 to-transparent bg-gray-50 dark:bg-gray-950'
-              : activeWallpaper === 'minimal'
-              ? 'bg-gray-50 dark:bg-gray-900'
-              : 'bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] bg-gray-50/80 dark:bg-gray-950'
-          }`}
-          style={{
-            backgroundImage:
-              activeWallpaper === 'whatsapp'
-                ? 'radial-gradient(#128c7e18 1.5px, transparent 1.5px), radial-gradient(#00a88412 1.5px, transparent 1.5px)'
-                : activeWallpaper === 'cyberpunk'
-                ? 'linear-gradient(to right, #ec489915 1px, transparent 1px), linear-gradient(to bottom, #3b82f615 1px, transparent 1px)'
-                : undefined,
-            backgroundSize:
-              activeWallpaper === 'whatsapp'
-                ? '20px 20px, 40px 40px'
-                : activeWallpaper === 'cyberpunk'
-                ? '28px 28px'
-                : undefined,
-          }}
+          className={`relative flex-1 touch-scroll-smooth space-y-5 overflow-y-auto p-4 transition-all duration-300 md:p-6 ${activeWallpaperSurface.className}`}
+          style={activeWallpaperSurface.style}
         >
           {hasOlderMessages && (
             <div className="flex justify-center">
@@ -1640,7 +1652,7 @@ export default function Messages() {
                     Chat Themes & Wallpaper
                   </h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Choose a wallpaper for this conversation only.
+                    Wallpaper applies to this conversation; text color applies across your chats.
                   </p>
                 </div>
               </div>
@@ -1652,131 +1664,149 @@ export default function Messages() {
               </button>
             </div>
 
-            <div className="p-6 max-h-[75vh] overflow-y-auto space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-                {[
-                  {
-                    id: 'whatsapp',
-                    name: 'WhatsApp Doodle',
-                    tag: 'WhatsApp Style',
-                    bgPreview: 'bg-[#efeae2] dark:bg-[#0b141a]',
-                    pattern: 'radial-gradient(#128c7e25 1.5px, transparent 1.5px)',
-                    bubbleMe: 'bg-[#d9fdd3] text-gray-900',
-                    bubbleThem: 'bg-white text-gray-900',
-                  },
-                  {
-                    id: 'telegram',
-                    name: 'Telegram Clouds',
-                    tag: 'Telegram Style',
-                    bgPreview:
-                      'bg-gradient-to-b from-[#72b5e8]/30 via-[#2a75b2]/20 to-[#0e1621] dark:bg-[#0e1621]',
-                    pattern: 'none',
-                    bubbleMe: 'bg-[#2b5278] text-white',
-                    bubbleThem: 'bg-[#182533] text-white',
-                  },
-                  {
-                    id: 'cyberpunk',
-                    name: 'Cyberpunk Grid',
-                    tag: 'Neon High-Tech',
-                    bgPreview: 'bg-[#05050c]',
-                    pattern:
-                      'linear-gradient(to right, #ec489915 1px, transparent 1px), linear-gradient(to bottom, #3b82f615 1px, transparent 1px)',
-                    bubbleMe: 'bg-gradient-to-r from-pink-600 to-purple-600 text-white',
-                    bubbleThem: 'bg-[#11131f] text-gray-200 border border-purple-500/30',
-                  },
-                  {
-                    id: 'subtle-grid',
-                    name: 'Subtle Grid',
-                    tag: 'Clean Engineering',
-                    bgPreview: 'bg-gray-100 dark:bg-gray-900',
-                    pattern:
-                      'linear-gradient(to right, #80808012 1px, transparent 1px), linear-gradient(to bottom, #80808012 1px, transparent 1px)',
-                    bubbleMe: 'bg-indigo-600 text-white',
-                    bubbleThem: 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100',
-                  },
-                  {
-                    id: 'dots',
-                    name: 'Blueprint Dots',
-                    tag: 'Architecture Studio',
-                    bgPreview: 'bg-indigo-50/50 dark:bg-[#0d1117]',
-                    pattern: 'radial-gradient(#6366f125 1.5px, transparent 1.5px)',
-                    bubbleMe: 'bg-indigo-600 text-white',
-                    bubbleThem: 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100',
-                  },
-                  {
-                    id: 'gradient',
-                    name: 'Ambient Aurora',
-                    tag: 'Vibrant Mesh',
-                    bgPreview:
-                      'bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-pink-500/5 dark:bg-gray-900',
-                    pattern: 'none',
-                    bubbleMe: 'bg-indigo-600 text-white',
-                    bubbleThem: 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100',
-                  },
-                  {
-                    id: 'minimal',
-                    name: 'Clean Solid',
-                    tag: 'Focus Mode',
-                    bgPreview: 'bg-white dark:bg-gray-900',
-                    pattern: 'none',
-                    bubbleMe: 'bg-indigo-600 text-white',
-                    bubbleThem: 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100',
-                  },
-                ].map((th) => {
-                  const isSelected = activeWallpaper === th.id;
-                  return (
-                    <button
-                      key={th.id}
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic('tap');
-                        const wallpaper = th.id as typeof chatWallpaper;
-                        setActiveWallpaper(wallpaper);
-                        void saveRoomPreference({ wallpaper });
-                        toast.success(`Chat theme set to ${th.name}`);
-                      }}
-                      className={`text-left p-3 rounded-2xl border transition-all flex flex-col justify-between group cursor-pointer ${
-                        isSelected
-                          ? 'border-indigo-600 dark:border-indigo-400 ring-2 ring-indigo-500/30 shadow-md bg-white dark:bg-gray-800'
-                          : 'border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:border-gray-300 dark:hover:border-gray-700'
-                      }`}
-                    >
-                      <div
-                        className={`h-24 w-full rounded-xl border border-gray-200/60 dark:border-gray-700/60 mb-2.5 p-2 flex flex-col justify-between relative overflow-hidden ${th.bgPreview}`}
-                        style={{
-                          backgroundImage: th.pattern !== 'none' ? th.pattern : undefined,
-                          backgroundSize: th.pattern !== 'none' ? '14px 14px' : undefined,
+            <div className="p-6 max-h-[75vh] overflow-y-auto space-y-5">
+              <div>
+                <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                  Chat Text Color Theme
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {CHAT_TEXT_THEME_OPTIONS.map((textOpt) => {
+                    const isSelected = chatTextTheme === textOpt.id;
+                    return (
+                      <button
+                        key={textOpt.id}
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('tap');
+                          setChatTextTheme(textOpt.id);
+                          toast.success(`Chat text theme set to ${textOpt.name}`);
                         }}
+                        className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                          isSelected
+                            ? 'border-indigo-600 bg-indigo-50/70 text-indigo-700 ring-2 ring-indigo-500/20 dark:border-indigo-400 dark:bg-indigo-950/40 dark:text-indigo-300'
+                            : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200'
+                        }`}
                       >
-                        <div className="flex justify-start">
-                          <span className={`text-[9px] font-semibold px-2 py-0.5 rounded-lg shadow-2xs ${th.bubbleThem}`}>
-                            Hey team 👋
-                          </span>
-                        </div>
-                        <div className="flex justify-end">
-                          <span className={`text-[9px] font-semibold px-2 py-0.5 rounded-lg shadow-2xs ${th.bubbleMe}`}>
-                            Looks great! 🚀
-                          </span>
-                        </div>
-                      </div>
+                        <span className={`h-3 w-3 rounded-full ${textOpt.swatchClass}`} />
+                        <span>{textOpt.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-                      <div>
-                        <div className="flex items-center justify-between">
-                          <p className="text-xs font-bold text-gray-900 dark:text-white truncate">
-                            {th.name}
-                          </p>
-                          {isSelected && (
-                            <Check
-                              size={14}
-                              className="text-indigo-600 dark:text-indigo-400 shrink-0"
-                            />
-                          )}
+              <div>
+                <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                  Wallpapers &amp; Scenery
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+                  {CHAT_WALLPAPER_OPTIONS.map((th) => {
+                    const isSelected = activeWallpaper === th.id;
+                    return (
+                      <button
+                        key={th.id}
+                        type="button"
+                        onClick={async () => {
+                          triggerHaptic('tap');
+                          const wallpaper: ChatWallpaper = th.id;
+                          setActiveWallpaper(wallpaper);
+                          if (await saveRoomPreference({ wallpaper, wallpaper_url: null })) {
+                            toast.success(`Chat wallpaper set to ${th.name}`);
+                          }
+                        }}
+                        className={`text-left p-3 rounded-2xl border transition-all flex flex-col justify-between group cursor-pointer ${
+                          isSelected
+                            ? 'border-indigo-600 dark:border-indigo-400 ring-2 ring-indigo-500/30 shadow-md bg-white dark:bg-gray-800'
+                            : 'border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:border-gray-300 dark:hover:border-gray-700'
+                        }`}
+                      >
+                        <div
+                          className={`h-24 w-full rounded-xl border border-gray-200/60 dark:border-gray-700/60 mb-2.5 p-2 flex flex-col justify-between relative overflow-hidden bg-cover bg-center ${th.bgClass}`}
+                          style={{
+                            backgroundImage: th.imageUrl
+                              ? `linear-gradient(to bottom, rgba(15,23,42,0.2), rgba(15,23,42,0.4)), url("${th.imageUrl}")`
+                              : th.previewStyle !== 'none'
+                              ? th.previewStyle
+                              : undefined,
+                            backgroundSize: th.imageUrl
+                              ? 'cover'
+                              : th.previewStyle !== 'none'
+                              ? '14px 14px'
+                              : undefined,
+                          }}
+                        >
+                          <div className="flex justify-start">
+                            <span className="text-[9px] font-semibold px-2 py-0.5 rounded-lg shadow-2xs bg-white/90 text-gray-900 dark:bg-gray-800/90 dark:text-gray-100">
+                              Hey team 👋
+                            </span>
+                          </div>
+                          <div className="flex justify-end">
+                            <span className="text-[9px] font-semibold px-2 py-0.5 rounded-lg shadow-2xs bg-indigo-600 text-white">
+                              Looks great! 🚀
+                            </span>
+                          </div>
                         </div>
-                        <p className="text-[10px] text-gray-400 truncate mt-0.5">{th.tag}</p>
-                      </div>
-                    </button>
-                  );
-                })}
+
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-bold text-gray-900 dark:text-white truncate">
+                              {th.name}
+                            </p>
+                            {isSelected && (
+                              <Check
+                                size={14}
+                                className="text-indigo-600 dark:text-indigo-400 shrink-0"
+                              />
+                            )}
+                          </div>
+                          <p className="text-[10px] text-gray-400 truncate mt-0.5">{th.desc}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-gray-200 bg-gray-50/70 p-3.5 dark:border-gray-800 dark:bg-gray-900/50">
+                <label
+                  htmlFor="conversation-wallpaper-url"
+                  className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400"
+                >
+                  Custom Scenery Image URL
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="conversation-wallpaper-url"
+                    type="url"
+                    value={activeWallpaperUrl}
+                    onChange={(e) => setActiveWallpaperUrl(e.target.value)}
+                    placeholder="https://images.unsplash.com/photo-..."
+                    aria-label="Custom scenery image URL"
+                    aria-invalid={Boolean(activeWallpaperUrl) && !isValidChatWallpaperUrl(activeWallpaperUrl)}
+                    className="flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 outline-none focus:border-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                  />
+                  <button
+                    type="button"
+                    disabled={!isValidChatWallpaperUrl(customWallpaperUrl)}
+                    onClick={async () => {
+                      setActiveWallpaper('custom');
+                      if (await saveRoomPreference({
+                        wallpaper: 'custom',
+                        wallpaper_url: activeWallpaperUrl.trim(),
+                      })) {
+                        toast.success('Applied custom scenery wallpaper');
+                      }
+                    }}
+                    className="rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
+                  >
+                    Apply URL
+                  </button>
+                </div>
+                {Boolean(activeWallpaperUrl) && !isValidChatWallpaperUrl(activeWallpaperUrl) && (
+                  <p className="mt-1.5 text-[11px] text-red-600 dark:text-red-400">
+                    Enter a valid HTTP or HTTPS image URL.
+                  </p>
+                )}
               </div>
             </div>
 
