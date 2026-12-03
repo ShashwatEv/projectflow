@@ -49,7 +49,7 @@ export default function ForgotPassword() {
 
   if (status === 'success') {
     return (
-      <AuthPageFrame className="text-center">
+      <AuthPageFrame showKoi className="text-center">
           <div className="h-16 w-16 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-500 rounded-2xl border border-emerald-200 dark:border-emerald-500/20 flex items-center justify-center mx-auto shadow-sm">
             <CheckCircle size={32} />
           </div>
@@ -93,7 +93,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <AuthPageFrame>
+    <AuthPageFrame showKoi>
         
         {/* Top Back Nav */}
         <Link 

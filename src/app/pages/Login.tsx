@@ -105,7 +105,7 @@ export default function Login() {
   };
 
   return (
-    <AuthPageFrame>
+    <AuthPageFrame showKoi className="auth-card--liquid-glass">
         
         {/* Header Logo & Title */}
         <div className="flex flex-col items-center text-center space-y-2">

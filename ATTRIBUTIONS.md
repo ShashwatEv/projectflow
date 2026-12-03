@@ -7,3 +7,4 @@ ProjectFlow builds upon the following open-source libraries and assets:
 * **Backend & Realtime:** [Supabase](https://supabase.com/) (`@supabase/supabase-js`, MIT License).
 * **Charts & Drag-and-Drop:** [Recharts](https://recharts.org/) and [React DnD](https://react-dnd.github.io/react-dnd/) (MIT License).
 * **Photography & Media:** Placeholder and stock imagery sourced from [Unsplash](https://unsplash.com/) under the Unsplash License.
+* **Koi animation:** `public/koi.gif` and `public/koi.png`, adapted from [ShashwatEv's GitHub profile](https://github.com/ShashwatEv/ShashwatEv).

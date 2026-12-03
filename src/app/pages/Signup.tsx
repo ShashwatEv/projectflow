@@ -60,7 +60,7 @@ export default function Signup() {
   };
 
   return (
-    <AuthPageFrame>
+    <AuthPageFrame showKoi>
         
         {/* Header Logo & Title */}
         <div className="flex flex-col items-center text-center space-y-2">
