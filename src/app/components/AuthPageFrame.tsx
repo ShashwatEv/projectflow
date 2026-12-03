@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import AuthPondBackground from './AuthPondBackground';
 
 interface AuthPageFrameProps {
   children: ReactNode;
@@ -19,23 +20,11 @@ export default function AuthPageFrame({
       </div>
       {showKoi && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-          <div className="auth-water-glow absolute inset-0" />
-          <img
-            src="/koi.gif"
-            alt=""
-            draggable={false}
-            className="auth-koi auth-koi-animated"
-          />
-          <img
-            src="/koi.png"
-            alt=""
-            draggable={false}
-            className="auth-koi auth-koi-static"
-          />
+          <AuthPondBackground />
         </div>
       )}
       <div
-        className={`auth-card relative z-10 w-full max-w-md space-y-6 overflow-hidden rounded-3xl border border-white/80 bg-white/90 p-6 shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/[0.03] backdrop-blur-xl dark:border-gray-700/80 dark:bg-[#161b22]/95 dark:shadow-black/40 dark:ring-white/[0.04] sm:p-8 ${className}`}
+        className={`auth-card relative z-10 w-full max-w-md space-y-6 overflow-hidden rounded-3xl border border-white/80 bg-white/90 p-6 shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/[0.03] backdrop-blur-xl dark:border-gray-700/80 dark:bg-[#161b22]/95 dark:shadow-black/40 dark:ring-white/[0.04] sm:p-8 ${showKoi ? 'auth-card--liquid-glass' : ''} ${className}`}
       >
         <div
           aria-hidden="true"

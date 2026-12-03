@@ -96,17 +96,17 @@ body {
 
 .auth-card--liquid-glass {
   border-color: rgb(255 255 255 / 62%);
-  background-color: rgb(255 255 255 / 52%);
+  background-color: rgb(255 255 255 / 42%);
   box-shadow:
     0 24px 70px -32px rgb(15 23 42 / 28%),
     inset 0 1px 0 rgb(255 255 255 / 72%);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(7px) saturate(1.4);
+  backdrop-filter: blur(7px) saturate(1.4);
 }
 
 .dark .auth-card--liquid-glass {
   border-color: rgb(255 255 255 / 22%);
-  background-color: rgb(22 27 34 / 55%);
+  background-color: rgb(22 27 34 / 35%);
   box-shadow:
     0 24px 70px -32px rgb(0 0 0 / 48%),
     inset 0 1px 0 rgb(255 255 255 / 16%);
@@ -119,67 +119,13 @@ body {
     box-shadow 180ms ease;
 }
 
-.auth-water-glow {
-  background:
-    radial-gradient(ellipse at 18% 18%, rgb(56 189 248 / 10%), transparent 48%),
-    radial-gradient(ellipse at 88% 82%, rgb(59 130 246 / 9%), transparent 44%);
+.auth-pond-canvas {
+  display: block;
+  background: linear-gradient(145deg, #dce7d8 0%, #b6cec0 42%, #72988b 100%);
 }
 
-.dark .auth-water-glow {
-  background:
-    radial-gradient(ellipse at 18% 18%, rgb(14 165 233 / 12%), transparent 48%),
-    radial-gradient(ellipse at 88% 82%, rgb(37 99 235 / 10%), transparent 44%);
-}
-
-.auth-koi {
-  position: absolute;
-  top: 6%;
-  left: -10rem;
-  width: clamp(8rem, 18vw, 14rem);
-  height: auto;
-  image-rendering: pixelated;
-  opacity: 0.88;
-}
-
-.auth-koi-animated {
-  animation: auth-koi-swim 38s linear infinite;
-  will-change: top, left, transform;
-}
-
-.auth-koi-static {
-  display: none;
-}
-
-@keyframes auth-koi-swim {
-  0% {
-    top: 6%;
-    left: -10rem;
-    transform: rotate(0deg);
-  }
-
-  25% {
-    top: 6%;
-    left: calc(100% - 10rem);
-    transform: rotate(0deg);
-  }
-
-  50% {
-    top: calc(100% - 10rem);
-    left: calc(100% - 10rem);
-    transform: rotate(90deg);
-  }
-
-  75% {
-    top: calc(100% - 10rem);
-    left: -10rem;
-    transform: rotate(180deg);
-  }
-
-  100% {
-    top: 6%;
-    left: -10rem;
-    transform: rotate(360deg);
-  }
+.dark .auth-pond-canvas {
+  background: linear-gradient(145deg, #102b32 0%, #174149 42%, #0b1c25 100%);
 }
 
 .app-header {
@@ -280,21 +226,6 @@ body {
     transition: none;
   }
 
-  .auth-koi-animated,
-  .auth-koi-static {
-    animation: none;
-  }
-
-  .auth-koi-animated {
-    display: none;
-  }
-
-  .auth-koi-static {
-    display: block;
-    top: calc(50% - 4rem);
-    left: 1.5rem;
-  }
-
   .auth-card:hover {
     box-shadow: none;
   }
@@ -319,21 +250,6 @@ html.reduce-motion .auth-card,
 html.reduce-motion .auth-motion {
   animation: none;
   transition: none;
-}
-
-html.reduce-motion .auth-koi-animated,
-html.reduce-motion .auth-koi-static {
-  animation: none;
-}
-
-html.reduce-motion .auth-koi-animated {
-  display: none;
-}
-
-html.reduce-motion .auth-koi-static {
-  display: block;
-  top: calc(50% - 4rem);
-  left: 1.5rem;
 }
 
 html.reduce-motion .auth-card:hover {
