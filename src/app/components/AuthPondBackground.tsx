@@ -231,9 +231,10 @@ export default function AuthPondBackground() {
 
     const draw = (now: number) => {
       const delta = Math.min((now - lastFrame) / 1000 || 0, 0.04);
+      const motionDelta = width < 640 ? delta * 0.68 : delta;
       lastFrame = now;
       const moving = !reducedMotion && !document.hidden && canvas.getClientRects().length > 0;
-      if (moving) time += delta;
+      if (moving) time += motionDelta;
 
       const water = context.createLinearGradient(0, 0, width, height);
       if (isDark) {
@@ -299,9 +300,9 @@ export default function AuthPondBackground() {
             Math.sin(targetAngle - koi.angle),
             Math.cos(targetAngle - koi.angle),
           );
-          koi.angle += difference * delta * 0.65;
-          koi.x += Math.cos(koi.angle) * delta * 0.026 * koi.speed;
-          koi.y += Math.sin(koi.angle) * delta * 0.026 * (width / height) * koi.speed;
+          koi.angle += difference * motionDelta * 0.65;
+          koi.x += Math.cos(koi.angle) * motionDelta * 0.026 * koi.speed;
+          koi.y += Math.sin(koi.angle) * motionDelta * 0.026 * (width / height) * koi.speed;
         }
         drawFish(koi, index);
       });

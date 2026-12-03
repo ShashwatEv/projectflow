@@ -101,6 +101,7 @@ const getStoredAccent = (): AccentColor => {
 
 export function useAccentTheme(): AccentThemeClasses {
   const [accent, setAccentState] = useState<AccentColor>(getStoredAccent);
+  const classes = ACCENT_CLASS_MAP[accent] || ACCENT_CLASS_MAP.indigo;
 
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
@@ -127,6 +128,6 @@ export function useAccentTheme(): AccentThemeClasses {
   return {
     accent,
     setAccent,
-    ...ACCENT_CLASS_MAP[accent] || ACCENT_CLASS_MAP.indigo,
+    ...classes,
   };
 }

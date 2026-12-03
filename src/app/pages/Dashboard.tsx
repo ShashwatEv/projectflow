@@ -1,10 +1,18 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import {
   Users, FolderKanban, CheckSquare, Activity,
   ArrowUpRight, ArrowDownRight, PlusCircle, CheckCircle2, UserPlus, Camera
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
+import { useTheme } from '../../context/ThemeContext';
 import CreateProjectModal from '../components/CreateProjectModal';
 import ProjectInviteModal from '../components/ProjectInviteModal';
 
@@ -16,6 +24,8 @@ interface ActivityItem {
 }
 
 export default function Dashboard() {
+  const { reduceMotion, themeMode } = useTheme();
+  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
   const [stats, setStats] = useState({
     totalProjects: 0,
     activeProjects: 0,
@@ -119,7 +129,7 @@ export default function Dashboard() {
   }, [activityWindowDays, fetchData]);
 
   return (
-    <div className="p-6 md:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className={`p-6 md:p-8 space-y-6 max-w-7xl mx-auto ${isAquaTheme ? 'aqua-glass-page' : ''}`}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
@@ -169,6 +179,7 @@ export default function Dashboard() {
           icon={<FolderKanban className="text-indigo-600 dark:text-indigo-400" size={22} />}
           trend={stats.newProjectsInWindow > 0 ? `+${stats.newProjectsInWindow} / ${activityWindowDays}d` : `No new / ${activityWindowDays}d`}
           trendUp={stats.newProjectsInWindow > 0}
+          reduceMotion={reduceMotion}
         />
 
         <StatCard
@@ -178,6 +189,7 @@ export default function Dashboard() {
           icon={<Users className="text-emerald-600 dark:text-emerald-400" size={22} />}
           trend={`${stats.onlineUsers} online`}
           trendUp={stats.onlineUsers > 0}
+          reduceMotion={reduceMotion}
         />
 
         <StatCard
@@ -187,6 +199,7 @@ export default function Dashboard() {
           icon={<CheckSquare className="text-blue-600 dark:text-blue-400" size={22} />}
           trend={`Created in ${activityWindowDays}d`}
           trendUp={stats.totalTasks > 0}
+          reduceMotion={reduceMotion}
         />
 
         <StatCard
@@ -196,6 +209,7 @@ export default function Dashboard() {
           icon={<Activity className="text-purple-600 dark:text-purple-400" size={22} />}
           trend={`${stats.completedTasks}/${stats.totalTasks} done`}
           trendUp={stats.completionRate >= 50}
+          reduceMotion={reduceMotion}
         />
       </div>
 
@@ -240,6 +254,7 @@ export default function Dashboard() {
         <div
           role="region"
           aria-label="Recent task activity"
+          data-aqua-surface
           className="dashboard-panel max-h-[min(32rem,calc(100dvh-12rem))] min-h-0 w-full min-w-0 overflow-y-auto overscroll-contain bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm"
         >
           <div>
@@ -350,16 +365,44 @@ interface StatCardProps {
   trend: string;
   trendUp: boolean;
   to: string;
+  reduceMotion: boolean;
 }
 
-function StatCard({ title, value, icon, trend, trendUp, to }: StatCardProps) {
+function StatCard({ title, value, icon, trend, trendUp, to, reduceMotion }: StatCardProps) {
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (
+      reduceMotion ||
+      event.pointerType !== 'mouse' ||
+      document.documentElement.classList.contains('reduce-motion') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const horizontalOffset = (event.clientX - bounds.left) / bounds.width - 0.5;
+    const verticalOffset = (event.clientY - bounds.top) / bounds.height - 0.5;
+    event.currentTarget.style.setProperty('--card-tilt-x', `${-verticalOffset * 5}deg`);
+    event.currentTarget.style.setProperty('--card-tilt-y', `${horizontalOffset * 5}deg`);
+  };
+
+  const resetTilt = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.currentTarget.style.setProperty('--card-tilt-x', '0deg');
+    event.currentTarget.style.setProperty('--card-tilt-y', '0deg');
+  };
+
   return (
     <Link
       to={to}
       aria-label={`${title}: ${value}. Open related page`}
       className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900"
     >
-    <div className="dashboard-stat-card h-full bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
+    <div
+      data-aqua-surface
+      onPointerMove={handlePointerMove}
+      onPointerLeave={resetTilt}
+      className="dashboard-stat-card h-full bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm transition-all hover:shadow-md"
+    >
       <div className="flex justify-between items-start mb-4">
         <div className="p-2.5 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
           {icon}
@@ -376,8 +419,57 @@ function StatCard({ title, value, icon, trend, trendUp, to }: StatCardProps) {
         </div>
       </div>
       <h3 className="text-gray-500 dark:text-gray-400 text-xs font-semibold uppercase tracking-wider">{title}</h3>
-      <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{value}</p>
+      <p className="text-2xl font-bold tabular-nums text-gray-900 dark:text-white mt-1">
+        <AnimatedMetric value={value} reduceMotion={reduceMotion} />
+      </p>
     </div>
     </Link>
   );
+}
+
+function AnimatedMetric({ value, reduceMotion }: { value: string | number; reduceMotion: boolean }) {
+  const rawValue = String(value);
+  const match = /^(-?\d+)(.*)$/.exec(rawValue);
+  const target = match ? Number(match[1]) : null;
+  const suffix = match?.[2] ?? '';
+  const [displayedValue, setDisplayedValue] = useState<number | string>(() => target ?? value);
+  const displayedValueRef = useRef(displayedValue);
+
+  useEffect(() => {
+    if (target === null) {
+      displayedValueRef.current = value;
+      setDisplayedValue(value);
+      return;
+    }
+
+    const from = typeof displayedValueRef.current === 'number' ? displayedValueRef.current : 0;
+    const motionDisabled =
+      reduceMotion ||
+      document.documentElement.classList.contains('reduce-motion') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (motionDisabled || from === target) {
+      displayedValueRef.current = target;
+      setDisplayedValue(target);
+      return;
+    }
+
+    const startedAt = performance.now();
+    const duration = 560;
+    let frame = 0;
+
+    const animate = (now: number) => {
+      const progress = Math.min((now - startedAt) / duration, 1);
+      const easedProgress = 1 - Math.pow(1 - progress, 3);
+      const nextValue = Math.round(from + (target - from) * easedProgress);
+      displayedValueRef.current = nextValue;
+      setDisplayedValue(nextValue);
+      if (progress < 1) frame = requestAnimationFrame(animate);
+    };
+
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [reduceMotion, target, value]);
+
+  if (target === null) return <>{value}</>;
+  return <>{`${typeof displayedValue === 'number' ? displayedValue : 0}${suffix}`}</>;
 }

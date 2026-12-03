@@ -328,6 +328,7 @@ export default function Timesheets() {
         <div className="relative flex-1 max-w-md">
           <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
+            data-aqua-surface
             type="text"
             placeholder="Search timesheets by description or project..."
             value={searchQuery}
@@ -339,6 +340,7 @@ export default function Timesheets() {
         <div className="flex items-center gap-2">
           <Filter size={14} className="text-gray-400" />
           <select
+            data-aqua-surface
             value={projectFilter}
             onChange={(e) => setProjectFilter(e.target.value)}
             className="bg-white dark:bg-[#161b22] border border-gray-200 dark:border-gray-800 text-xs font-semibold text-gray-700 dark:text-gray-300 rounded-2xl px-3 py-2 outline-none cursor-pointer"
@@ -395,11 +397,11 @@ export default function Timesheets() {
         )}
       </div>
 
-      <div className="hidden overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-xs dark:border-gray-800/80 dark:bg-[#161b22] lg:block">
+      <div data-aqua-surface className="hidden overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-xs dark:border-gray-800/80 dark:bg-[#161b22] lg:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-gray-100 dark:border-gray-800/80 text-[11px] font-bold text-gray-400 uppercase tracking-wider bg-gray-50/50 dark:bg-[#0d1117]/50">
+              <tr data-aqua-surface className="border-b border-gray-100 dark:border-gray-800/80 text-[11px] font-bold text-gray-400 uppercase tracking-wider bg-gray-50/50 dark:bg-[#0d1117]/50">
                 <th className="py-4 px-6">Date</th>
                 <th className="py-4 px-6">Project</th>
                 <th className="py-4 px-6">Description</th>

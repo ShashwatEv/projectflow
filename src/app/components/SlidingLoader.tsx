@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useTheme } from '../../context/ThemeContext';
+import { useAccentTheme } from '../../lib/useAccentTheme';
 
 interface LoadingSlide {
   id: number;
@@ -64,6 +66,9 @@ export function SlidingLoader({
   onComplete,
   autoDismissMs,
 }: SlidingLoaderProps) {
+  const { themeMode } = useTheme();
+  const accent = useAccentTheme();
+  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
   const [activeIndex, setActiveIndex] = useState(0);
   const [cycleTick, setCycleTick] = useState(0);
 
@@ -97,27 +102,38 @@ export function SlidingLoader({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-slate-50/95 px-4 py-8 backdrop-blur-md dark:bg-slate-950/95"
+      className={`aqua-glass-page fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-4 py-8 backdrop-blur-md ${
+        isAquaTheme ? 'bg-[#e8f7f5] dark:bg-[#071d23]' : 'bg-slate-50/95 dark:bg-slate-950/95'
+      }`}
       role="status"
       aria-live="polite"
     >
       {/* Subtle Ambient Glows */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-[#4B74FF]/15 blur-3xl dark:bg-[#4B74FF]/20"
+        className={`pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full blur-3xl ${
+          isAquaTheme ? 'bg-teal-400/20 dark:bg-teal-300/10' : 'bg-[#4B74FF]/15 dark:bg-[#4B74FF]/20'
+        }`}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 right-1/4 h-64 w-64 rounded-full bg-indigo-300/20 blur-3xl dark:bg-indigo-600/15"
+        className={`pointer-events-none absolute -bottom-24 right-1/4 h-64 w-64 rounded-full blur-3xl ${
+          isAquaTheme ? 'bg-cyan-300/25 dark:bg-emerald-500/10' : 'bg-indigo-300/20 dark:bg-indigo-600/15'
+        }`}
       />
 
       {/* Main Editorial Card */}
-      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xl shadow-slate-900/10 dark:border-slate-800/90 dark:bg-slate-900 dark:shadow-black/40 sm:max-w-xl lg:max-w-2xl">
+      <div
+        data-aqua-surface={isAquaTheme ? 'loading-card' : undefined}
+        className="relative w-full max-w-md overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xl shadow-slate-900/10 dark:border-slate-800/90 dark:bg-slate-900 dark:shadow-black/40 sm:max-w-xl lg:max-w-2xl"
+      >
         {/* Top Accent Line */}
-        <div className="h-1 w-full bg-gradient-to-r from-[#4B74FF] via-indigo-500 to-violet-500" />
+        <div className={`h-1 w-full ${isAquaTheme ? 'bg-gradient-to-r from-teal-500 via-cyan-400 to-emerald-400' : 'bg-gradient-to-r from-[#4B74FF] via-indigo-500 to-violet-500'}`} />
 
         {/* Illustration Stage */}
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#ECEEFF] sm:aspect-[16/9]">
+        <div className={`relative aspect-[16/10] w-full overflow-hidden sm:aspect-[16/9] ${
+          isAquaTheme ? 'bg-[#d9f0ed] dark:bg-[#123b42]' : 'bg-[#ECEEFF]'
+        }`}>
           {SLIDES.map((slide, index) => {
             const isActive = index === safeIndex;
             return (
@@ -138,7 +154,7 @@ export function SlidingLoader({
 
           {/* Top Badge & Slide Counter */}
           <div className="pointer-events-none absolute inset-x-4 top-4 flex items-center justify-between">
-            <span className="rounded-full border border-indigo-200/70 bg-white/95 px-3 py-1 text-xs font-semibold tracking-wide text-[#4B74FF] shadow-sm backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/95 dark:text-indigo-300">
+            <span className={`rounded-full border border-border bg-background/85 px-3 py-1 text-xs font-semibold tracking-wide shadow-sm backdrop-blur-sm ${accent.textAccent}`}>
               {currentSlide.badge}
             </span>
             <span className="rounded-full bg-slate-900/75 px-2.5 py-1 font-mono text-[11px] font-medium text-white backdrop-blur-sm dark:bg-slate-800/90">
@@ -169,7 +185,7 @@ export function SlidingLoader({
                   aria-current={isActive ? 'true' : undefined}
                   className={`h-2 rounded-full transition-all duration-300 ${
                     isActive
-                      ? 'w-8 bg-[#4B74FF] dark:bg-indigo-400'
+                      ? `w-8 ${accent.progressBar}`
                       : 'w-2 bg-slate-300 hover:bg-slate-400 dark:bg-slate-700 dark:hover:bg-slate-600'
                   }`}
                 />

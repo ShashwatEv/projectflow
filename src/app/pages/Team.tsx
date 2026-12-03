@@ -21,6 +21,7 @@ import {
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
 import { ALL_TEAMS_SCOPE, useWorkspace } from '../../context/WorkspaceContext';
+import { useTheme } from '../../context/ThemeContext';
 import { useAccentTheme } from '../../lib/useAccentTheme';
 import { useOnlineUsers } from '../../hooks/useOnlineUsers';
 import AvatarWithFrame, {
@@ -61,6 +62,8 @@ interface TeamMemberRow {
 export default function Team() {
   const navigate = useNavigate();
   const { user: currentUser } = useAuth();
+  const { themeMode } = useTheme();
+  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
   const { selectedTeamId, canViewAllTeams, activeTeam, teams } = useWorkspace();
   const theme = useAccentTheme();
   const onlineUserIds = useOnlineUsers();
@@ -263,7 +266,7 @@ export default function Team() {
   const onlineCount = teamScopedUsers.filter((u) => onlineUserIds.has(u.id)).length;
 
   return (
-    <div className="relative mx-auto h-full max-w-7xl space-y-8 overflow-y-auto p-6 animate-in fade-in duration-300 md:p-8">
+    <div className={`relative mx-auto h-full max-w-7xl space-y-8 overflow-y-auto p-6 animate-in fade-in duration-300 md:p-8 ${isAquaTheme ? 'aqua-glass-page' : ''}`}>
       {/* HEADER */}
       <div className="flex flex-col items-start justify-between gap-6 border-b border-gray-200 pb-6 dark:border-gray-800 md:flex-row md:items-center">
         <div>
@@ -302,7 +305,7 @@ export default function Team() {
 
       {/* KPI STATS RIBBON */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
+        <div data-aqua-surface className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
               Total Members
@@ -318,7 +321,7 @@ export default function Team() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
+        <div data-aqua-surface className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
               Active Online
@@ -332,7 +335,7 @@ export default function Team() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
+        <div data-aqua-surface className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
               Verified Identities
@@ -348,7 +351,7 @@ export default function Team() {
       </div>
 
       {/* SEARCH & FILTERS TOOLBAR */}
-      <div className="relative z-20 flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-2 shadow-sm dark:border-gray-800 dark:bg-[#161b22] sm:flex-row">
+      <div data-aqua-surface className="relative z-20 flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-2 shadow-sm dark:border-gray-800 dark:bg-[#161b22] sm:flex-row">
         <div className="group relative flex-1">
           <Search
             className="absolute left-4 top-3.5 text-gray-400 transition-colors group-focus-within:text-indigo-500"
@@ -426,6 +429,7 @@ export default function Team() {
               return (
                 <div
                   key={user.id}
+                  data-aqua-surface
                   onClick={() => setSelectedUser(user)}
                   className="group relative flex cursor-pointer flex-col justify-between rounded-3xl border border-gray-200 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-gray-300 hover:shadow-xl dark:border-gray-800/80 dark:bg-[#161b22] dark:hover:border-gray-700"
                 >
@@ -565,7 +569,7 @@ export default function Team() {
               );
             })
           ) : (
-            <div className="col-span-full flex flex-col items-center justify-center space-y-2 rounded-3xl border border-dashed border-gray-200 bg-white py-20 text-center dark:border-gray-800 dark:bg-[#161b22]">
+            <div data-aqua-surface className="col-span-full flex flex-col items-center justify-center space-y-2 rounded-3xl border border-dashed border-gray-200 bg-white py-20 text-center dark:border-gray-800 dark:bg-[#161b22]">
               <Search className="mb-2 text-gray-400" size={32} />
               <h3 className="text-base font-bold text-gray-900 dark:text-white">
                 No members found

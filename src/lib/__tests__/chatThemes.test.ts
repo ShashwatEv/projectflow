@@ -9,12 +9,17 @@ import {
 
 describe('chat theme options', () => {
   it('accepts only supported wallpaper and text theme identifiers', () => {
+    expect(isChatWallpaper('default')).toBe(true);
     expect(isChatWallpaper('ocean-sunset')).toBe(true);
     expect(isChatWallpaper('custom')).toBe(true);
     expect(isChatWallpaper('unknown')).toBe(false);
     expect(isChatTextTheme('teal')).toBe(true);
     expect(isChatTextTheme('unknown')).toBe(false);
     expect(getChatTextThemeOption('default').name).toBe('Default');
+  });
+
+  it('uses the workspace background for the default wallpaper', () => {
+    expect(getChatWallpaperSurface('default')).toEqual({ className: 'bg-transparent' });
   });
 
   it('renders the selected scenery wallpaper as a background image', () => {

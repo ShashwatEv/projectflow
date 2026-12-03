@@ -6,7 +6,7 @@ import {
   type ChatWallpaper,
 } from '../lib/chatThemes';
 
-export type ThemeMode = 'light' | 'dark' | 'system';
+export type ThemeMode = 'light' | 'dark' | 'system' | 'aqua-light' | 'aqua-dark';
 export type AccentColor = 'indigo' | 'emerald' | 'blue' | 'purple' | 'rose' | 'orange';
 export type TypographySize = 'compact' | 'default' | 'large';
 export type UiDensity = 'comfortable' | 'compact';
@@ -36,9 +36,16 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  // 1. Theme Mode (Light / Dark / System)
+  // 1. Theme Mode (Light / Dark / System / Aqua)
   const [themeMode, setThemeModeState] = useState<ThemeMode>(() => {
-    return (localStorage.getItem('pf_theme_mode') as ThemeMode) || 'dark';
+    const stored = localStorage.getItem('pf_theme_mode');
+    return stored === 'light' ||
+      stored === 'dark' ||
+      stored === 'system' ||
+      stored === 'aqua-light' ||
+      stored === 'aqua-dark'
+      ? stored
+      : 'aqua-dark';
   });
 
   const [theme, setThemeState] = useState<'light' | 'dark'>('dark');
@@ -80,7 +87,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   // --- Handlers & Synchronization Effects ---
 
-  // Handle Theme Mode (Light / Dark / System)
+  // Handle base and Aqua theme modes
   useEffect(() => {
     const root = document.documentElement;
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -89,11 +96,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       let resolved: 'light' | 'dark' = 'dark';
       if (themeMode === 'system') {
         resolved = mediaQuery.matches ? 'dark' : 'light';
+      } else if (themeMode === 'aqua-dark') {
+        resolved = 'dark';
+      } else if (themeMode === 'aqua-light') {
+        resolved = 'light';
       } else {
         resolved = themeMode;
       }
 
       setThemeState(resolved);
+      root.dataset.themeMode = themeMode;
       if (resolved === 'dark') {
         root.classList.add('dark');
       } else {
@@ -150,7 +162,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const setTheme = (t: 'light' | 'dark') => {
-    setThemeMode(t);
+    const nextMode =
+      themeMode === 'aqua-light' || themeMode === 'aqua-dark'
+        ? t === 'dark'
+          ? 'aqua-dark'
+          : 'aqua-light'
+        : t;
+    setThemeMode(nextMode);
   };
 
   const setAccentColor = (color: AccentColor) => {

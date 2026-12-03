@@ -60,7 +60,7 @@ export function ModernHeader({
   onToggleSidebar,
 }: ModernHeaderProps) {
   const { user, signOut } = useAuth();
-  const { theme, setTheme } = useTheme();
+  const { theme, themeMode, setTheme } = useTheme();
   const accentTheme = useAccentTheme();
   const navigate = useNavigate();
   const location = useLocation();
@@ -372,7 +372,15 @@ export function ModernHeader({
         <button
           type="button"
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+          aria-label={`Switch to ${
+            themeMode === 'aqua-dark'
+              ? 'Aqua Light'
+              : themeMode === 'aqua-light'
+                ? 'Aqua Dark'
+                : theme === 'dark'
+                  ? 'light'
+                  : 'dark'
+          } theme`}
           className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border border-transparent text-gray-500 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 ${accentHoverClasses} focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent}`}
           title="Toggle color theme"
         >
@@ -472,7 +480,10 @@ export function ModernHeader({
           </button>
 
           {isProfileOpen && (
-            <div className="animate-in fade-in zoom-in-95 absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl duration-150 dark:border-gray-700 dark:bg-gray-800">
+            <div
+              data-aqua-surface="profile-menu"
+              className="animate-in fade-in zoom-in-95 absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl duration-150 dark:border-gray-700 dark:bg-gray-800"
+            >
               <div className="border-b border-gray-100 p-3 dark:border-gray-700 md:hidden">
                 <p className="text-xs font-bold text-gray-900 dark:text-white">{currentName}</p>
                 <p className="truncate text-[11px] text-gray-500 dark:text-gray-400">
@@ -486,6 +497,7 @@ export function ModernHeader({
                     navigate(`/profile/${user?.id}`);
                     setIsProfileOpen(false);
                   }}
+                  data-aqua-profile-action
                   className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700/50"
                 >
                   <User size={15} />
@@ -497,6 +509,7 @@ export function ModernHeader({
                     navigate('/settings');
                     setIsProfileOpen(false);
                   }}
+                  data-aqua-profile-action
                   className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700/50"
                 >
                   <Settings size={15} />
@@ -508,6 +521,7 @@ export function ModernHeader({
                 <button
                   type="button"
                   onClick={() => void handleLogout()}
+                  data-aqua-profile-logout
                   className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
                 >
                   <LogOut size={15} />

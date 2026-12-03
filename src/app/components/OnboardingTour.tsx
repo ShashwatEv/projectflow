@@ -15,6 +15,7 @@ import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
 import { useOnboardingSandbox } from '../../context/OnboardingSandboxContext';
 import { useAccentTheme } from '../../lib/useAccentTheme';
+import { useTheme } from '../../context/ThemeContext';
 import OnboardingSpotlight from './OnboardingSpotlight';
 import { toast } from 'sonner';
 import {
@@ -221,6 +222,8 @@ const DESKTOP_TOUR_STEPS: TourStep[] = [
 export default function OnboardingTour() {
   const { user } = useAuth();
   const theme = useAccentTheme();
+  const { themeMode } = useTheme();
+  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
   const navigate = useNavigate();
   const location = useLocation();
   const {
@@ -451,8 +454,8 @@ export default function OnboardingTour() {
       >
         <DialogContent className="max-h-[92dvh] w-[min(94vw,760px)] max-w-none gap-0 overflow-y-auto rounded-2xl border border-border bg-background p-0 text-foreground shadow-2xl sm:rounded-3xl">
           <div className="px-5 pb-5 pt-6 pr-14 sm:px-8 sm:pb-6 sm:pt-8">
-            <div className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-500">
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-border bg-indigo-50 text-indigo-500 dark:bg-indigo-950/40">
+            <div className={`mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] ${theme.textAccent}`}>
+              <span className={`flex h-6 w-6 items-center justify-center rounded-lg border border-border ${theme.bgSubtle} ${theme.textAccent}`}>
                 <Sparkles size={13} />
               </span>
               Getting started <span className="text-muted-foreground/60">/</span>{' '}
@@ -514,7 +517,7 @@ export default function OnboardingTour() {
                 {hasWatchedGuide ? (
                   <CheckCircle2 size={18} className="shrink-0" />
                 ) : (
-                  <CirclePlay size={18} className="shrink-0 text-indigo-500" />
+                  <CirclePlay size={18} className={`shrink-0 ${theme.textAccent}`} />
                 )}
                 <span className="leading-relaxed">
                   {hasWatchedGuide
@@ -529,7 +532,7 @@ export default function OnboardingTour() {
                 type="button"
                 onClick={beginTour}
                 disabled={!hasWatchedGuide || guideVideoError}
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+                className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold shadow-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none ${theme.btnPrimary}`}
               >
                 Continue to {isMobileViewport ? 'mobile' : 'desktop'} tour
                 <CirclePlay size={17} />
@@ -562,10 +565,18 @@ export default function OnboardingTour() {
 
       {/* 2. Workspace Access & Collaboration Agreement Modal */}
       {showTermsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md animate-in fade-in duration-200 dark:bg-black/80">
-          <div className="w-full max-w-lg space-y-0 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-2xl dark:border-gray-800 dark:bg-[#161b22]">
+        <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md animate-in fade-in duration-200 ${
+          isAquaTheme ? 'aqua-glass-page bg-teal-950/25 dark:bg-black/55' : 'bg-slate-950/60 dark:bg-black/80'
+        }`}>
+          <div
+            data-aqua-surface={isAquaTheme ? 'onboarding-terms' : undefined}
+            className="w-full max-w-lg space-y-0 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-2xl dark:border-gray-800 dark:bg-[#161b22]"
+          >
             {/* Modal Header */}
-            <div className="flex items-center gap-3.5 border-b border-gray-100 bg-gray-50/90 px-6 py-5 dark:border-gray-800 dark:bg-[#0d1117]/80">
+            <div
+              data-aqua-surface={isAquaTheme ? 'onboarding-terms-header' : undefined}
+              className="flex items-center gap-3.5 border-b border-gray-100 bg-gray-50/90 px-6 py-5 dark:border-gray-800 dark:bg-[#0d1117]/80"
+            >
               <div
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border ${theme.bgSubtle} ${theme.textAccent} ${theme.borderAccent}/30`}
               >
@@ -583,7 +594,7 @@ export default function OnboardingTour() {
 
             {/* Terms Explanations */}
             <div className="space-y-4 p-6 text-xs text-gray-700 dark:text-gray-300">
-              <div className="custom-scrollbar max-h-52 space-y-3 overflow-y-auto rounded-2xl border border-gray-200 bg-gray-50 p-4 text-[11px] leading-relaxed dark:border-gray-800 dark:bg-[#0d1117]">
+              <div data-aqua-surface={isAquaTheme ? 'onboarding-terms-copy' : undefined} className="custom-scrollbar max-h-52 space-y-3 overflow-y-auto rounded-2xl border border-gray-200 bg-gray-50 p-4 text-[11px] leading-relaxed dark:border-gray-800 dark:bg-[#0d1117]">
                 <div>
                   <p className="flex items-center gap-1.5 font-bold text-gray-900 dark:text-white">
                     <Layers size={13} className={theme.textAccent} />
@@ -631,7 +642,10 @@ export default function OnboardingTour() {
               )}
 
               {/* Checkbox */}
-              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50/80 p-3 transition-colors hover:border-gray-300 dark:border-gray-800 dark:bg-[#0d1117]/60 dark:hover:border-gray-700">
+              <label
+                data-aqua-surface={isAquaTheme ? 'onboarding-terms-checkbox' : undefined}
+                className="flex cursor-pointer items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50/80 p-3 transition-colors hover:border-gray-300 dark:border-gray-800 dark:bg-[#0d1117]/60 dark:hover:border-gray-700"
+              >
                 <input
                   type="checkbox"
                   checked={agreedTerms}

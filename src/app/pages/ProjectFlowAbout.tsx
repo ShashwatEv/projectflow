@@ -34,6 +34,7 @@ const ACCENT_STYLES: Record<
     button: string;
     glow: string;
     activePill: string;
+    activeCard: string;
   }
 > = {
   indigo: {
@@ -43,6 +44,7 @@ const ACCENT_STYLES: Record<
     button: 'bg-indigo-600 hover:bg-indigo-700 focus-visible:ring-indigo-500',
     glow: 'bg-indigo-500/15',
     activePill: 'bg-indigo-600 text-white shadow-sm',
+    activeCard: 'border-indigo-500/60 ring-1 ring-indigo-500/20',
   },
   emerald: {
     text: 'text-emerald-600 dark:text-emerald-400',
@@ -51,6 +53,7 @@ const ACCENT_STYLES: Record<
     button: 'bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-emerald-500',
     glow: 'bg-emerald-500/15',
     activePill: 'bg-emerald-600 text-white shadow-sm',
+    activeCard: 'border-emerald-500/60 ring-1 ring-emerald-500/20',
   },
   blue: {
     text: 'text-blue-600 dark:text-blue-400',
@@ -59,6 +62,7 @@ const ACCENT_STYLES: Record<
     button: 'bg-blue-600 hover:bg-blue-700 focus-visible:ring-blue-500',
     glow: 'bg-blue-500/15',
     activePill: 'bg-blue-600 text-white shadow-sm',
+    activeCard: 'border-blue-500/60 ring-1 ring-blue-500/20',
   },
   purple: {
     text: 'text-purple-600 dark:text-purple-400',
@@ -67,6 +71,7 @@ const ACCENT_STYLES: Record<
     button: 'bg-purple-600 hover:bg-purple-700 focus-visible:ring-purple-500',
     glow: 'bg-purple-500/15',
     activePill: 'bg-purple-600 text-white shadow-sm',
+    activeCard: 'border-purple-500/60 ring-1 ring-purple-500/20',
   },
   rose: {
     text: 'text-rose-600 dark:text-rose-400',
@@ -75,6 +80,7 @@ const ACCENT_STYLES: Record<
     button: 'bg-rose-600 hover:bg-rose-700 focus-visible:ring-rose-500',
     glow: 'bg-rose-500/15',
     activePill: 'bg-rose-600 text-white shadow-sm',
+    activeCard: 'border-rose-500/60 ring-1 ring-rose-500/20',
   },
   orange: {
     text: 'text-orange-600 dark:text-orange-400',
@@ -83,6 +89,7 @@ const ACCENT_STYLES: Record<
     button: 'bg-orange-600 hover:bg-orange-700 focus-visible:ring-orange-500',
     glow: 'bg-orange-500/15',
     activePill: 'bg-orange-600 text-white shadow-sm',
+    activeCard: 'border-orange-500/60 ring-1 ring-orange-500/20',
   },
 };
 
@@ -271,11 +278,17 @@ export default function ProjectFlowAbout() {
   const activeStep = FLOW_STEPS[activeStepIndex] ?? FLOW_STEPS[0]!;
 
   return (
-    <div className="min-h-full overflow-x-hidden bg-background text-foreground">
+    <div className="aqua-about-page min-h-full overflow-x-hidden bg-background text-foreground">
       <div className="mx-auto max-w-6xl space-y-12 px-4 py-6 sm:space-y-16 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         {/* 1. Hero Section with Interactive Media Switcher */}
-        <section className="relative overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-          <div className="h-1 w-full bg-gradient-to-r from-[#4B74FF] via-indigo-500 to-violet-500" />
+        <section data-aqua-surface className="relative overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+          <div
+            className="h-1 w-full bg-gradient-to-r"
+            style={{
+              backgroundImage:
+                'linear-gradient(90deg, var(--app-accent), var(--app-accent-hover), var(--app-accent))',
+            }}
+          />
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full ${accent.glow} blur-3xl`}
@@ -323,6 +336,7 @@ export default function ProjectFlowAbout() {
                 {ARCHITECTURE_PILLARS.map(({ icon: Icon, title }) => (
                   <div
                     key={title}
+                    data-aqua-surface
                     className="flex items-center gap-2 rounded-xl border border-border/80 bg-muted/40 px-3 py-2 text-xs font-medium text-foreground"
                   >
                     <Icon size={14} className={`shrink-0 ${accent.text}`} />
@@ -387,7 +401,7 @@ export default function ProjectFlowAbout() {
                     <source src={introVideoUrl} type="video/mp4" />
                     Your browser does not support video playback.
                   </video>
-                  <div className="flex items-center justify-between gap-3 border-t border-border bg-card px-4 py-3">
+                  <div data-aqua-surface className="flex items-center justify-between gap-3 border-t border-border bg-card px-4 py-3">
                     <div>
                       <p className="text-sm font-semibold text-card-foreground">
                         ProjectFlow in a nutshell
@@ -406,7 +420,7 @@ export default function ProjectFlowAbout() {
                   </div>
                 </div>
               ) : (
-                <div className="overflow-hidden rounded-2xl border border-indigo-200/80 bg-[#ECEEFF] shadow-xl dark:border-slate-800">
+                <div data-aqua-surface className="overflow-hidden rounded-2xl border border-indigo-200/80 bg-[#ECEEFF] shadow-xl dark:border-slate-800">
                   <div className="relative aspect-video w-full p-4 sm:p-6">
                     <img
                       src={ABOUT_ILLUSTRATION}
@@ -414,7 +428,7 @@ export default function ProjectFlowAbout() {
                       className="h-full w-full object-contain"
                     />
                   </div>
-                  <div className="flex items-center justify-between gap-3 border-t border-border bg-card px-4 py-3">
+                  <div data-aqua-surface className="flex items-center justify-between gap-3 border-t border-border bg-card px-4 py-3">
                     <div>
                       <p className="text-sm font-semibold text-card-foreground">
                         Unified Multi-Team Network
@@ -439,6 +453,7 @@ export default function ProjectFlowAbout() {
 
         {/* 2. Interactive Role & Workflow Explorer */}
         <section
+          data-aqua-surface
           aria-labelledby="about-roles-heading"
           className="overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-8 lg:p-10"
         >
@@ -518,7 +533,7 @@ export default function ProjectFlowAbout() {
               </div>
             </div>
 
-            <div className="relative overflow-hidden rounded-2xl border border-indigo-200/70 bg-[#ECEEFF] p-4 dark:border-slate-800 sm:p-6">
+            <div data-aqua-surface className="relative overflow-hidden rounded-2xl border border-indigo-200/70 bg-[#ECEEFF] p-4 dark:border-slate-800 sm:p-6">
               <img
                 key={activeRole.illustration}
                 src={activeRole.illustration}
@@ -551,6 +566,7 @@ export default function ProjectFlowAbout() {
               <Link
                 key={title}
                 to={to}
+                data-aqua-surface
                 className="group flex flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-ring/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div>
@@ -581,6 +597,7 @@ export default function ProjectFlowAbout() {
 
         {/* 4. Interactive Three-Step Workflow Rhythm */}
         <section
+          data-aqua-surface
           aria-labelledby="about-flow-heading"
           className="rounded-3xl border border-border bg-muted/30 p-5 sm:p-8 lg:p-10"
         >
@@ -615,11 +632,12 @@ export default function ProjectFlowAbout() {
                 <button
                   key={step.number}
                   type="button"
+                  data-aqua-surface
                   onClick={() => setActiveStepIndex(index)}
                   aria-pressed={isActive}
                   className={`flex gap-4 rounded-2xl border p-5 text-left transition-all sm:block ${
                     isActive
-                      ? `border-indigo-500/60 bg-card shadow-md ring-1 ring-indigo-500/20`
+                      ? `${accent.activeCard} bg-card shadow-md`
                       : 'border-border bg-card/70 hover:bg-card hover:shadow-xs'
                   }`}
                 >
@@ -644,7 +662,7 @@ export default function ProjectFlowAbout() {
           </div>
 
           {/* Active Step Spotlight Drawer */}
-          <div className="mt-5 grid items-center gap-6 rounded-2xl border border-border bg-card p-5 sm:p-6 lg:grid-cols-[1.15fr_0.85fr]">
+          <div data-aqua-surface className="mt-5 grid items-center gap-6 rounded-2xl border border-border bg-card p-5 sm:p-6 lg:grid-cols-[1.15fr_0.85fr]">
             <div className="space-y-2.5">
               <span
                 className={`inline-flex items-center rounded-full border ${accent.border} ${accent.subtle} px-3 py-0.5 text-[11px] font-semibold ${accent.text}`}
@@ -659,7 +677,7 @@ export default function ProjectFlowAbout() {
               </p>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-indigo-200/70 bg-[#ECEEFF] p-3 dark:border-slate-800">
+            <div data-aqua-surface className="overflow-hidden rounded-xl border border-indigo-200/70 bg-[#ECEEFF] p-3 dark:border-slate-800">
               <img
                 key={activeStep.illustration}
                 src={activeStep.illustration}

@@ -1,4 +1,4 @@
-import { Check, Sun, Moon, Laptop } from 'lucide-react';
+import { Check, Sun, Moon, Laptop, Waves, Fish } from 'lucide-react';
 import {
   useTheme,
   AccentColor,
@@ -56,10 +56,14 @@ export default function AppearanceSettings() {
         <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">
           Interface Theme
         </label>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">
+          Aqua themes add an animated koi pond and translucent glass surfaces throughout the workspace.
+        </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {/* Light Mode */}
           <button
             type="button"
+            aria-pressed={themeMode === 'light'}
             onClick={() => {
               setThemeMode('light');
               toast.success('Switched to Light mode');
@@ -89,6 +93,7 @@ export default function AppearanceSettings() {
           {/* Dark Mode */}
           <button
             type="button"
+            aria-pressed={themeMode === 'dark'}
             onClick={() => {
               setThemeMode('dark');
               toast.success('Switched to Dark mode');
@@ -118,6 +123,7 @@ export default function AppearanceSettings() {
           {/* System Default */}
           <button
             type="button"
+            aria-pressed={themeMode === 'system'}
             onClick={() => {
               setThemeMode('system');
               toast.success('Matched system preference');
@@ -134,6 +140,66 @@ export default function AppearanceSettings() {
             <div className="flex items-center gap-2 text-xs font-semibold text-gray-800 dark:text-gray-200">
               <Laptop size={15} className="text-gray-400" />
               <span>System Default</span>
+            </div>
+          </button>
+
+          {/* Aqua Light */}
+          <button
+            type="button"
+            aria-pressed={themeMode === 'aqua-light'}
+            onClick={() => {
+              setThemeMode('aqua-light');
+              toast.success('Switched to Aqua Light mode');
+            }}
+            className={`group rounded-2xl border p-3.5 text-left transition-all ${
+              themeMode === 'aqua-light'
+                ? 'border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/25 shadow-md'
+                : 'border-gray-200 bg-white hover:border-teal-300 dark:border-gray-800 dark:bg-gray-800'
+            }`}
+          >
+            <div className="mb-3 flex h-20 flex-col justify-between rounded-xl border border-teal-200/70 bg-gradient-to-br from-cyan-100 via-teal-100 to-emerald-100 p-2.5">
+              <div className="flex items-center gap-1.5">
+                <div className="h-4 w-4 rounded bg-teal-500" />
+                <div className="h-2 w-12 rounded bg-teal-700/25" />
+              </div>
+              <div className="rounded-lg border border-white/70 bg-white/55 p-1.5 shadow-sm backdrop-blur-sm">
+                <div className="h-1.5 w-full rounded bg-teal-700/15" />
+                <div className="mt-1 h-1.5 w-3/4 rounded bg-teal-700/15" />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-xs font-semibold text-gray-800 dark:text-gray-200">
+              <Waves size={15} className="text-teal-600" />
+              <span>Aqua Light</span>
+            </div>
+          </button>
+
+          {/* Aqua Dark */}
+          <button
+            type="button"
+            aria-pressed={themeMode === 'aqua-dark'}
+            onClick={() => {
+              setThemeMode('aqua-dark');
+              toast.success('Switched to Aqua Dark mode');
+            }}
+            className={`group rounded-2xl border p-3.5 text-left transition-all ${
+              themeMode === 'aqua-dark'
+                ? 'border-cyan-500 bg-cyan-950/30 ring-2 ring-cyan-500/25 shadow-md'
+                : 'border-gray-200 bg-white hover:border-cyan-300 dark:border-gray-800 dark:bg-gray-800'
+            }`}
+          >
+            <div className="mb-3 flex h-20 flex-col justify-between rounded-xl border border-cyan-700/50 bg-gradient-to-br from-[#07323b] via-[#0d5960] to-[#09222b] p-2.5">
+              <div className="flex items-center gap-1.5">
+                <div className="h-4 w-4 rounded bg-cyan-400" />
+                <div className="h-2 w-12 rounded bg-cyan-100/25" />
+              </div>
+              <div className="rounded-lg border border-white/15 bg-white/10 p-1.5 shadow-sm backdrop-blur-sm">
+                <div className="h-1.5 w-full rounded bg-cyan-100/25" />
+                <div className="mt-1 h-1.5 w-3/4 rounded bg-cyan-100/25" />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-xs font-semibold text-gray-800 dark:text-gray-200">
+              <Fish size={15} className="text-cyan-500" />
+              <span>Aqua Dark</span>
             </div>
           </button>
         </div>
@@ -300,6 +366,13 @@ export default function AppearanceSettings() {
                       : undefined,
                   }}
                 >
+                  {item.id === 'default' && (
+                    <Fish
+                      aria-hidden="true"
+                      size={22}
+                      className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-teal-700/55 dark:text-teal-200/60"
+                    />
+                  )}
                   <div className="flex gap-1.5 justify-end">
                     <div className="w-12 h-2.5 bg-indigo-500/80 rounded-md shadow-2xs" />
                   </div>

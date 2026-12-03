@@ -2,7 +2,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   Send, Hash, Search, Plus, Smile, MessageSquare, Bot, Code2,
-  Menu, X, Palette, ExternalLink, Check, Lock, Bell, BellOff, Sparkles, FileText, Target
+  Menu, X, Palette, ExternalLink, Check, Lock, Bell, BellOff, Sparkles, FileText, Target, Fish,
+  PanelLeftClose, PanelLeftOpen, ChevronDown, Users
 } from 'lucide-react';
 import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react';
 import { supabase } from '../../lib/supabaseClient';
@@ -106,6 +107,16 @@ export default function Messages() {
   const [isChannelLoading, setIsChannelLoading] = useState(false);
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarCompact, setIsSidebarCompact] = useState(
+    () => localStorage.getItem('pf_messages_sidebar_compact') === 'true'
+  );
+  const [isSidebarHidden, setIsSidebarHidden] = useState(false);
+  const [isChannelsCollapsed, setIsChannelsCollapsed] = useState(
+    () => localStorage.getItem('pf_messages_channels_collapsed') === 'true'
+  );
+  const [isDirectMessagesCollapsed, setIsDirectMessagesCollapsed] = useState(
+    () => localStorage.getItem('pf_messages_direct_messages_collapsed') === 'true'
+  );
   const [isChatMenuOpen, setIsChatMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [messageSearchQuery, setMessageSearchQuery] = useState('');
@@ -127,6 +138,7 @@ export default function Messages() {
   const isAtLatestRef = useRef(true);
   const previousMessageCountRef = useRef(0);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
+  const sidebarSearchRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const chatMenuRef = useRef<HTMLDivElement>(null);
   const chatMenuButtonRef = useRef<HTMLButtonElement>(null);
@@ -144,6 +156,18 @@ export default function Messages() {
   useEffect(() => {
     isCurrentRoomMutedRef.current = isCurrentRoomMuted;
   }, [isCurrentRoomMuted]);
+
+  useEffect(() => {
+    localStorage.setItem('pf_messages_sidebar_compact', String(isSidebarCompact));
+  }, [isSidebarCompact]);
+
+  useEffect(() => {
+    localStorage.setItem('pf_messages_channels_collapsed', String(isChannelsCollapsed));
+  }, [isChannelsCollapsed]);
+
+  useEffect(() => {
+    localStorage.setItem('pf_messages_direct_messages_collapsed', String(isDirectMessagesCollapsed));
+  }, [isDirectMessagesCollapsed]);
 
   useEffect(() => {
     setAssistantMentionPrompt(null);
@@ -537,8 +561,14 @@ export default function Messages() {
     );
     let saved = true;
     if (error) {
-      console.warn('Could not save chat preference. Check that the chat wallpaper migration has been applied.', error);
-      toast.warning('This preference is only saved for this session until the chat wallpaper migration is applied.');
+      const errorMessage = [error.message, error.details, error.hint].filter(Boolean).join(' ');
+      console.error('Could not save chat preference:', {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+      toast.error(`Could not save chat preference: ${errorMessage}`);
       saved = false;
     }
     if (updates.is_muted !== undefined) {
@@ -872,7 +902,7 @@ export default function Messages() {
   };
 
   return (
-    <div className="flex h-full bg-white dark:bg-gray-900 overflow-hidden relative">
+    <div className="relative flex h-full min-h-0 overflow-hidden bg-white dark:bg-gray-900">
       {isSidebarOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-30 lg:hidden backdrop-blur-sm"
@@ -882,16 +912,21 @@ export default function Messages() {
 
       <aside
         id="conversation-navigation"
-        className={`fixed lg:static inset-y-0 left-0 z-40 w-72 md:w-80 bg-gray-50 dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col transition-transform duration-200 ease-in-out ${
+        data-aqua-surface
+        className={`fixed lg:static inset-y-0 left-0 z-40 ${
+          isSidebarCompact ? 'w-72 md:w-80 lg:w-20' : 'w-72 md:w-80'
+        } ${isSidebarHidden ? 'lg:hidden' : ''} bg-gray-50 dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col transition-all duration-200 ease-in-out ${
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+        <div className={`p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between ${
+          isSidebarCompact ? 'lg:flex-col lg:justify-center lg:gap-2 lg:p-2' : ''
+        }`}>
+          <div className={`flex items-center gap-2.5 ${isSidebarCompact ? 'lg:justify-center' : ''}`}>
             <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
               <MessageSquare size={16} />
             </div>
-            <div>
+            <div className={isSidebarCompact ? 'lg:hidden' : ''}>
               <h2 className="font-bold text-sm text-gray-900 dark:text-white">Conversations</h2>
               <p className="text-[11px] text-gray-500">
                 {channels.length} channels • {users.length} members
@@ -899,223 +934,71 @@ export default function Messages() {
             </div>
           </div>
 
-          <button
-            onClick={() => setIsSidebarOpen(false)}
-            className="lg:hidden p-1 text-gray-400 hover:text-gray-600"
-          >
-            <X size={18} />
-          </button>
+          <div className={`flex items-center gap-1 ${isSidebarCompact ? 'lg:flex-col' : ''}`}>
+            <button
+              type="button"
+              onClick={() => setIsSidebarCompact((compact) => !compact)}
+              aria-label={isSidebarCompact ? 'Expand conversations sidebar' : 'Compact conversations sidebar'}
+              aria-pressed={isSidebarCompact}
+              title={isSidebarCompact ? 'Expand sidebar' : 'Compact sidebar'}
+              className={`hidden lg:flex rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-200/60 hover:text-indigo-600 dark:hover:bg-gray-800 ${
+                isSidebarCompact ? 'lg:h-8 lg:w-8 lg:items-center lg:justify-center lg:rounded-xl lg:p-0' : ''
+              }`}
+            >
+              {isSidebarCompact ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsSidebarHidden(true)}
+              aria-label="Hide conversations sidebar"
+              title="Hide sidebar"
+              className={`hidden lg:flex rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-200/60 hover:text-indigo-600 dark:hover:bg-gray-800 ${
+                isSidebarCompact ? 'lg:h-8 lg:w-8 lg:items-center lg:justify-center lg:rounded-xl lg:p-0' : ''
+              }`}
+            >
+              <X size={16} />
+            </button>
+            <button
+              onClick={() => setIsSidebarOpen(false)}
+              aria-label="Close conversations sidebar"
+              className="lg:hidden p-1 text-gray-400 hover:text-gray-600"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
-        <div className="p-3">
-          <div className="relative">
+        <div className={`p-3 ${isSidebarCompact ? 'lg:p-2' : ''}`}>
+          <div className={`relative ${isSidebarCompact ? 'lg:hidden' : ''}`}>
             <Search size={14} className="absolute left-3 top-2.5 text-gray-400" />
             <input
+              ref={sidebarSearchRef}
               type="text"
               placeholder="Search chat or people..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              data-aqua-surface
               className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-900 dark:text-white placeholder-gray-400 outline-none focus:ring-1 focus:ring-indigo-500"
             />
           </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-3 py-2 space-y-6 touch-scroll-smooth">
-          <div>
-            <div className="flex items-center justify-between px-2 mb-1.5">
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                Channels
-              </span>
-              <button
-                onClick={() => {
-                  triggerHaptic('tap');
-                  setIsAddChannelOpen(true);
-                }}
-                className="p-1 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded hover:bg-gray-200/60 dark:hover:bg-gray-800 transition-colors"
-                title="Create Channel"
-              >
-                <Plus size={14} />
-              </button>
-            </div>
-
-            <div className="space-y-0.5">
-              {filteredChannels.map((ch) => {
-                const isActive = currentRoomId === ch.id;
-                const unreadCount = unreadCounts[ch.id] || 0;
-                return (
-                  <button
-                    key={ch.id}
-                    onClick={() => {
-                      triggerHaptic('tap');
-                      navigate(`/messages/${ch.id}`);
-                      setIsSidebarOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors text-left ${
-                      isActive
-                        ? 'bg-indigo-600 text-white font-semibold shadow-sm'
-                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200/50 dark:hover:bg-gray-800/60'
-                    }`}
-                  >
-                    {ch.is_private
-                      ? <Lock size={14} className={isActive ? 'text-white' : 'text-gray-400'} />
-                      : <Hash size={15} className={isActive ? 'text-white' : 'text-gray-400'} />}
-                    <span className="min-w-0 flex-1">
-                      <span className={`block truncate ${unreadCount ? 'font-bold' : ''}`}>{ch.name}</span>
-                      <span className={`block truncate text-[10px] ${isActive ? 'text-indigo-100' : 'text-gray-400'}`}>
-                        {lastMessagePreviews[ch.id] || ch.description || 'No messages yet'}
-                      </span>
-                    </span>
-                    {unreadCount > 0 && (
-                      <span className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[10px] font-bold ${isActive ? 'bg-white/20 text-white' : 'bg-indigo-600 text-white'}`}>
-                        {unreadCount > 99 ? '99+' : unreadCount}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <div className="px-2 mb-1.5">
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                Direct Messages
-              </span>
-            </div>
-
-            <div className="space-y-0.5">
-              {filteredUsers.map((u) => {
-                const dmId = getDMRoomId(u.id);
-                const isActive = currentRoomId === dmId;
-                const isOnline = onlineUserIds.has(u.id);
-                const unreadCount = unreadCounts[dmId] || 0;
-
-                return (
-                  <button
-                    key={u.id}
-                    onClick={() => {
-                      triggerHaptic('tap');
-                      navigate(`/messages/${dmId}`);
-                      setIsSidebarOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-colors text-left ${
-                      isActive
-                        ? 'bg-indigo-600 text-white font-semibold shadow-sm'
-                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200/50 dark:hover:bg-gray-800/60'
-                    }`}
-                  >
-                    <div className="relative shrink-0">
-                      <img
-                        src={
-                          u.avatar ||
-                          `https://ui-avatars.com/api/?name=${u.name}&background=6366f1&color=fff`
-                        }
-                        alt={u.name}
-                        className="w-7 h-7 rounded-full object-cover border border-gray-200 dark:border-gray-700"
-                      />
-                      <span
-                        className={`absolute bottom-0 right-0 w-2 h-2 rounded-full border border-white dark:border-gray-800 ${
-                          isOnline ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'
-                        }`}
-                      />
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <p className="truncate font-medium">{u.name}</p>
-                      <p
-                        className={`text-[10px] truncate ${
-                          isActive ? 'text-indigo-200' : 'text-gray-400'
-                        }`}
-                      >
-                        {lastMessagePreviews[dmId] || u.role || 'Member'}
-                      </p>
-                    </div>
-                    {unreadCount > 0 && (
-                      <span className="min-w-5 rounded-full bg-indigo-600 px-1.5 py-0.5 text-center text-[10px] font-bold text-white">
-                        {unreadCount > 99 ? '99+' : unreadCount}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-
-              {filteredUsers.length === 0 && (
-                <p className="text-[11px] text-gray-400 px-3 py-2">No members found.</p>
-              )}
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      <div className="flex-1 flex flex-col h-full overflow-hidden">
-        <div className="h-16 px-4 md:px-5 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800 flex items-center justify-between z-10 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
+          {isSidebarCompact && (
             <button
-              onClick={() => {
-                triggerHaptic('tap');
-                setIsSidebarOpen(true);
-              }}
               type="button"
-              aria-label="Open conversations list"
-              aria-controls="conversation-navigation"
-              aria-expanded={isSidebarOpen}
-              className="lg:hidden p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
-              title="Open conversations list"
+              onClick={() => {
+                setIsSidebarCompact(false);
+                window.requestAnimationFrame(() => sidebarSearchRef.current?.focus());
+              }}
+              aria-label="Search conversations and people"
+              title="Search conversations and people"
+              className="hidden lg:flex mx-auto h-9 w-9 items-center justify-center rounded-xl text-gray-500 transition-colors hover:bg-gray-200/60 hover:text-indigo-600 dark:hover:bg-gray-800"
             >
-              <MessageSquare size={18} />
+              <Search size={16} />
             </button>
+          )}
+        </div>
 
-            {isDM && dmRecipient ? (
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="relative">
-                  <img
-                    src={
-                      dmRecipient.avatar ||
-                      `https://ui-avatars.com/api/?name=${dmRecipient.name}`
-                    }
-                    alt={dmRecipient.name}
-                    className="w-9 h-9 rounded-full object-cover border border-gray-200 dark:border-gray-700"
-                  />
-                  <span
-                    className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-gray-800 ${
-                      onlineUserIds.has(dmRecipient.id) ? 'bg-emerald-500' : 'bg-gray-400'
-                    }`}
-                  />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h1 className="font-bold text-sm text-gray-900 dark:text-white truncate">
-                      {dmRecipient.name}
-                    </h1>
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
-                      {dmRecipient.role || 'Member'}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-gray-500 flex items-center gap-1">
-                    {onlineUserIds.has(dmRecipient.id) ? (
-                      <span className="text-emerald-500 font-medium">Active now</span>
-                    ) : (
-                      <span>Offline</span>
-                    )}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <Hash size={18} className="text-indigo-600 dark:text-indigo-400" />
-                  <h1 className="font-bold text-sm text-gray-900 dark:text-white truncate">
-                    {currentChannel?.name || currentRoomId}
-                  </h1>
-                </div>
-                <p className="text-[11px] text-gray-500 truncate max-w-md">
-                  {currentChannel?.description || 'Team real-time collaboration channel'}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
+        <div className={`relative mx-3 mb-3 ${isSidebarCompact ? 'lg:mx-auto lg:w-10' : ''}`}>
+          <div className={`grid grid-cols-2 gap-2 ${isSidebarCompact ? 'lg:grid-cols-1' : ''}`}>
             {user?.id && (
               <button
                 type="button"
@@ -1124,14 +1007,21 @@ export default function Messages() {
                 aria-label="Open team chat assistant"
                 aria-controls="team-chat-assistant-panel"
                 aria-expanded={isAssistantOpen}
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-indigo-900/70 dark:bg-indigo-950/40 dark:text-indigo-300 dark:hover:bg-indigo-950"
-                title="Ask about projects and tasks, or mention @AI in chat for a channel reply"
+                title="Team chat assistant"
+                className={`inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-indigo-900/70 dark:bg-indigo-950/40 dark:text-indigo-300 dark:hover:bg-indigo-950 ${
+                  isSidebarCompact ? 'lg:h-10 lg:min-h-10 lg:w-10 lg:rounded-xl lg:px-0' : ''
+                }`}
               >
                 <Sparkles size={15} aria-hidden="true" />
-                <span className="hidden sm:inline">Assistant</span>
+                <span className={isSidebarCompact ? 'lg:hidden' : ''}>Assistant</span>
               </button>
             )}
-            <div className="relative" ref={chatMenuRef}>
+            <div
+              className={`relative min-w-0 ${!user?.id ? 'col-span-2' : ''} ${
+                isSidebarCompact ? 'lg:col-span-1' : ''
+              }`}
+              ref={chatMenuRef}
+            >
               <button
                 type="button"
                 ref={chatMenuButtonRef}
@@ -1144,14 +1034,15 @@ export default function Messages() {
                 aria-haspopup="dialog"
                 aria-expanded={isChatMenuOpen}
                 aria-controls={isChatMenuOpen ? 'chat-actions-menu' : undefined}
-                className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                title="Chat options"
+                className={`inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-gray-200 px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-gray-700 ${
                   isChatMenuOpen
                     ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
                     : 'text-gray-500 hover:bg-gray-100 hover:text-indigo-600 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-indigo-400'
-                }`}
-                title="Chat options"
+                } ${isSidebarCompact ? 'lg:h-10 lg:min-h-10 lg:w-10 lg:rounded-xl lg:px-0' : ''}`}
               >
                 <Menu size={18} aria-hidden="true" />
+                <span className={isSidebarCompact ? 'lg:hidden' : ''}>Options</span>
               </button>
 
               {isChatMenuOpen && (
@@ -1159,7 +1050,7 @@ export default function Messages() {
                   id="chat-actions-menu"
                   role="dialog"
                   aria-label="Chat options"
-                  className="absolute right-0 top-full z-50 mt-2 max-h-[80dvh] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-900"
+                  className="absolute left-0 top-full z-50 mt-2 max-h-[80dvh] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-900"
                 >
                   <div className="border-b border-gray-200 p-3 dark:border-gray-700">
                     <label htmlFor="conversation-search" className="mb-2 block text-[10px] font-bold uppercase tracking-wider text-gray-400">
@@ -1253,14 +1144,236 @@ export default function Messages() {
             {isDM && dmRecipient && (
               <Link
                 to={`/profile/${dmRecipient.id}`}
-                className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 px-3 py-1.5 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition-colors"
+                title="Open member profile"
+                className={`col-span-2 inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-gray-200 px-2 text-xs font-medium text-indigo-600 transition-colors hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-gray-700 dark:text-indigo-400 dark:hover:bg-indigo-950/30 ${
+                  isSidebarCompact ? 'lg:col-span-1 lg:px-0' : ''
+                }`}
               >
-                Profile <ExternalLink size={12} />
+                <ExternalLink size={15} aria-hidden="true" />
+                <span className={isSidebarCompact ? 'lg:hidden' : ''}>Profile</span>
               </Link>
             )}
           </div>
         </div>
 
+        <div className={`flex-1 overflow-y-auto py-2 space-y-5 touch-scroll-smooth ${
+          isSidebarCompact ? 'px-2 lg:px-1 lg:space-y-3' : 'px-3'
+        }`}>
+          <div>
+            <div className={`flex items-center justify-between px-2 mb-1.5 ${
+              isSidebarCompact ? 'lg:justify-center lg:gap-1 lg:px-0' : ''
+            }`}>
+              <button
+                type="button"
+                onClick={() => setIsChannelsCollapsed((collapsed) => !collapsed)}
+                aria-label={`${isChannelsCollapsed ? 'Expand' : 'Collapse'} channels`}
+                aria-expanded={!isChannelsCollapsed}
+                aria-controls="conversation-channels-list"
+                title={isChannelsCollapsed ? 'Expand channels' : 'Collapse channels'}
+                className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg py-1 text-left text-[11px] font-bold uppercase tracking-wider text-gray-400 transition-colors hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-gray-200 ${
+                  isSidebarCompact ? 'lg:h-8 lg:w-8 lg:flex-none lg:justify-center lg:rounded-xl lg:p-0' : ''
+                }`}
+              >
+                <Hash size={14} className="shrink-0" aria-hidden="true" />
+                <span className={`flex min-w-0 flex-1 items-center gap-2 ${isSidebarCompact ? 'lg:hidden' : ''}`}>
+                  Channels
+                  <span className="rounded-full bg-gray-200/70 px-1.5 py-0.5 text-[9px] leading-none text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                    {channels.length}
+                  </span>
+                </span>
+                <ChevronDown
+                  size={14}
+                  aria-hidden="true"
+                  className={`shrink-0 transition-transform ${isChannelsCollapsed ? '-rotate-90' : ''} ${
+                    isSidebarCompact ? 'lg:hidden' : ''
+                  }`}
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('tap');
+                  setIsAddChannelOpen(true);
+                }}
+                className={`ml-1 rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-200/60 hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-gray-800 dark:hover:text-indigo-400 ${
+                  isSidebarCompact ? 'lg:h-8 lg:w-8 lg:p-0' : ''
+                }`}
+                aria-label="Create channel"
+                title="Create Channel"
+              >
+                <Plus size={14} />
+              </button>
+            </div>
+
+            <div
+              id="conversation-channels-list"
+              hidden={isChannelsCollapsed}
+              className="space-y-0.5"
+            >
+              {filteredChannels.map((ch) => {
+                const isActive = currentRoomId === ch.id;
+                const unreadCount = unreadCounts[ch.id] || 0;
+                return (
+                  <button
+                    key={ch.id}
+                    onClick={() => {
+                      triggerHaptic('tap');
+                      navigate(`/messages/${ch.id}`);
+                      setIsSidebarOpen(false);
+                    }}
+                    aria-label={`${ch.name}${ch.description ? `: ${ch.description}` : ''}${unreadCount ? `, ${unreadCount} unread` : ''}`}
+                    title={isSidebarCompact ? ch.name : undefined}
+                    className={`relative w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors text-left ${
+                      isActive
+                        ? 'bg-indigo-600 text-white font-semibold shadow-sm'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200/50 dark:hover:bg-gray-800/60'
+                    } ${isSidebarCompact ? 'lg:mx-auto lg:h-10 lg:w-10 lg:justify-center lg:rounded-xl lg:px-0 lg:py-0' : ''}`}
+                  >
+                    {ch.is_private
+                      ? <Lock size={14} className={isActive ? 'text-white' : 'text-gray-400'} />
+                      : <Hash size={15} className={isActive ? 'text-white' : 'text-gray-400'} />}
+                    <span className={`min-w-0 flex-1 ${isSidebarCompact ? 'lg:hidden' : ''}`}>
+                      <span className={`block truncate ${unreadCount ? 'font-bold' : ''}`}>{ch.name}</span>
+                      <span className={`block truncate text-[10px] ${isActive ? 'text-indigo-100' : 'text-gray-400'}`}>
+                        {lastMessagePreviews[ch.id] || ch.description || 'No messages yet'}
+                      </span>
+                    </span>
+                    {unreadCount > 0 && (
+                      <span className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[10px] font-bold ${isActive ? 'bg-white/20 text-white' : 'bg-indigo-600 text-white'} ${isSidebarCompact ? 'lg:absolute lg:right-0 lg:top-0 lg:-translate-y-1/4 lg:translate-x-1/4' : ''}`}>
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <button
+              type="button"
+              onClick={() => setIsDirectMessagesCollapsed((collapsed) => !collapsed)}
+              aria-label={`${isDirectMessagesCollapsed ? 'Expand' : 'Collapse'} direct messages`}
+              aria-expanded={!isDirectMessagesCollapsed}
+              aria-controls="direct-messages-list"
+              title={isDirectMessagesCollapsed ? 'Expand direct messages' : 'Collapse direct messages'}
+              className={`mb-1.5 flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[11px] font-bold uppercase tracking-wider text-gray-400 transition-colors hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-gray-200 ${
+                isSidebarCompact ? 'lg:mx-auto lg:h-9 lg:w-10 lg:justify-center lg:rounded-xl lg:px-0 lg:py-0' : ''
+              }`}
+            >
+              <Users size={14} className="shrink-0" aria-hidden="true" />
+              <span className={`flex min-w-0 flex-1 items-center gap-2 ${isSidebarCompact ? 'lg:hidden' : ''}`}>
+                Direct Messages
+                <span className="rounded-full bg-gray-200/70 px-1.5 py-0.5 text-[9px] leading-none text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                  {filteredUsers.length}
+                </span>
+              </span>
+              <ChevronDown
+                size={14}
+                aria-hidden="true"
+                className={`shrink-0 transition-transform ${isDirectMessagesCollapsed ? '-rotate-90' : ''} ${
+                  isSidebarCompact ? 'lg:hidden' : ''
+                }`}
+              />
+            </button>
+
+            <div
+              id="direct-messages-list"
+              hidden={isDirectMessagesCollapsed}
+              className="space-y-0.5"
+            >
+              {filteredUsers.map((u) => {
+                const dmId = getDMRoomId(u.id);
+                const isActive = currentRoomId === dmId;
+                const isOnline = onlineUserIds.has(u.id);
+                const unreadCount = unreadCounts[dmId] || 0;
+
+                return (
+                  <button
+                    key={u.id}
+                    onClick={() => {
+                      triggerHaptic('tap');
+                      navigate(`/messages/${dmId}`);
+                      setIsSidebarOpen(false);
+                    }}
+                    aria-label={`${u.name}${u.role ? `, ${u.role}` : ''}${unreadCount ? `, ${unreadCount} unread` : ''}`}
+                    title={isSidebarCompact ? u.name : undefined}
+                    className={`relative w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs transition-colors text-left ${
+                      isActive
+                        ? 'bg-indigo-600 text-white font-semibold shadow-sm'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200/50 dark:hover:bg-gray-800/60'
+                    } ${isSidebarCompact ? 'lg:mx-auto lg:h-10 lg:w-10 lg:justify-center lg:rounded-xl lg:px-0 lg:py-0' : ''}`}
+                  >
+                    <div className="relative shrink-0">
+                      <img
+                        src={
+                          u.avatar ||
+                          `https://ui-avatars.com/api/?name=${u.name}&background=6366f1&color=fff`
+                        }
+                        alt={u.name}
+                        className="w-7 h-7 rounded-full object-cover border border-gray-200 dark:border-gray-700"
+                      />
+                      <span
+                        className={`absolute bottom-0 right-0 w-2 h-2 rounded-full border border-white dark:border-gray-800 ${
+                          isOnline ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'
+                        }`}
+                      />
+                    </div>
+
+                    <div className={`flex-1 min-w-0 ${isSidebarCompact ? 'lg:hidden' : ''}`}>
+                      <p className="truncate font-medium">{u.name}</p>
+                      <p
+                        className={`text-[10px] truncate ${
+                          isActive ? 'text-indigo-200' : 'text-gray-400'
+                        }`}
+                      >
+                        {lastMessagePreviews[dmId] || u.role || 'Member'}
+                      </p>
+                    </div>
+                    {unreadCount > 0 && (
+                      <span className={`min-w-5 rounded-full bg-indigo-600 px-1.5 py-0.5 text-center text-[10px] font-bold text-white ${isSidebarCompact ? 'lg:absolute lg:right-0 lg:top-0 lg:-translate-y-1/4 lg:translate-x-1/4' : ''}`}>
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+
+              {filteredUsers.length === 0 && (
+                <p className="text-[11px] text-gray-400 px-3 py-2">No members found.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {isSidebarHidden && (
+        <button
+          type="button"
+          onClick={() => setIsSidebarHidden(false)}
+          aria-label="Show conversations sidebar"
+          aria-controls="conversation-navigation"
+          title="Show conversations sidebar"
+          className="absolute left-3 top-3 z-20 hidden rounded-xl border border-gray-200 bg-white/80 p-2 text-gray-600 shadow-sm backdrop-blur-md transition-colors hover:bg-white dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-300 dark:hover:bg-gray-900 lg:flex"
+        >
+          <PanelLeftOpen size={17} aria-hidden="true" />
+        </button>
+      )}
+      {!isSidebarOpen && (
+        <button
+          type="button"
+          onClick={() => setIsSidebarOpen(true)}
+          aria-label="Open conversations list"
+          aria-controls="conversation-navigation"
+          aria-expanded={isSidebarOpen}
+          title="Open conversations list"
+          className="absolute left-3 top-3 z-20 flex rounded-xl border border-gray-200 bg-white/80 p-2 text-gray-600 shadow-sm backdrop-blur-md transition-colors hover:bg-white dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-300 dark:hover:bg-gray-900 lg:hidden"
+        >
+          <MessageSquare size={17} aria-hidden="true" />
+        </button>
+      )}
+
+      <div className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden">
         {messageView !== 'all' && (
           <div className="border-b border-gray-200 bg-white px-4 py-2 text-xs text-gray-500 dark:border-gray-800 dark:bg-gray-800 dark:text-gray-400">
             Showing {messageView === 'files' ? 'shared files' : 'recorded decisions'} in this conversation
@@ -1279,7 +1392,7 @@ export default function Messages() {
               if (!wasAtLatest) void markRoomRead();
             }
           }}
-          className={`relative flex-1 touch-scroll-smooth space-y-5 overflow-y-auto p-4 transition-all duration-300 md:p-6 ${activeWallpaperSurface.className}`}
+          className={`relative min-h-0 flex-1 touch-scroll-smooth space-y-5 overflow-y-auto p-4 pb-36 transition-all duration-300 md:p-6 md:pb-40 ${activeWallpaperSurface.className}`}
           style={activeWallpaperSurface.style}
         >
           {hasOlderMessages && (
@@ -1408,7 +1521,7 @@ export default function Messages() {
                 setNewMessageCount(0);
                 messagesEndRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
               }}
-              className="sticky bottom-2 left-1/2 z-10 mx-auto flex min-h-10 -translate-x-1/2 items-center gap-2 rounded-full border border-indigo-200 bg-white/95 px-4 py-2 text-xs font-semibold text-indigo-700 shadow-lg backdrop-blur-md transition-colors hover:bg-indigo-50 dark:border-indigo-800 dark:bg-gray-900/95 dark:text-indigo-300 dark:hover:bg-gray-800"
+              className="sticky bottom-28 left-1/2 z-10 mx-auto flex min-h-10 -translate-x-1/2 items-center gap-2 rounded-full border border-indigo-200 bg-white/95 px-4 py-2 text-xs font-semibold text-indigo-700 shadow-lg backdrop-blur-md transition-colors hover:bg-indigo-50 md:bottom-32 dark:border-indigo-800 dark:bg-gray-900/95 dark:text-indigo-300 dark:hover:bg-gray-800"
             >
               {newMessageCount} new {newMessageCount === 1 ? 'message' : 'messages'} · Jump to latest
             </button>
@@ -1416,14 +1529,14 @@ export default function Messages() {
           <div ref={messagesEndRef} />
         </div>
 
-        <div className="p-3 md:p-4 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 relative">
-          <div className="h-5 mb-1">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-3 md:p-4">
+          <div className="pointer-events-none mb-1 h-5">
             <TypingIndicator users={typingUsers} />
           </div>
           {showInputEmojiPicker && (
             <div
               ref={emojiPickerRef}
-              className="absolute bottom-20 left-4 md:left-12 z-50 shadow-2xl rounded-2xl overflow-hidden animate-in zoom-in-95 duration-150"
+              className="pointer-events-auto absolute bottom-20 left-4 z-50 overflow-hidden rounded-2xl shadow-2xl animate-in zoom-in-95 duration-150 md:left-12"
             >
               <EmojiPicker
                 theme={theme === 'dark' ? Theme.DARK : Theme.LIGHT}
@@ -1438,7 +1551,7 @@ export default function Messages() {
             </div>
           )}
 
-          <form onSubmit={sendMessage} className="flex gap-2 items-end max-w-5xl mx-auto">
+          <form onSubmit={sendMessage} className="pointer-events-auto mx-auto flex max-w-5xl items-end gap-2">
             <div className="flex items-center gap-1 pb-1">
               <ChatFileButton onUploadComplete={handleFileUpload} />
               <ChatVoiceRecorder
@@ -1447,7 +1560,7 @@ export default function Messages() {
               />
             </div>
 
-            <div className="flex-1 relative flex items-center bg-gray-100 dark:bg-gray-900 rounded-2xl border-0 focus-within:ring-2 focus-within:ring-indigo-500">
+            <div data-aqua-surface className="flex-1 relative flex items-center bg-gray-100 dark:bg-gray-900 rounded-2xl border-0 focus-within:ring-2 focus-within:ring-indigo-500">
               <textarea
                 ref={textareaRef}
                 rows={1}
@@ -1735,6 +1848,13 @@ export default function Messages() {
                               : undefined,
                           }}
                         >
+                          {th.id === 'default' && (
+                            <Fish
+                              aria-hidden="true"
+                              size={28}
+                              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-teal-700/55 dark:text-teal-200/60"
+                            />
+                          )}
                           <div className="flex justify-start">
                             <span className="text-[9px] font-semibold px-2 py-0.5 rounded-lg shadow-2xs bg-white/90 text-gray-900 dark:bg-gray-800/90 dark:text-gray-100">
                               Hey team 👋
@@ -1812,7 +1932,9 @@ export default function Messages() {
 
             <div className="px-6 py-4 border-t border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gray-50 dark:bg-gray-900/40">
               <span className="text-xs text-gray-500 dark:text-gray-400">
-                Current: <strong className="text-gray-900 dark:text-white capitalize">{activeWallpaper}</strong>
+                Current: <strong className="text-gray-900 dark:text-white">
+                  {CHAT_WALLPAPER_OPTIONS.find((option) => option.id === activeWallpaper)?.name || 'Custom'}
+                </strong>
               </span>
               <button
                 type="button"

@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { ArrowRight, ArrowLeft, X, Sparkles, Compass, GripHorizontal, Keyboard } from 'lucide-react';
 import { useAccentTheme } from '../../lib/useAccentTheme';
+import { useTheme } from '../../context/ThemeContext';
 
 interface ShortcutTip {
   keys: string[];
@@ -44,6 +45,13 @@ export default function OnboardingSpotlight({
   onSkip,
 }: SpotlightProps) {
   const theme = useAccentTheme();
+  const { themeMode } = useTheme();
+  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
+  const spotlightOverlayColor = themeMode === 'aqua-light'
+    ? 'rgba(7, 45, 50, 0.48)'
+    : isAquaTheme
+      ? 'rgba(1, 13, 17, 0.62)'
+      : 'rgba(5, 8, 15, 0.72)';
   const [rect, setRect] = useState<TargetRect | null>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
 
@@ -162,7 +170,9 @@ export default function OnboardingSpotlight({
   const computedLeft = Math.max(10, Math.min(viewportWidth - (cardWidth + 10), baseLeft + dragOffset.x));
 
   return (
-    <div className="fixed inset-0 z-50 pointer-events-auto transition-opacity duration-300">
+    <div className={`fixed inset-0 z-50 pointer-events-auto transition-opacity duration-300 ${
+      isAquaTheme ? 'aqua-glass-page' : ''
+    }`}>
       {/* SVG Spotlight Cutout Mask */}
       <svg className="absolute inset-0 w-full h-full pointer-events-none">
         <defs>
@@ -185,7 +195,7 @@ export default function OnboardingSpotlight({
           y="0"
           width="100%"
           height="100%"
-          fill="rgba(5, 8, 15, 0.72)"
+          fill={spotlightOverlayColor}
           mask="url(#spotlight-mask)"
         />
       </svg>
@@ -199,13 +209,14 @@ export default function OnboardingSpotlight({
             width: rect.width + padding * 2,
             height: rect.height + padding * 2,
           }}
-          className="absolute border-2 border-indigo-500 rounded-2xl pointer-events-none shadow-lg shadow-indigo-500/20 animate-pulse transition-all duration-200"
+          className={`absolute rounded-2xl border-2 ${theme.borderAccent} pointer-events-none shadow-lg shadow-indigo-500/20 animate-pulse transition-all duration-200`}
         />
       )}
 
       {/* Draggable Theme-Adaptive Floating Guide Box */}
       <div
         ref={tooltipRef}
+        data-aqua-surface={isAquaTheme ? 'onboarding-spotlight' : undefined}
         style={{
           top: computedTop,
           left: computedLeft,
@@ -213,7 +224,7 @@ export default function OnboardingSpotlight({
         className="absolute max-h-[min(86dvh,680px)] w-[420px] max-w-[calc(100vw-2.5rem)] overflow-y-auto overscroll-contain bg-white dark:bg-[#161b22] border border-gray-200 dark:border-gray-800 rounded-3xl shadow-2xl text-xs text-gray-800 dark:text-gray-200 z-50 animate-in fade-in zoom-in-95 duration-200 select-none"
       >
         {/* Top Accent Strip */}
-        <div className="h-1 w-full bg-gradient-to-r from-[#4B74FF] via-indigo-500 to-violet-500" />
+        <div className={`h-1 w-full ${theme.progressBar}`} />
 
         {/* Header - Drag Handle */}
         <div
@@ -250,7 +261,9 @@ export default function OnboardingSpotlight({
 
         {/* Page Illustration Banner */}
         {illustration && (
-          <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-gray-100 bg-[#ECEEFF] dark:border-gray-800">
+          <div className={`relative aspect-[16/9] w-full overflow-hidden border-b border-gray-100 dark:border-gray-800 ${
+            isAquaTheme ? 'bg-[#d9f0ed] dark:bg-[#123b42]' : 'bg-[#ECEEFF]'
+          }`}>
             <img
               key={illustration}
               src={illustration}
@@ -272,7 +285,7 @@ export default function OnboardingSpotlight({
           </p>
 
           {/* Action Hint with Full Multiline Text Wrap */}
-          <div className="bg-gray-50 dark:bg-[#0d1117] p-3 rounded-2xl border border-gray-200 dark:border-gray-800/80 text-[11px] text-gray-600 dark:text-gray-400 flex items-start gap-2.5 font-mono">
+          <div data-aqua-surface={isAquaTheme ? 'onboarding-hint' : undefined} className="bg-gray-50 dark:bg-[#0d1117] p-3 rounded-2xl border border-gray-200 dark:border-gray-800/80 text-[11px] text-gray-600 dark:text-gray-400 flex items-start gap-2.5 font-mono">
             <Compass size={15} className={`${theme.textAccent} shrink-0 mt-0.5`} />
             <span className="leading-relaxed break-words whitespace-normal text-gray-700 dark:text-gray-300">
               {actionHint}
@@ -282,6 +295,7 @@ export default function OnboardingSpotlight({
           {shortcuts && shortcuts.length > 0 && (
             <section
               aria-label="Keyboard shortcuts"
+              data-aqua-surface={isAquaTheme ? 'onboarding-shortcuts' : undefined}
               className="rounded-2xl border border-gray-200 bg-gray-50/80 p-3 dark:border-gray-800 dark:bg-gray-900/60"
             >
               <h5 className="mb-2.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">

@@ -1,7 +1,7 @@
-import { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { BrowserRouter, HashRouter, Routes, Route, Outlet, Navigate, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef, lazy, Suspense, type PointerEvent as ReactPointerEvent } from 'react';
+import { BrowserRouter, HashRouter, Routes, Route, Outlet, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from '../context/AuthContext';
-import { ThemeProvider } from '../context/ThemeContext';
+import { ThemeProvider, useTheme } from '../context/ThemeContext';
 import { WorkspaceProvider } from '../context/WorkspaceContext';
 import { MeetingProvider } from '../context/MeetingContext';
 import { OnboardingSandboxProvider } from '../context/OnboardingSandboxContext';
@@ -20,6 +20,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import DesktopOnlyGuard from './components/DesktopOnlyGuard';
 import NetworkStatusPill from './components/NetworkStatusPill';
 import MobileBottomNav from './components/MobileBottomNav';
+import AuthPondBackground from './components/AuthPondBackground';
 
 // Core authentication and layout pages
 import Dashboard from './pages/Dashboard';
@@ -105,7 +106,29 @@ function Layout() {
   );
   const isDesktopLayout = useRef(typeof window !== 'undefined' && window.innerWidth >= 1024);
   const { user, session } = useAuth();
+  const { themeMode } = useTheme();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
+  const isMessagesPage = pathname.startsWith('/messages');
+  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
+  const showAquaPond = isAquaTheme;
+
+  const handleAquaSurfacePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (
+      event.pointerType !== 'mouse' ||
+      document.documentElement.classList.contains('reduce-motion') ||
+      !(event.target instanceof Element)
+    ) {
+      return;
+    }
+
+    const surface = event.target.closest<HTMLElement>('[data-aqua-surface]');
+    if (!surface) return;
+
+    const bounds = surface.getBoundingClientRect();
+    surface.style.setProperty('--aqua-pointer-x', `${event.clientX - bounds.left}px`);
+    surface.style.setProperty('--aqua-pointer-y', `${event.clientY - bounds.top}px`);
+  };
 
   const isAdmin = isSuperAdmin(user?.email, user?.role);
 
@@ -151,7 +174,15 @@ function Layout() {
   }, [session?.user?.email_confirmed_at, user?.id, user?.is_verified]);
 
   return (
-    <div className="flex h-[100dvh] flex-col bg-gray-50/90 transition-colors duration-200 dark:bg-[#0b0f17]">
+    <div className="relative isolate flex h-[100dvh] flex-col bg-gray-50/90 transition-colors duration-200 dark:bg-[#0b0f17]">
+      {showAquaPond && (
+        <div
+          aria-hidden="true"
+          className="aqua-pond-backdrop pointer-events-none fixed inset-0 z-0 overflow-hidden"
+        >
+          <AuthPondBackground />
+        </div>
+      )}
       <CommandMenu />
       <OnboardingTour />
       <NetworkStatusPill />
@@ -184,7 +215,7 @@ function Layout() {
         onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
       />
 
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative z-10 flex min-h-0 flex-1 overflow-hidden">
         <ModernSidebar
           isOpen={isSidebarOpen || isMobileMenuOpen}
           onClose={() => {
@@ -193,10 +224,15 @@ function Layout() {
           }}
         />
 
-        <main className="app-main custom-scrollbar min-h-0 w-full flex-1 overflow-y-auto bg-gray-50/80 text-gray-900 transition-all duration-300 ease-in-out dark:bg-[#0b0f17] dark:text-gray-100">
-          <Suspense fallback={<PageLoader />}>
-            <Outlet />
-          </Suspense>
+        <main className={`app-main custom-scrollbar relative min-h-0 w-full flex-1 ${isMessagesPage ? 'flex flex-col overflow-hidden' : 'overflow-y-auto'} bg-gray-50/80 text-gray-900 transition-all duration-300 ease-in-out dark:bg-[#0b0f17] dark:text-gray-100 ${showAquaPond ? 'aqua-pond-page' : ''}`}>
+          <div
+            className={`relative z-10 ${isAquaTheme ? 'aqua-glass-page' : ''} ${isMessagesPage ? 'flex min-h-0 flex-1 flex-col' : ''}`}
+            onPointerMove={isAquaTheme ? handleAquaSurfacePointerMove : undefined}
+          >
+            <Suspense fallback={<PageLoader />}>
+              <Outlet />
+            </Suspense>
+          </div>
         </main>
       </div>
       <MobileBottomNav />
@@ -218,16 +254,15 @@ export default function App() {
 
   return (
     <>
-      {showSplash && (
-        <SlidingLoader
-          intervalMs={2000}
-          autoDismissMs={8000}
-          onComplete={handleFinishSplash}
-        />
-      )}
-
       <AuthProvider>
         <ThemeProvider>
+          {showSplash && (
+            <SlidingLoader
+              intervalMs={2000}
+              autoDismissMs={8000}
+              onComplete={handleFinishSplash}
+            />
+          )}
           <WorkspaceProvider>
             <OnboardingSandboxProvider>
               <Toaster richColors position="top-right" />

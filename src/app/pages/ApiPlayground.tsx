@@ -358,9 +358,10 @@ print(response.json())`;
         </div>
       </div>
 
-      <div className="bg-[#161b22] border border-gray-800 rounded-3xl p-5 shadow-xl space-y-4">
+      <div data-aqua-surface="dark" className="bg-[#161b22] border border-gray-800 rounded-3xl p-5 shadow-xl space-y-4">
         <div className="flex flex-col sm:flex-row gap-2">
           <select
+            data-aqua-surface="dark"
             value={method}
             onChange={(e) => setMethod(e.target.value as HttpMethod)}
             className="bg-[#0d1117] text-white font-mono font-bold text-xs border border-gray-700 rounded-2xl px-3.5 py-2.5 outline-none focus:border-indigo-500"
@@ -373,6 +374,7 @@ print(response.json())`;
           </select>
 
           <input
+            data-aqua-surface="dark"
             type="text"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
@@ -414,7 +416,7 @@ print(response.json())`;
         </div>
 
         {activeTab === 'body' && (
-          <div className="h-56 rounded-2xl overflow-hidden border border-gray-800 bg-[#0d1117]">
+          <div data-aqua-surface="dark" className="h-56 rounded-2xl overflow-hidden border border-gray-800 bg-[#0d1117]">
             <Editor
               height="100%"
               theme="vs-dark"
@@ -476,7 +478,7 @@ print(response.json())`;
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-[#161b22] border border-gray-800 rounded-3xl p-5 shadow-xl space-y-3 flex flex-col">
+        <div data-aqua-surface="dark" className="bg-[#161b22] border border-gray-800 rounded-3xl p-5 shadow-xl space-y-3 flex flex-col">
           <div className="flex items-center justify-between pb-2 border-b border-gray-800">
             <span className="text-xs font-bold text-gray-300">Generated Integration Snippet</span>
             <div className="flex items-center gap-2">
@@ -502,12 +504,12 @@ print(response.json())`;
               </button>
             </div>
           </div>
-          <pre className="flex-1 bg-[#0d1117] p-3.5 rounded-2xl border border-gray-800 font-mono text-[11px] text-gray-300 overflow-x-auto custom-scrollbar">
+          <pre data-aqua-surface="dark" className="flex-1 bg-[#0d1117] p-3.5 rounded-2xl border border-gray-800 font-mono text-[11px] text-gray-300 overflow-x-auto custom-scrollbar">
             {generateSnippet()}
           </pre>
         </div>
 
-        <div className="bg-[#161b22] border border-gray-800 rounded-3xl p-5 shadow-xl space-y-3 flex flex-col">
+        <div data-aqua-surface="dark" className="bg-[#161b22] border border-gray-800 rounded-3xl p-5 shadow-xl space-y-3 flex flex-col">
           <div className="flex items-center justify-between pb-2 border-b border-gray-800">
             <span className="text-xs font-bold text-gray-300">HTTP Response Body</span>
             {response && (
@@ -526,13 +528,13 @@ print(response.json())`;
             )}
           </div>
 
-          <div className="flex-1 min-h-[160px] bg-[#0d1117] rounded-2xl border border-gray-800 overflow-hidden">
+          <div data-aqua-surface="dark" className="flex-1 min-h-[160px] bg-[#0d1117] rounded-2xl border border-gray-800 overflow-hidden">
             {response ? (
               <pre className="p-3.5 font-mono text-[11px] text-gray-300 overflow-x-auto custom-scrollbar max-h-72">
                 {response.data}
               </pre>
             ) : (
-              <div className="h-full flex flex-col items-center justify-center p-8 text-center text-gray-500 space-y-2">
+              <div data-aqua-empty className="h-full flex flex-col items-center justify-center p-8 text-center text-gray-500 space-y-2">
                 <Send size={24} className="opacity-40" />
                 <p className="text-xs">Send a request to inspect latency, headers, and payload results.</p>
               </div>

@@ -20,7 +20,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="z-30 grid shrink-0 grid-cols-5 border-t border-border bg-background/95 px-1 pt-1.5 text-muted-foreground shadow-[0_-8px_24px_rgba(15,23,42,0.06)] backdrop-blur-xl lg:hidden"
+      className="app-mobile-bottom-nav z-30 grid shrink-0 grid-cols-5 border-t border-border bg-background/95 px-1 pt-1.5 text-muted-foreground shadow-[0_-8px_24px_rgba(15,23,42,0.06)] backdrop-blur-xl lg:hidden"
       style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
     >
       {NAV_ITEMS.map(({ label, path, icon: Icon, matches }) => {

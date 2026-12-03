@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 
 export type ChatWallpaper =
+  | 'default'
   | 'whatsapp'
   | 'telegram'
   | 'subtle-grid'
@@ -32,13 +33,22 @@ export interface ChatWallpaperOption {
   id: Exclude<ChatWallpaper, 'custom'>;
   name: string;
   desc: string;
-  category: 'pattern' | 'scenery';
+  category: 'theme' | 'pattern' | 'scenery';
   bgClass: string;
   previewStyle: string;
   imageUrl?: string;
 }
 
 export const CHAT_WALLPAPER_OPTIONS: ChatWallpaperOption[] = [
+  {
+    id: 'default',
+    name: 'App Theme',
+    desc: 'Use your workspace background and Aqua pond',
+    category: 'theme',
+    bgClass:
+      'bg-gradient-to-br from-emerald-100/80 via-cyan-100/70 to-teal-200/80 dark:from-slate-950 dark:via-teal-950 dark:to-cyan-950 border-teal-400/40',
+    previewStyle: 'none',
+  },
   {
     id: 'whatsapp',
     name: 'WhatsApp Doodle',
@@ -320,6 +330,8 @@ export function getChatWallpaperSurface(
   }
 
   switch (wallpaper) {
+    case 'default':
+      return { className: 'bg-transparent' };
     case 'whatsapp':
       return {
         className: 'bg-[#efeae2] dark:bg-[#0b141a]',

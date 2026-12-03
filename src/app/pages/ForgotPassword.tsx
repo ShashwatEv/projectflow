@@ -69,7 +69,7 @@ export default function ForgotPassword() {
                 type="button"
                 onClick={handleResend}
                 disabled={countdown > 0}
-                className={`auth-motion rounded-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                className={`auth-motion rounded-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 ${theme.ringAccent} ${
                   countdown > 0 
                     ? 'text-gray-400 cursor-not-allowed' 
                     : `${theme.textAccent}${theme.textHover} hover:underline`
@@ -83,7 +83,7 @@ export default function ForgotPassword() {
           <div className="pt-4 border-t border-gray-100 dark:border-gray-800/80">
             <Link 
               to="/login" 
-              className={`auth-motion inline-flex items-center justify-center gap-2 rounded-sm text-xs font-semibold text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-gray-400 ${theme.textHover}`}
+              className={`auth-motion inline-flex items-center justify-center gap-2 rounded-sm text-xs font-semibold text-gray-600 focus-visible:outline-none focus-visible:ring-2 ${theme.ringAccent} dark:text-gray-400 ${theme.textHover}`}
             >
               <ArrowLeft size={15} /> Back to Sign In
             </Link>
@@ -98,7 +98,7 @@ export default function ForgotPassword() {
         {/* Top Back Nav */}
         <Link 
           to="/login" 
-          className={`auth-motion inline-flex items-center rounded-sm text-xs font-semibold text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-gray-400 ${theme.textHover} group`}
+          className={`auth-motion inline-flex items-center rounded-sm text-xs font-semibold text-gray-500 focus-visible:outline-none focus-visible:ring-2 ${theme.ringAccent} dark:text-gray-400 ${theme.textHover} group`}
         >
           <ArrowLeft size={14} className="mr-1.5" /> Back to Sign In
         </Link>
@@ -152,7 +152,7 @@ export default function ForgotPassword() {
           <button 
             type="submit" 
             disabled={status === 'loading'} 
-            className={`auth-motion flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold shadow-md transition-all disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#161b22] ${theme.btnPrimary}`}
+            className={`auth-motion flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold shadow-md transition-all disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${theme.ringAccent} dark:focus-visible:ring-offset-[#161b22] ${theme.btnPrimary}`}
           >
             {status === 'loading' ? (
               <>

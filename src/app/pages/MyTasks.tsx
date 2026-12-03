@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { ALL_TEAMS_SCOPE, useWorkspace } from '../../context/WorkspaceContext';
 import { isRecordInTeamScope } from '../../lib/teamScope';
 import { triggerHaptic } from '../../lib/haptics';
@@ -94,6 +95,8 @@ function getDueLabel(value: string, now = new Date()) {
 
 export default function MyTasks() {
   const { user } = useAuth();
+  const { themeMode } = useTheme();
+  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
   const {
     selectedTeamId,
     canViewAllTeams,
@@ -430,7 +433,7 @@ export default function MyTasks() {
   return (
     <PullToRefresh onRefresh={fetchTasks}>
       <div className="flex h-full">
-        <div className="flex-1 p-4 sm:p-6 md:p-8 overflow-y-auto flex flex-col h-full relative custom-scrollbar">
+        <div className={`flex-1 p-4 sm:p-6 md:p-8 overflow-y-auto flex flex-col h-full relative custom-scrollbar ${isAquaTheme ? 'aqua-glass-page' : ''}`}>
           {hasRole === false && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
               <span className="flex items-center gap-2">
@@ -487,7 +490,7 @@ export default function MyTasks() {
             </div>
 
             <div className="flex flex-wrap gap-2 items-center">
-              <div className="flex items-center gap-1 bg-white dark:bg-gray-800 p-1 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm mr-2">
+              <div data-aqua-surface className="flex items-center gap-1 bg-white dark:bg-gray-800 p-1 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm mr-2">
                 <button
                   onClick={() => {
                     triggerHaptic('tap');
@@ -513,6 +516,7 @@ export default function MyTasks() {
               </div>
 
               <button
+                data-aqua-surface
                 onClick={() => {
                   triggerHaptic('tap');
                   setSortBy(sortBy === 'date' ? 'priority' : 'date');
@@ -544,6 +548,7 @@ export default function MyTasks() {
               <FilterBtn label="Done" active={filter === 'completed'} onClick={() => setFilter('completed')} />
               <button
                 type="button"
+                data-aqua-surface
                 onClick={() => setIsCalendarOpen(open => !open)}
                 aria-label={isCalendarOpen ? 'Hide task calendar' : 'Show task calendar'}
                 aria-expanded={isCalendarOpen}
@@ -562,6 +567,7 @@ export default function MyTasks() {
             </div>
             <input
               ref={newTaskInputRef}
+              data-aqua-surface
               type="text"
               value={newTaskInput}
               onChange={(e) => setNewTaskInput(e.target.value)}
@@ -576,7 +582,7 @@ export default function MyTasks() {
             <TaskSkeleton />
           ) : viewMode === 'list' ? (
             /* LIST VIEW */
-            <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden flex-1 mb-16">
+            <div data-aqua-surface className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden flex-1 mb-16">
               <div className="divide-y divide-gray-100 dark:divide-gray-800">
                 {processedTasks.map((task) => {
                   const isDone = task.status === 'done';
@@ -707,7 +713,7 @@ export default function MyTasks() {
                 })}
 
                 {processedTasks.length === 0 && (
-                  <div className="py-16 flex flex-col items-center gap-3 text-center text-gray-500 dark:text-gray-400 text-xs">
+                  <div data-aqua-empty className="py-16 flex flex-col items-center gap-3 text-center text-gray-500 dark:text-gray-400 text-xs">
                     <span>No tasks match these filters.</span>
                     {(selectedDate || filter !== 'all') && (
                       <button
@@ -716,7 +722,7 @@ export default function MyTasks() {
                           setSelectedDate(null);
                           setFilter('all');
                         }}
-                        className="rounded-lg px-3 py-1.5 font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/30"
+                        className={`rounded-lg px-3 py-1.5 font-semibold ${isAquaTheme ? 'text-teal-600 hover:bg-teal-50 dark:text-teal-300 dark:hover:bg-teal-950/30' : 'text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/30'}`}
                       >
                         Clear filters
                       </button>
@@ -739,6 +745,7 @@ export default function MyTasks() {
                 return (
                   <div
                     key={col.id}
+                    data-aqua-surface
                     onDragOver={(e) => {
                       e.preventDefault();
                       e.dataTransfer.dropEffect = 'move';
@@ -771,6 +778,7 @@ export default function MyTasks() {
                         return (
                           <div
                             key={task.id}
+                            data-aqua-surface
                             draggable
                             onClick={() => {
                               triggerHaptic('tap');
@@ -883,16 +891,16 @@ export default function MyTasks() {
 
         {/* MINI CALENDAR AND RIGHT OVERVIEW */}
         {isCalendarOpen && (
-        <div className="w-72 border-l border-gray-200 dark:border-gray-800 p-5 hidden xl:flex flex-col bg-white dark:bg-gray-800/40">
+        <div data-aqua-surface className="w-72 border-l border-gray-200 dark:border-gray-800 p-5 hidden xl:flex flex-col bg-white dark:bg-gray-800/40">
           <div className="flex justify-between items-center mb-4">
             <span className="font-bold text-sm text-gray-900 dark:text-white">
               {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
             </span>
             <div className="flex gap-1">
-              <button type="button" aria-label="Previous month" onClick={() => changeMonth(-1)} className="min-h-9 min-w-9 p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-gray-500">
+              <button type="button" aria-label="Previous month" onClick={() => changeMonth(-1)} className={`min-h-9 min-w-9 p-1 rounded-lg text-gray-500 ${isAquaTheme ? 'hover:bg-teal-50 dark:hover:bg-teal-900/30' : 'hover:bg-gray-100 dark:hover:bg-gray-700'}`}>
                 <ChevronLeft size={16} />
               </button>
-              <button type="button" aria-label="Next month" onClick={() => changeMonth(1)} className="min-h-9 min-w-9 p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-gray-500">
+              <button type="button" aria-label="Next month" onClick={() => changeMonth(1)} className={`min-h-9 min-w-9 p-1 rounded-lg text-gray-500 ${isAquaTheme ? 'hover:bg-teal-50 dark:hover:bg-teal-900/30' : 'hover:bg-gray-100 dark:hover:bg-gray-700'}`}>
                 <ChevronRight size={16} />
               </button>
             </div>
@@ -925,10 +933,10 @@ export default function MyTasks() {
                   aria-pressed={Boolean(isSelected)}
                   className={`h-9 w-full max-w-9 justify-self-center rounded-full text-xs font-medium flex items-center justify-center transition-all ${
                     isSelected
-                      ? 'bg-indigo-600 text-white font-bold'
+                      ? `${isAquaTheme ? 'bg-teal-600' : 'bg-indigo-600'} text-white font-bold`
                       : isToday
-                        ? 'border border-indigo-600 text-indigo-600 font-bold'
-                        : 'hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300'
+                        ? `${isAquaTheme ? 'border-teal-600 text-teal-600 dark:text-teal-300' : 'border-indigo-600 text-indigo-600'} border font-bold`
+                        : `${isAquaTheme ? 'hover:bg-teal-50 dark:hover:bg-teal-900/30' : 'hover:bg-gray-100 dark:hover:bg-gray-700'} text-gray-700 dark:text-gray-300`
                   }`}
                 >
                   {day}
@@ -942,7 +950,7 @@ export default function MyTasks() {
             <div className="space-y-2 text-xs">
               <div className="flex justify-between text-gray-600 dark:text-gray-300">
                 <span>Active Pending</span>
-                <span className="font-bold text-indigo-600">{pendingCount}</span>
+                <span className={`font-bold ${isAquaTheme ? 'text-teal-600 dark:text-teal-300' : 'text-indigo-600'}`}>{pendingCount}</span>
               </div>
               <div className="flex justify-between text-gray-600 dark:text-gray-300">
                 <span>Completed</span>

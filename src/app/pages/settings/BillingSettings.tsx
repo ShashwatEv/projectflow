@@ -411,7 +411,7 @@ Thank you for building with ProjectFlow!`;
   return (
     <div className="max-w-5xl space-y-6 animate-in fade-in duration-300">
       {/* 1. Main Current Plan Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-[#ECEEFF] via-white to-indigo-50/70 p-6 shadow-sm dark:border-gray-800 dark:from-[#161b2e] dark:via-[#101423] dark:to-[#0d1117] dark:shadow-xl md:p-8">
+      <section data-aqua-surface className="relative overflow-hidden rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-[#ECEEFF] via-white to-indigo-50/70 p-6 shadow-sm dark:border-gray-800 dark:from-[#161b2e] dark:via-[#101423] dark:to-[#0d1117] dark:shadow-xl md:p-8">
         <div className="h-1 w-full bg-gradient-to-r from-[#4B74FF] via-indigo-500 to-violet-500 absolute inset-x-0 top-0" />
         <div className="flex flex-col items-start justify-between gap-6 pt-1 md:flex-row md:items-center">
           <div className="space-y-3">

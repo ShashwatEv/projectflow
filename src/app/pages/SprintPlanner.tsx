@@ -220,7 +220,7 @@ Feature description: "${prompt}"
         </div>
 
         {/* Project Selector */}
-        <div className="flex items-center gap-2 bg-[#161b22] border border-gray-800 rounded-xl px-3 py-1.5">
+        <div data-aqua-surface="dark" className="flex items-center gap-2 bg-[#161b22] border border-gray-800 rounded-xl px-3 py-1.5">
           <FolderKanban size={14} className={theme.textAccent} />
           <select
             value={selectedProjectId}
@@ -239,10 +239,11 @@ Feature description: "${prompt}"
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Input Prompt & Active Sprints */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="bg-[#161b22] border border-gray-800 rounded-3xl p-6 shadow-xl space-y-4">
+          <div data-aqua-surface="dark" className="bg-[#161b22] border border-gray-800 rounded-3xl p-6 shadow-xl space-y-4">
             <h2 className="text-sm font-bold text-white uppercase tracking-wider">Describe Milestone</h2>
             <form onSubmit={handleGenerateSprint} className="space-y-3">
               <textarea
+                data-aqua-surface="dark"
                 rows={4}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
@@ -271,7 +272,7 @@ Feature description: "${prompt}"
           </div>
 
           {/* Sprints Overview */}
-          <div className="bg-[#161b22] border border-gray-800 rounded-3xl p-6 shadow-xl space-y-3">
+          <div data-aqua-surface="dark" className="bg-[#161b22] border border-gray-800 rounded-3xl p-6 shadow-xl space-y-3">
             <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Active Sprints</h3>
             {loadingSprints ? (
               <div className="py-6 text-center text-xs text-gray-400">Loading sprints...</div>
@@ -280,7 +281,7 @@ Feature description: "${prompt}"
             ) : (
               <div className="space-y-2">
                 {sprints.map((s) => (
-                  <div key={s.id} className="p-3 bg-[#0d1117] border border-gray-800 rounded-xl space-y-1">
+                  <div key={s.id} data-aqua-surface="dark" className="p-3 bg-[#0d1117] border border-gray-800 rounded-xl space-y-1">
                     <div className="flex items-center justify-between">
                       <h4 className="text-xs font-bold text-white">{s.title}</h4>
                       {s.target_date && (
@@ -298,7 +299,7 @@ Feature description: "${prompt}"
         </div>
 
         {/* Right Column: Generated Plan & Task Breakdown */}
-        <div className="lg:col-span-7 bg-[#161b22] border border-gray-800 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+        <div data-aqua-surface="dark" className="lg:col-span-7 bg-[#161b22] border border-gray-800 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
           <div className="flex items-center justify-between border-b border-gray-800/80 pb-4">
             <div>
               <h2 className="text-base font-bold text-white">Sprint Breakdown</h2>
@@ -325,7 +326,7 @@ Feature description: "${prompt}"
           </div>
 
           {generatedTasks.length === 0 ? (
-            <div className="py-20 text-center space-y-3">
+            <div data-aqua-empty className="py-20 text-center space-y-3">
               <Sparkles size={36} className="mx-auto text-gray-600" />
               <p className="text-xs text-gray-400 max-w-sm mx-auto">
                 No active generated plan. Describe your engineering goals on the left to structure a sprint.
@@ -334,7 +335,7 @@ Feature description: "${prompt}"
           ) : (
             <div className="space-y-4">
               {/* Sprint Metadata Inputs */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-[#0d1117] border border-gray-800 rounded-2xl">
+              <div data-aqua-surface="dark" className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-[#0d1117] border border-gray-800 rounded-2xl">
                 <div>
                   <label className="text-[10px] font-semibold text-gray-400 uppercase">Sprint Title</label>
                   <input

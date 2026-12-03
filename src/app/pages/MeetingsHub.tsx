@@ -209,6 +209,7 @@ export default function MeetingsHub() {
       <section className="grid gap-5 lg:grid-cols-2" aria-label="Start or join a meeting">
         <form
           onSubmit={(event) => void createMeeting(event)}
+          data-aqua-surface
           className="flex flex-col justify-between space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900 sm:p-6"
         >
           <div className="space-y-4">
@@ -272,6 +273,7 @@ export default function MeetingsHub() {
             event.preventDefault();
             void openMeetingByCode(joinCode);
           }}
+          data-aqua-surface
           className="flex flex-col justify-between space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900 sm:p-6"
         >
           <div className="space-y-4">
@@ -337,7 +339,7 @@ export default function MeetingsHub() {
             <Loader2 className="animate-spin text-indigo-600 dark:text-indigo-400" size={25} aria-label="Loading meetings" />
           </div>
         ) : activeMeetings.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center dark:border-gray-700 dark:bg-gray-900">
+          <div data-aqua-empty className="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center dark:border-gray-700 dark:bg-gray-900">
             <CalendarClock size={25} className="mx-auto text-gray-400 dark:text-gray-500" aria-hidden="true" />
             <p className="mt-3 font-semibold text-gray-800 dark:text-gray-200">No open meetings yet</p>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">

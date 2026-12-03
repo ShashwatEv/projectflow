@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { useAccentTheme } from '../../lib/useAccentTheme';
+import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { ALL_TEAMS_SCOPE, useWorkspace } from '../../context/WorkspaceContext';
 import { isRecordInTeamScope } from '../../lib/teamScope';
@@ -94,6 +95,8 @@ function formatProjectDate(value: string) {
 export default function Projects() {
   const navigate = useNavigate();
   const theme = useAccentTheme();
+  const { themeMode } = useTheme();
+  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
   const { user: currentUser, session } = useAuth();
   const {
     selectedTeamId,
@@ -484,7 +487,7 @@ export default function Projects() {
       : 0;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 p-6 text-gray-900 animate-in fade-in duration-300 dark:text-gray-200 md:p-8">
+    <div className={`mx-auto max-w-7xl space-y-8 p-6 text-gray-900 animate-in fade-in duration-300 dark:text-gray-200 md:p-8 ${isAquaTheme ? 'aqua-glass-page' : ''}`}>
       {/* Top Header */}
       <div className="flex flex-col justify-between gap-4 border-b border-gray-200 pb-6 dark:border-gray-800 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
@@ -529,7 +532,7 @@ export default function Projects() {
 
       {/* KPI Metrics Ribbon */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
+        <div data-aqua-surface className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
               Active Projects
@@ -541,7 +544,7 @@ export default function Projects() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
+        <div data-aqua-surface className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
               Completed
@@ -555,7 +558,7 @@ export default function Projects() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
+        <div data-aqua-surface className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
               Avg Progress
@@ -587,7 +590,7 @@ export default function Projects() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-gray-200 bg-white p-1 dark:border-gray-800 dark:bg-[#161b22]">
+          <div data-aqua-surface className="flex flex-wrap items-center gap-1.5 rounded-xl border border-gray-200 bg-white p-1 dark:border-gray-800 dark:bg-[#161b22]">
             {(['all', 'active', 'completed', 'on_hold'] as const).map((filterKey) => {
               const isActive = statusFilter === filterKey;
               return (
@@ -642,6 +645,7 @@ export default function Projects() {
               <option value="unscheduled">No due date</option>
             </select>
             <div
+              data-aqua-surface
               className="flex items-center gap-1 rounded-xl border border-gray-200 bg-white p-1 dark:border-gray-800 dark:bg-[#161b22]"
               role="group"
               aria-label="Project view"
@@ -681,7 +685,7 @@ export default function Projects() {
           <p className="text-xs">Syncing workspace projects...</p>
         </div>
       ) : filteredProjects.length === 0 ? (
-        <div className="space-y-3 rounded-3xl border border-dashed border-gray-200 bg-white p-8 py-20 text-center shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
+        <div data-aqua-surface className="space-y-3 rounded-3xl border border-dashed border-gray-200 bg-white p-8 py-20 text-center shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
           <FolderKanban size={40} className="mx-auto text-gray-400 dark:text-gray-600" />
           <h3 className="text-base font-bold text-gray-900 dark:text-white">No projects found</h3>
           <p className="mx-auto max-w-sm text-xs text-gray-500 dark:text-gray-400">
@@ -711,6 +715,7 @@ export default function Projects() {
             roadmapItems.map((item) => (
               <article
                 key={item.id}
+                data-aqua-surface
                 className="flex items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22] sm:items-center"
               >
                 <span
@@ -764,7 +769,7 @@ export default function Projects() {
               </article>
             ))
           ) : roadmapError ? null : (
-            <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-12 text-center dark:border-gray-700 dark:bg-[#161b22]">
+            <div data-aqua-surface className="rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-12 text-center dark:border-gray-700 dark:bg-[#161b22]">
               <Milestone size={28} className="mx-auto text-gray-400" />
               <h2 className="mt-3 text-sm font-semibold text-gray-900 dark:text-white">
                 No roadmap items yet
@@ -814,6 +819,7 @@ export default function Projects() {
                         event.dataTransfer.setData('text/plain', project.id);
                         event.dataTransfer.effectAllowed = 'move';
                       }}
+                      data-aqua-surface
                       className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md dark:border-gray-800 dark:bg-[#161b22]"
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -895,7 +901,7 @@ export default function Projects() {
           })}
         </div>
       ) : viewMode === 'list' ? (
-        <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
+        <div data-aqua-surface className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
           <table className="w-full min-w-[640px] border-collapse text-left text-xs">
             <thead className="border-b border-gray-200 bg-gray-50 text-[10px] uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-900/60 dark:text-gray-400">
               <tr>
@@ -970,6 +976,7 @@ export default function Projects() {
             return (
               <div
                 key={p.id}
+                data-aqua-surface
                 className="group relative flex flex-col justify-between rounded-3xl border border-gray-200 bg-white p-6 shadow-sm transition-all duration-300 hover:border-gray-300 hover:shadow-xl dark:border-gray-800/80 dark:bg-[#161b22] dark:hover:border-gray-700/80"
               >
                 <div className="space-y-4">
