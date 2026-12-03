@@ -54,7 +54,7 @@ const SLIDES: LoadingSlide[] = [
 ];
 
 interface SlidingLoaderProps {
-  /** Interval between slides in milliseconds (default: 2200ms) */
+  /** Interval between slides in milliseconds; set to 0 to disable auto-advance. */
   intervalMs?: number;
   /** Optional callback when auto-dismiss completes */
   onComplete?: () => void;
@@ -67,14 +67,14 @@ export function SlidingLoader({
   onComplete,
   autoDismissMs,
 }: SlidingLoaderProps) {
-  const { themeMode } = useTheme();
+  const { themeMode, showAquaPond } = useTheme();
   const accent = useAccentTheme();
   const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
   const [activeIndex, setActiveIndex] = useState(0);
   const [cycleTick, setCycleTick] = useState(0);
 
   useEffect(() => {
-    if (SLIDES.length <= 1) return;
+    if (SLIDES.length <= 1 || intervalMs <= 0) return;
 
     const timer = window.setTimeout(() => {
       setActiveIndex((prev) => (prev + 1) % SLIDES.length);
@@ -104,12 +104,16 @@ export function SlidingLoader({
   return (
     <div
       className={`aqua-glass-page fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-4 py-8 backdrop-blur-md ${
-        isAquaTheme ? 'bg-transparent' : 'bg-slate-50/95 dark:bg-slate-950/95'
+        isAquaTheme
+          ? showAquaPond
+            ? 'bg-transparent'
+            : 'bg-[#e8f7f5] dark:bg-[#071d23]'
+          : 'bg-slate-50/95 dark:bg-slate-950/95'
       }`}
       role="status"
       aria-live="polite"
     >
-      {isAquaTheme && (
+      {isAquaTheme && showAquaPond && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
           <AuthPondBackground loaderLayout />
         </div>

@@ -393,11 +393,17 @@ export default function AuthPondBackground({ loaderLayout = false }: { loaderLay
       else frame = 0;
     };
 
-    const resizeObserver = new ResizeObserver(() => {
+    const handleResize = () => {
       resize();
       if (reducedMotion) draw(0);
-    });
-    resizeObserver.observe(canvas);
+    };
+    const resizeObserver =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(handleResize);
+    if (resizeObserver) {
+      resizeObserver.observe(canvas);
+    } else {
+      window.addEventListener('resize', handleResize);
+    }
     resize();
 
     if (reducedMotion) draw(0);
@@ -423,7 +429,8 @@ export default function AuthPondBackground({ loaderLayout = false }: { loaderLay
 
     return () => {
       if (frame) cancelAnimationFrame(frame);
-      resizeObserver.disconnect();
+      if (resizeObserver) resizeObserver.disconnect();
+      else window.removeEventListener('resize', handleResize);
       rootObserver.disconnect();
       motionPreference.removeEventListener('change', syncPreferences);
     };

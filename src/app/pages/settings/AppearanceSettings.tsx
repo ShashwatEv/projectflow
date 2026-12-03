@@ -34,6 +34,8 @@ export default function AppearanceSettings() {
     setUiDensity,
     reduceMotion,
     setReduceMotion,
+    showAquaPond,
+    setShowAquaPond,
     chatWallpaper,
     setChatWallpaper,
     customWallpaperUrl,
@@ -291,30 +293,64 @@ export default function AppearanceSettings() {
           <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">
             Accessibility
           </label>
-          <div className="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-200 dark:border-gray-700 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-bold text-gray-900 dark:text-white">Reduce Motion</p>
-              <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                Minimize heavy interface transitions and animations.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                const nextState = !reduceMotion;
-                setReduceMotion(nextState);
-                toast.success(nextState ? 'Reduced motion enabled' : 'Reduced motion disabled');
-              }}
-              className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors duration-200 ${
-                reduceMotion ? 'bg-indigo-600' : 'bg-gray-300 dark:bg-gray-600'
-              }`}
-            >
-              <div
-                className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ${
-                  reduceMotion ? 'translate-x-5' : 'translate-x-0'
+          <div className="space-y-3">
+            <div className="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-200 dark:border-gray-700 flex items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold text-gray-900 dark:text-white">Reduce Motion</p>
+                <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                  Minimize interface animations. Fish remain visible but still.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Toggle reduced motion"
+                aria-pressed={reduceMotion}
+                onClick={() => {
+                  const nextState = !reduceMotion;
+                  setReduceMotion(nextState);
+                  toast.success(nextState ? 'Reduced motion enabled' : 'Reduced motion disabled');
+                }}
+                className={`w-11 h-6 shrink-0 flex items-center rounded-full p-1 transition-colors duration-200 ${
+                  reduceMotion ? 'bg-indigo-600' : 'bg-gray-300 dark:bg-gray-600'
                 }`}
-              />
-            </button>
+              >
+                <div
+                  className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ${
+                    reduceMotion ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+            <div className="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-200 dark:border-gray-700 flex items-center justify-between gap-4">
+              <div className="flex items-start gap-2.5">
+                <Waves size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-teal-600 dark:text-teal-300" />
+                <div>
+                  <p className="text-xs font-bold text-gray-900 dark:text-white">Aqua Pond Background</p>
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                    Show the water and koi on Aqua screens and loading screens.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Toggle Aqua pond background"
+                aria-pressed={showAquaPond}
+                onClick={() => {
+                  const nextState = !showAquaPond;
+                  setShowAquaPond(nextState);
+                  toast.success(nextState ? 'Aqua pond background enabled' : 'Aqua pond background disabled');
+                }}
+                className={`w-11 h-6 shrink-0 flex items-center rounded-full p-1 transition-colors duration-200 ${
+                  showAquaPond ? 'bg-teal-600' : 'bg-gray-300 dark:bg-gray-600'
+                }`}
+              >
+                <div
+                  className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ${
+                    showAquaPond ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
           </div>
         </div>
       </div>

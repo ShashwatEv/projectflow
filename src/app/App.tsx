@@ -77,7 +77,14 @@ const ApiPlayground = lazy(() =>
 );
 
 function PageLoader() {
-  return <SlidingLoader intervalMs={2000} />;
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIsVisible(true), 300);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return isVisible ? <SlidingLoader intervalMs={0} /> : null;
 }
 
 // Redirects desktop displays to dashboard to prevent stretched mobile UI layouts
@@ -106,12 +113,12 @@ function Layout() {
   );
   const isDesktopLayout = useRef(typeof window !== 'undefined' && window.innerWidth >= 1024);
   const { user, session } = useAuth();
-  const { themeMode } = useTheme();
+  const { themeMode, showAquaPond: isAquaPondEnabled } = useTheme();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const isMessagesPage = pathname.startsWith('/messages');
   const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
-  const showAquaPond = isAquaTheme;
+  const showAquaPond = isAquaTheme && isAquaPondEnabled;
 
   const handleAquaSurfacePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (
@@ -269,7 +276,7 @@ export default function App() {
               <AppRouter>
                 <MeetingProvider>
                   <ErrorBoundary>
-                    <Suspense fallback={<SlidingLoader intervalMs={2000} />}>
+                    <Suspense fallback={<PageLoader />}>
                       <Routes>
                         {/* Public routes */}
                         <Route path="/downloads" element={<Downloads />} />

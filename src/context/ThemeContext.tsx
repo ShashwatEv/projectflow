@@ -25,6 +25,8 @@ interface ThemeContextType {
   setUiDensity: (density: UiDensity) => void;
   reduceMotion: boolean;
   setReduceMotion: (reduce: boolean) => void;
+  showAquaPond: boolean;
+  setShowAquaPond: (show: boolean) => void;
   chatWallpaper: ChatWallpaper;
   setChatWallpaper: (wallpaper: ChatWallpaper) => void;
   customWallpaperUrl: string;
@@ -85,6 +87,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // 4. Accessibility / Reduce Motion
   const [reduceMotion, setReduceMotionState] = useState<boolean>(() => {
     return localStorage.getItem('pf_reduce_motion') === 'true';
+  });
+
+  const [showAquaPond, setShowAquaPondState] = useState<boolean>(() => {
+    return localStorage.getItem('pf_aqua_pond_enabled') !== 'false';
   });
 
   // 5. Chat Wallpaper, Custom URL & Text Color Theme
@@ -208,6 +214,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setReduceMotionState(reduce);
   };
 
+  const setShowAquaPond = (show: boolean) => {
+    setShowAquaPondState(show);
+    localStorage.setItem('pf_aqua_pond_enabled', String(show));
+  };
+
   const setChatWallpaper = (wallpaper: ChatWallpaper) => {
     setChatWallpaperState(wallpaper);
     localStorage.setItem('pf_chat_wallpaper', wallpaper);
@@ -241,6 +252,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         setUiDensity,
         reduceMotion,
         setReduceMotion,
+        showAquaPond,
+        setShowAquaPond,
         chatWallpaper,
         setChatWallpaper,
         customWallpaperUrl,

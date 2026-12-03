@@ -1,7 +1,5 @@
 # .gitignore
 
-*supabase/
-
 # Dependencies & build outputs
 node_modules/
 dist/
@@ -14,11 +12,11 @@ release/
 .env.*
 !.env.example
 
-# Supabase local state, schema dumps & ad-hoc SQL queries
-.supabase/
-*.csv
-*.sql
-!supabase/migrations/*.sql
+# Supabase local state and generated local exports
+supabase/
+supabase/.temp/
+supabase/dumps/
+supabase/exports/
 
 # Local snapshots & helper scripts
 snap.py
@@ -44,6 +42,6 @@ downloads/
 *.p12
 *.pem
 signing-key-info.txt
-*to do list
-*mobile
-*sample project
+/to do list
+/mobile/
+/sample project

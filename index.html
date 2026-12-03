@@ -10,6 +10,111 @@
   </head>
   <body>
     <div id="root"></div>
+    <aside
+      id="browser-compatibility-warning"
+      role="alert"
+      aria-live="assertive"
+      hidden
+      style="position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;width:calc(100% - 32px);max-width:680px;padding:18px 20px;border:1px solid #f59e0b;border-radius:16px;background:#fffbeb;color:#422006;box-shadow:0 16px 48px rgba(15,23,42,.24);font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
+    >
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
+        <div>
+          <strong style="font-size:16px">Your browser may not support all ProjectFlow features</strong>
+          <p id="browser-compatibility-summary" style="margin:6px 0 8px"></p>
+          <ul id="browser-compatibility-details" style="margin:0;padding-left:20px"></ul>
+          <p style="margin:10px 0 0">
+            Update to the latest Chrome, Edge, Firefox, or Safari. If your operating system prevents browser updates,
+            update it or try a supported device. You can dismiss this notice, but listed features may be limited.
+          </p>
+        </div>
+        <button
+          id="browser-compatibility-dismiss"
+          type="button"
+          aria-label="Dismiss browser compatibility warning"
+          style="flex:none;border:0;border-radius:8px;background:transparent;padding:4px 8px;color:inherit;font:inherit;font-size:20px;cursor:pointer"
+        >×</button>
+      </div>
+    </aside>
+    <script>
+      (function() {
+        if (window.projectFlowDesktop && window.projectFlowDesktop.isDesktop) return;
+
+        var missing = [];
+        var scriptProbe = document.createElement('script');
+        if (!('noModule' in scriptProbe)) {
+          missing.push({
+            name: 'JavaScript modules',
+            effect: 'ProjectFlow cannot start in this browser.',
+            visualOnly: false
+          });
+        }
+        if (typeof window.Promise !== 'function') {
+          missing.push({
+            name: 'Promise support',
+            effect: 'Some application workflows may fail.',
+            visualOnly: false
+          });
+        }
+        if (typeof window.fetch !== 'function') {
+          missing.push({
+            name: 'Fetch API',
+            effect: 'Loading and saving workspace data may fail.',
+            visualOnly: false
+          });
+        }
+        if (typeof window.ResizeObserver !== 'function') {
+          missing.push({
+            name: 'ResizeObserver',
+            effect: 'Some panels and editors may not resize correctly.',
+            visualOnly: false
+          });
+        }
+
+        try {
+          window.localStorage.getItem('__projectflow_compatibility_check__');
+        } catch (error) {
+          missing.push({
+            name: 'Browser local storage',
+            effect: 'Theme and interface preferences cannot be saved.',
+            visualOnly: false
+          });
+        }
+
+        var hasGlassBlur = window.CSS &&
+          typeof window.CSS.supports === 'function' &&
+          (window.CSS.supports('backdrop-filter', 'blur(1px)') ||
+            window.CSS.supports('-webkit-backdrop-filter', 'blur(1px)'));
+        if (!hasGlassBlur) {
+          missing.push({
+            name: 'Backdrop-filter support',
+            effect: 'Translucent glass surfaces may appear less blurred.',
+            visualOnly: true
+          });
+        }
+
+        if (missing.length === 0) return;
+
+        var warning = document.getElementById('browser-compatibility-warning');
+        var summary = document.getElementById('browser-compatibility-summary');
+        var details = document.getElementById('browser-compatibility-details');
+        var hasFunctionalGap = false;
+        var index;
+        for (index = 0; index < missing.length; index += 1) {
+          var item = missing[index];
+          var row = document.createElement('li');
+          row.textContent = item.name + ': ' + item.effect;
+          details.appendChild(row);
+          if (!item.visualOnly) hasFunctionalGap = true;
+        }
+        summary.textContent = hasFunctionalGap
+          ? 'This browser is missing capabilities ProjectFlow uses. Some features may not work until you update.'
+          : 'This browser can run ProjectFlow, but it does not support all visual effects.';
+        warning.hidden = false;
+        document.getElementById('browser-compatibility-dismiss').addEventListener('click', function() {
+          warning.hidden = true;
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
     <script>
       (function() {
