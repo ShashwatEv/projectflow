@@ -39,6 +39,23 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // 1. Theme Mode (Light / Dark / System / Aqua)
   const [themeMode, setThemeModeState] = useState<ThemeMode>(() => {
     const stored = localStorage.getItem('pf_theme_mode');
+    const migrationComplete = localStorage.getItem('pf_theme_mode_aqua_migrated') === 'true';
+    if (!migrationComplete) {
+      const initialMode: ThemeMode =
+        stored === 'light'
+          ? 'aqua-light'
+          : stored === 'dark'
+            ? 'aqua-dark'
+            : stored === 'system' || stored === 'aqua-light' || stored === 'aqua-dark'
+              ? stored
+              : 'aqua-dark';
+      localStorage.setItem('pf_theme_mode_aqua_migrated', 'true');
+      if (stored === 'light' || stored === 'dark') {
+        localStorage.setItem('pf_theme_mode', initialMode);
+      }
+      return initialMode;
+    }
+
     return stored === 'light' ||
       stored === 'dark' ||
       stored === 'system' ||
@@ -159,6 +176,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const setThemeMode = (mode: ThemeMode) => {
     setThemeModeState(mode);
     localStorage.setItem('pf_theme_mode', mode);
+    localStorage.setItem('pf_theme_mode_aqua_migrated', 'true');
   };
 
   const setTheme = (t: 'light' | 'dark') => {

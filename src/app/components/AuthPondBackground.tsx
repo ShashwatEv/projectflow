@@ -19,7 +19,17 @@ const RIPPLE_ORIGINS = [
   { x: 0.94, y: 0.66 },
 ];
 
-export default function AuthPondBackground() {
+const LOADER_FISH_POSITIONS = [
+  { x: 0.05, y: 0.3 },
+  { x: 0.95, y: 0.36 },
+  { x: 0.05, y: 0.68 },
+  { x: 0.95, y: 0.67 },
+  { x: 0.28, y: 0.06 },
+  { x: 0.72, y: 0.94 },
+  { x: 0.5, y: 0.95 },
+];
+
+export default function AuthPondBackground({ loaderLayout = false }: { loaderLayout?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -38,8 +48,12 @@ export default function AuthPondBackground() {
     let reducedMotion = motionPreference.matches || root.classList.contains('reduce-motion');
 
     const fish: Koi[] = Array.from({ length: 7 }, (_, index) => ({
-      x: 0.22 + ((index * 0.19) % 0.6),
-      y: 0.38 + ((index * 0.13) % 0.49),
+      x: loaderLayout
+        ? (LOADER_FISH_POSITIONS[index]?.x ?? 0.5)
+        : 0.22 + ((index * 0.19) % 0.6),
+      y: loaderLayout
+        ? (LOADER_FISH_POSITIONS[index]?.y ?? 0.5)
+        : 0.38 + ((index * 0.13) % 0.49),
       angle: index * 1.9,
       size: index < 3 ? 1 : 0.68,
       phase: index * 2.3,
@@ -413,7 +427,7 @@ export default function AuthPondBackground() {
       rootObserver.disconnect();
       motionPreference.removeEventListener('change', syncPreferences);
     };
-  }, []);
+  }, [loaderLayout]);
 
   return <canvas ref={canvasRef} className="auth-pond-canvas absolute inset-0 h-full w-full" />;
 }
