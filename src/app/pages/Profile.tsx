@@ -1,19 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
-  Mail,
-  MapPin,
-  Globe,
-  Phone,
   Save,
   Loader2,
   Camera,
   Sparkles,
-  ExternalLink,
-  BadgeCheck,
   MessageSquare,
-  CheckSquare,
-  Clock,
   CheckCircle2,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
@@ -25,6 +17,7 @@ import AvatarWithFrame, {
   AVATAR_FRAMES,
   type AvatarFrameId,
 } from '../components/AvatarWithFrame';
+import ProfileLanyard from '../components/profile/ProfileLanyard';
 
 const FRAME_STORAGE_KEY = 'pf_user_avatar_frame';
 
@@ -282,7 +275,7 @@ export default function Profile() {
   return (
     <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8 text-gray-900 dark:text-gray-200 animate-in fade-in duration-300">
       {/* Title Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-800 pb-6">
+      <div className="hidden lg:flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-800 pb-6">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
             <h1 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">
@@ -324,138 +317,26 @@ export default function Profile() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Side: Modern Interactive ID Badge */}
-        <div className="lg:col-span-5 bg-white dark:bg-[#161b22] border border-gray-200 dark:border-gray-800 rounded-3xl shadow-xl overflow-hidden">
-          {/* Cover Art Banner */}
-          <div className="h-32 bg-gradient-to-r from-blue-700 via-indigo-600 to-purple-700 relative">
-            {/* Floating Circle Avatar with Frame */}
-            <div className="absolute left-1/2 -bottom-12 -translate-x-1/2 z-10">
-              <div className="relative inline-flex items-center justify-center">
-                <AvatarWithFrame
-                  src={isOwnProfile ? selectedAvatar : profile?.avatar || '/pfp.jpg'}
-                  alt={fullName || profile?.name || 'User'}
-                  shape="circle"
-                  frame={isOwnProfile ? selectedFrame : profile?.avatar_frame || 'blue-sparkles'}
-                  size={96}
-                />
-                <span
-                  className="absolute bottom-1 right-1 z-10 w-4 h-4 bg-emerald-500 border-2 border-white dark:border-[#161b22] rounded-full shadow-sm"
-                  title="Active in workspace"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* User Details */}
-          <div className="pt-16 pb-6 px-6 text-center space-y-5">
-            <div>
-              <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                <h2 className="text-xl font-extrabold text-gray-900 dark:text-white tracking-tight">
-                  {isOwnProfile ? fullName || 'Workspace Member' : profile?.name}
-                </h2>
-                {profile?.is_verified && (
-                  <span title="Verified Workspace Identity" className="text-blue-500">
-                    <BadgeCheck size={19} className="fill-blue-500/20" />
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center justify-center gap-1.5 mt-1">
-                <span className={`text-xs font-semibold ${theme.textAccent} tracking-wide uppercase`}>
-                  {isOwnProfile ? role || 'Member' : profile?.role}
-                </span>
-                {isSuperAdminAccount && (
-                  <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-500 border border-amber-500/30 text-[10px] font-bold">
-                    Root Admin
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Quick Metrics Strip */}
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 bg-gray-50 dark:bg-[#0d1117] border border-gray-100 dark:border-gray-800 rounded-2xl space-y-0.5">
-                <div className="flex items-center justify-center gap-1 text-gray-400">
-                  <CheckSquare size={13} className="text-emerald-500" />
-                  <span className="text-[10px] uppercase font-bold">Completed</span>
-                </div>
-                <p className="text-base font-black text-gray-900 dark:text-white font-mono">
-                  {stats.completedTasks}
-                </p>
-              </div>
-
-              <div className="p-3 bg-gray-50 dark:bg-[#0d1117] border border-gray-100 dark:border-gray-800 rounded-2xl space-y-0.5">
-                <div className="flex items-center justify-center gap-1 text-gray-400">
-                  <Clock size={13} className={theme.textAccent} />
-                  <span className="text-[10px] uppercase font-bold">In Flight</span>
-                </div>
-                <p className="text-base font-black text-gray-900 dark:text-white font-mono">
-                  {stats.activeTasks}
-                </p>
-              </div>
-            </div>
-
-            {/* Bio Callout */}
-            <div className="bg-gray-50 dark:bg-[#0d1117]/80 border border-gray-200 dark:border-gray-800/80 rounded-2xl p-4 text-left space-y-3 text-xs shadow-inner">
-              <p className="italic text-gray-600 dark:text-gray-300 leading-relaxed text-[11px] border-b border-gray-200 dark:border-gray-800 pb-2">
-                {(isOwnProfile ? bio : profile?.bio) ||
-                  '"Focused on building performant software applications."'}
-              </p>
-
-              {/* Contact & Meta Stack */}
-              <div className="space-y-2.5 text-gray-600 dark:text-gray-400 text-xs">
-                <div className="flex items-center gap-2.5">
-                  <Mail size={14} className="shrink-0 text-gray-400" />
-                  <span className="truncate select-all">{profile?.email}</span>
-                </div>
-
-                {(isOwnProfile ? phone : profile?.phone) && (
-                  <div className="flex items-center gap-2.5">
-                    <Phone size={14} className="shrink-0 text-gray-400" />
-                    <span className="truncate select-all">
-                      {isOwnProfile ? phone : profile?.phone}
-                    </span>
-                  </div>
-                )}
-
-                {(isOwnProfile ? location : profile?.location) && (
-                  <div className="flex items-center gap-2.5">
-                    <MapPin size={14} className="shrink-0 text-gray-400" />
-                    <span className="truncate">
-                      {isOwnProfile ? location : profile?.location}
-                    </span>
-                  </div>
-                )}
-
-                {(isOwnProfile ? website : profile?.website) && (
-                  <div className="flex items-center gap-2.5 pt-1">
-                    <Globe size={14} className={`shrink-0 ${theme.textAccent}`} />
-                    <a
-                      href={
-                        (isOwnProfile ? website : profile?.website)?.startsWith('http')
-                          ? isOwnProfile
-                            ? website
-                            : profile?.website
-                          : `https://${isOwnProfile ? website : profile?.website}`
-                      }
-                      target="_blank"
-                      rel="noreferrer"
-                      className={`truncate ${theme.textAccent} ${theme.textHover} inline-flex items-center gap-1 transition-colors font-semibold`}
-                    >
-                      <span>
-                        {(isOwnProfile ? website : profile?.website)?.replace(/^https?:\/\//, '')}
-                      </span>
-                      <ExternalLink size={11} />
-                    </a>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+        {/* Profile details are printed on the interactive card. */}
+        <div className="lg:col-span-5 overflow-hidden">
+          <ProfileLanyard
+            name={isOwnProfile ? fullName || 'Workspace Member' : profile?.name || 'Workspace Member'}
+            role={isOwnProfile ? role || 'Member' : profile?.role || 'Member'}
+            email={profile?.email || ''}
+            phone={isOwnProfile ? phone : profile?.phone || ''}
+            location={isOwnProfile ? location : profile?.location || ''}
+            website={isOwnProfile ? website : profile?.website || ''}
+            bio={isOwnProfile ? bio : profile?.bio || ''}
+            avatar={isOwnProfile ? selectedAvatar : profile?.avatar || '/pfp.jpg'}
+            isVerified={Boolean(profile?.is_verified)}
+            isSuperAdmin={isSuperAdminAccount}
+            completedTasks={stats.completedTasks}
+            activeTasks={stats.activeTasks}
+          />
         </div>
 
         {/* Right Side: Edit Form Canvas or Read-Only Directory Summary */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#161b22] border border-gray-200 dark:border-gray-800 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+        <div className="hidden lg:block lg:col-span-7 bg-white dark:bg-[#161b22] border border-gray-200 dark:border-gray-800 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
           {isOwnProfile ? (
             <>
               <div>
