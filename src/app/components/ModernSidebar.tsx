@@ -35,7 +35,7 @@ interface SidebarProps {
   onClose?: () => void;
 }
 
-type SidebarSectionKey = 'overview' | 'work' | 'team';
+type SidebarSectionKey = 'overview' | 'mobileActions' | 'work' | 'team';
 
 export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
   const location = useLocation();
@@ -48,6 +48,7 @@ export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
   });
   const [collapsedSections, setCollapsedSections] = useState<Record<SidebarSectionKey, boolean>>({
     overview: false,
+    mobileActions: false,
     work: false,
     team: false,
   });
@@ -218,35 +219,41 @@ export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
 
           {/* Mobile Actions: visible strictly on mobile drawers and hidden on desktop */}
           <div className="lg:hidden">
-            <div className="mb-2 mt-5 px-3 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-              Mobile Actions
-            </div>
-            <div className="space-y-0.5">
-              <NavItem
-                to="/triage"
-                icon={<Layers size={17} />}
-                label="Triage Deck"
-                isActive={location.pathname === '/triage'}
-                theme={theme}
-                onClick={handleNavClick}
-              />
-              <NavItem
-                to="/standup"
-                icon={<Film size={17} />}
-                label="Daily Standup"
-                isActive={location.pathname === '/standup'}
-                theme={theme}
-                onClick={handleNavClick}
-              />
-              <NavItem
-                to="/capture"
-                icon={<Camera size={17} />}
-                label="Quick Capture"
-                isActive={location.pathname === '/capture'}
-                theme={theme}
-                onClick={handleNavClick}
-              />
-            </div>
+            <SectionHeader
+              label="Mobile Actions"
+              collapsed={collapsedSections.mobileActions}
+              railCollapsed={false}
+              onToggle={() => toggleSection('mobileActions')}
+              className="mt-5"
+            />
+            {!collapsedSections.mobileActions && (
+              <div className="space-y-0.5">
+                <NavItem
+                  to="/triage"
+                  icon={<Layers size={17} />}
+                  label="Triage Deck"
+                  isActive={location.pathname === '/triage'}
+                  theme={theme}
+                  onClick={handleNavClick}
+                />
+                <NavItem
+                  to="/standup"
+                  icon={<Film size={17} />}
+                  label="Daily Standup"
+                  isActive={location.pathname === '/standup'}
+                  theme={theme}
+                  onClick={handleNavClick}
+                />
+                <NavItem
+                  to="/capture"
+                  icon={<Camera size={17} />}
+                  label="Quick Capture"
+                  isActive={location.pathname === '/capture'}
+                  theme={theme}
+                  onClick={handleNavClick}
+                />
+              </div>
+            )}
           </div>
 
           <SectionHeader
