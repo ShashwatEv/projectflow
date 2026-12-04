@@ -31,6 +31,7 @@ import { isRecordInTeamScope } from '../../lib/teamScope';
 import { toast } from 'sonner';
 import { recordAuditLog } from '../../lib/auditLogger';
 import { isUserVerified } from '../../lib/constants';
+import Folder from '../components/ui/Folder';
 
 interface Project {
   id: string;
@@ -92,11 +93,22 @@ function formatProjectDate(value: string) {
   });
 }
 
+const FOLDER_COLORS = {
+  indigo: '#6366f1',
+  rose: '#f43f5e',
+  orange: '#f97316',
+  emerald: '#10b981',
+  blue: '#3b82f6',
+  purple: '#a855f7',
+} as const;
+
 export default function Projects() {
   const navigate = useNavigate();
   const theme = useAccentTheme();
   const { themeMode } = useTheme();
   const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
+  const folderTheme = themeMode === 'light' || themeMode === 'aqua-light' ? 'light' : 'dark';
+  const folderColor = FOLDER_COLORS[theme.accent];
   const { user: currentUser, session } = useAuth();
   const {
     selectedTeamId,
@@ -982,11 +994,33 @@ export default function Projects() {
                 <div className="space-y-4">
                   {/* Top Bar */}
                   <div className="flex items-start justify-between">
-                    <div
-                      className={`rounded-2xl border p-2.5 shadow-sm ${theme.bgSubtle} ${theme.textAccent} ${theme.borderAccent}/30`}
-                    >
-                      <FolderKanban size={22} />
-                    </div>
+                    <Folder
+                      label={p.name}
+                      items={[
+                        {
+                          title: 'Project overview',
+                          description: p.description || 'No project description provided.',
+                        },
+                        ...(p.github_repo
+                          ? [{ title: 'Repository', description: p.github_repo }]
+                          : []),
+                        { title: 'Status', description: p.status.replace('_', ' ') },
+                        { title: 'Progress', description: `${progressVal}% complete` },
+                        {
+                          title: 'Due date',
+                          description: p.due_date ? formatProjectDate(p.due_date) : 'No due date',
+                        },
+                      ]}
+                      onItemClick={() => navigate(`/projects/${p.id}`)}
+                      mode="flap"
+                      variant="glass"
+                      color={folderColor}
+                      theme={folderTheme}
+                      size={0.72}
+                      openOn="click"
+                      draggable={false}
+                      className="shrink-0"
+                    />
 
                     <div className="flex items-center gap-2">
                       <span
