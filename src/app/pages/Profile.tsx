@@ -4,7 +4,6 @@ import {
   Save,
   Loader2,
   Camera,
-  Sparkles,
   MessageSquare,
   CheckCircle2,
 } from 'lucide-react';
@@ -275,40 +274,23 @@ export default function Profile() {
   return (
     <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8 text-gray-900 dark:text-gray-200 animate-in fade-in duration-300">
       {/* Title Header */}
-      <div className="hidden lg:flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-800 pb-6">
+      <div className="relative hidden border-b border-gray-200 pb-6 text-center dark:border-gray-800 lg:block">
         <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">
-              {isOwnProfile ? 'My Profile' : 'Team Member Profile'}
-            </h1>
-            <span
-              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${theme.bgSubtle} ${theme.textAccent} border ${theme.borderAccent}/30 flex items-center gap-1`}
-            >
-              <Sparkles size={11} /> {isOwnProfile ? 'Live Identity' : 'Directory View'}
-            </span>
-          </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+          <h1 className="text-2xl font-black tracking-tight text-gray-900 dark:text-white">
+            {isOwnProfile ? 'My Profile' : 'Team Member Profile'}
+          </h1>
+          <p className="mx-auto max-w-3xl text-xs text-gray-500 dark:text-gray-400">
             {isOwnProfile
               ? 'Manage your personal workspace persona, contact channels, and system credentials.'
               : `Review profile details, assignments, and contact channels for ${profile?.name}.`}
           </p>
         </div>
 
-        {isOwnProfile ? (
-          <button
-            type="button"
-            onClick={handleSaveProfile}
-            disabled={saving}
-            className={`flex items-center gap-2 px-6 py-2.5 rounded-xl ${theme.btnPrimary} font-bold text-xs shadow-md transition-all active:scale-95 disabled:opacity-50`}
-          >
-            {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-            <span>Save Profile</span>
-          </button>
-        ) : (
+        {!isOwnProfile && (
           <button
             type="button"
             onClick={startDM}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl ${theme.btnPrimary} font-bold text-xs shadow-md transition-all active:scale-95`}
+            className={`absolute right-0 top-0 flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold shadow-md transition-all active:scale-95 ${theme.btnPrimary}`}
           >
             <MessageSquare size={14} />
             <span>Send Direct Message</span>
