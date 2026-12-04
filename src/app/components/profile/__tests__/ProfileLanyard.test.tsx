@@ -89,7 +89,10 @@ describe('ProfileLanyard', () => {
     expect(svg).toContain('New York');
     expect(svg).toContain('ada.example.com');
     expect(svg).toContain('COMPLETED  2     ·     IN FLIGHT  3');
-    expect(svg).toContain('VERIFIED WORKSPACE MEMBER');
+    expect(svg).toContain('data-verified-badge="true"');
+    expect(svg).toContain('stroke="#3b82f6"');
+    expect(svg).toContain('d="m9 12 2 2 4-4"');
+    expect(svg).not.toContain('VERIFIED WORKSPACE MEMBER');
     expect(svg).toContain('ROOT ADMIN');
     expect(svg).toContain('data-contact="email"');
     expect(svg).toContain('data-contact="phone"');
@@ -138,5 +141,6 @@ describe('ProfileLanyard', () => {
     const frontImage = card.getAttribute('data-front-image');
     const svg = decodeURIComponent(frontImage?.split(',')[1] || '');
     expect(svg).not.toContain('data-contact=');
+    expect(svg).not.toContain('data-verified-badge=');
   });
 });

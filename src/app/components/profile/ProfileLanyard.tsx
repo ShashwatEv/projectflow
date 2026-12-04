@@ -104,12 +104,22 @@ export default function ProfileLanyard({
   const isAqua = themeMode === 'aqua-dark' || themeMode === 'aqua-light';
   const isDark = theme === 'dark';
   const accent = ACCENT_COLORS[accentColor];
-  const verifiedColor = isDark ? '#34d399' : '#047857';
   const surface = isAqua ? (isDark ? '#0c2e35' : '#f5fffd') : isDark ? '#161b22' : '#ffffff';
   const foreground = isAqua ? (isDark ? '#def5f2' : '#12363b') : isDark ? '#f3f4f6' : '#111827';
   const muted = isAqua ? (isDark ? '#9abbb8' : '#52716f') : isDark ? '#9ca3af' : '#6b7280';
   const safeName = name.trim() || 'Workspace Member';
-  const displayName = escapeXml(truncate(safeName, 25));
+  const truncatedName = truncate(safeName, 25);
+  const displayName = escapeXml(truncatedName);
+  const estimatedNameWidth = Math.min(
+    800,
+    Array.from(truncatedName).reduce((width, character) => {
+      if (/[ilI1.,' ]/.test(character)) return width + 18;
+      if (/[MW@]/.test(character)) return width + 52;
+      return width + 34;
+    }, 0)
+  );
+  const nameCenterX = isVerified ? 484 : 512;
+  const verifiedBadgeX = 518 + estimatedNameWidth / 2;
   const displayRole = escapeXml(truncate(role || 'Member', 28));
   const displayEmail = escapeXml(truncate(email.trim(), 34));
   const displayBio = escapeXml(truncate(bio || 'A member of the ProjectFlow workspace', 58));
@@ -163,10 +173,10 @@ export default function ProfileLanyard({
       <circle cx="512" cy="305" r="120" fill="${accent}"/>
       <text x="512" y="340" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="100" font-weight="700">${initials}</text>
       <text x="512" y="125" text-anchor="middle" fill="${muted}" font-family="Arial,sans-serif" font-size="30" font-weight="700" letter-spacing="8">PROJECTFLOW</text>
-      <text x="512" y="535" text-anchor="middle" fill="${foreground}" font-family="Arial,sans-serif" font-size="62" font-weight="700">${displayName}</text>
+      <text x="${nameCenterX}" y="535" text-anchor="middle" fill="${foreground}" font-family="Arial,sans-serif" font-size="62" font-weight="700">${displayName}</text>
+      ${isVerified ? `<svg data-verified-badge="true" x="${verifiedBadgeX - 23}" y="491" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg>` : ''}
       <rect x="162" y="555" width="700" height="58" rx="29" fill="${accent}" fill-opacity=".12" stroke="${accent}" stroke-width="2"/>
       <text x="512" y="593" text-anchor="middle" fill="${foreground}" font-family="Arial,sans-serif" font-size="27" font-weight="700" letter-spacing="2">${displayRole}${isSuperAdmin ? ' · ROOT ADMIN' : ''}</text>
-      ${isVerified ? `<rect x="300" y="622" width="424" height="44" rx="22" fill="${verifiedColor}" fill-opacity=".12" stroke="${verifiedColor}" stroke-width="2"/><text x="512" y="651" text-anchor="middle" fill="${verifiedColor}" font-family="Arial,sans-serif" font-size="21" font-weight="700" letter-spacing="2">VERIFIED WORKSPACE MEMBER</text>` : ''}
       <path d="M145 690h734" stroke="${accent}" stroke-opacity=".35" stroke-width="3"/>
       <text x="512" y="745" text-anchor="middle" fill="${foreground}" font-family="Arial,sans-serif" font-size="32" font-weight="700">COMPLETED  ${completedTasks}     ·     IN FLIGHT  ${activeTasks}</text>
       <text x="512" y="815" text-anchor="middle" fill="${muted}" font-family="Arial,sans-serif" font-size="29" font-style="italic">${displayBio}</text>
