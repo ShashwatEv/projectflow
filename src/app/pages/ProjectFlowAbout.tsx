@@ -20,10 +20,19 @@ import { Link } from 'react-router-dom';
 import introVideoUrl from '../../../project-flow-intro.mp4';
 import { useOnboardingSandbox } from '../../context/OnboardingSandboxContext';
 import { type AccentColor, useTheme } from '../../context/ThemeContext';
+import TechText from '../components/ui/TechText';
 
 const BASE = import.meta.env.BASE_URL || '/';
 // Update if your About illustration uses a numbered filename (e.g. `${BASE}illustrations/12.svg`)
 const ABOUT_ILLUSTRATION = `${BASE}illustrations/12.svg`;
+const ACCENT_HEX: Record<AccentColor, string> = {
+  indigo: '#6366f1',
+  emerald: '#10b981',
+  blue: '#3b82f6',
+  purple: '#a855f7',
+  rose: '#f43f5e',
+  orange: '#f97316',
+};
 
 const ACCENT_STYLES: Record<
   AccentColor,
@@ -302,6 +311,34 @@ export default function ProjectFlowAbout() {
               >
                 <Sparkles size={14} />
                 Connected Workspace Platform
+              </div>
+
+              <div className="h-24 w-full max-w-[34rem] text-foreground sm:h-28">
+                <TechText
+                  text="Project Flow"
+                  fontWeight={700}
+                  fontSize={128}
+                  letterSpacing={-0.05}
+                  color="currentColor"
+                  accentColor={ACCENT_HEX[accentColor]}
+                  align="left"
+                  reach={190}
+                  softness={0.7}
+                  dashLength={4}
+                  dashGap={2}
+                  strokeWidth={1.5}
+                  reveal="letter"
+                  specks={15}
+                  selection
+                  labels
+                  draggable
+                  bounce={0.4}
+                  sweep
+                  speed={1}
+                  clickKick
+                  intro="none"
+                  guides={false}
+                />
               </div>
 
               <div className="space-y-4">
