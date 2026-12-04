@@ -13,7 +13,9 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../../lib/supabaseClient';
 import { useAuth } from '../../../context/AuthContext';
+import { useTheme } from '../../../context/ThemeContext';
 import { useAccentTheme } from '../../../lib/useAccentTheme';
+import PixelCard from '../../components/ui/PixelCard';
 import { toast } from 'sonner';
 
 type PlanId = 'free' | 'pro' | 'growth';
@@ -100,7 +102,9 @@ const PLAN_TIERS: PlanTier[] = [
 
 export default function BillingSettings() {
   const theme = useAccentTheme();
+  const { theme: resolvedTheme, themeMode } = useTheme();
   const { user } = useAuth();
+  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
 
   const [memberCount, setMemberCount] = useState<number>(1);
   const [projectCount, setProjectCount] = useState<number>(0);
@@ -815,66 +819,92 @@ Thank you for building with ProjectFlow!`;
                 {PLAN_TIERS.map((plan) => {
                   const isCurrent = activePlanId === plan.id;
                   return (
-                    <div
+                    <PixelCard
                       key={plan.id}
-                      className={`flex flex-col justify-between rounded-2xl border p-5 ${isCurrent
-                          ? 'border-emerald-500/80 bg-gray-50/70 dark:bg-[#0d1117]'
-                          : 'border-gray-200/90 bg-white dark:border-gray-800 dark:bg-[#0d1117]'
-                        }`}
+                      theme={resolvedTheme}
+                      trigger="always"
+                      clickPulse
+                      intro
+                      gap={5}
+                      speed={35}
+                      pixelSize={2.5}
+                      revealDuration={600}
+                      opacity={0.7}
+                      glow={0.5}
+                      spotlight={0.5}
+                      radius={24}
+                      className="w-full"
+                      style={{
+                        width: '100%',
+                        height: '420px',
+                        background: isAquaTheme
+                          ? resolvedTheme === 'dark'
+                            ? 'linear-gradient(180deg, rgba(12, 46, 53, 0.94), rgba(7, 33, 40, 0.96))'
+                            : 'linear-gradient(180deg, rgba(245, 255, 253, 0.94), rgba(222, 247, 241, 0.96))'
+                          : undefined,
+                      }}
                     >
-                      <div>
-                        <div className="mb-2 flex items-center justify-between gap-2">
-                          <span className="text-sm font-bold text-gray-900 dark:text-white">
-                            {plan.name}
-                          </span>
-                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold uppercase text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                            {isCurrent ? 'Active' : plan.badge}
-                          </span>
-                        </div>
-                        <p className="mb-4 text-[11px] text-gray-600 dark:text-gray-400">
-                          {plan.description}
-                        </p>
-                        <div className="mb-1 flex items-baseline gap-1">
-                          <span className="text-2xl font-extrabold text-gray-900 dark:text-white">
-                            {formatUnitPrice(plan)}
-                          </span>
-                          <span className="text-[11px] text-gray-500">
-                            {plan.id === 'free' ? '/mo' : '/seat/mo'}
-                          </span>
-                        </div>
-                        <p className="mb-4 font-mono text-[11px] text-gray-500 dark:text-gray-400">
-                          Est. {isAnnual ? 'annual' : 'monthly'}:{' '}
-                          {computePlanTotalLabel(plan, billableSeats)}
-                        </p>
-                        <ul className="space-y-2 text-gray-700 dark:text-gray-300">
-                          {plan.features.map((feat) => (
-                            <li key={feat} className="flex items-start gap-2">
-                              <Check
-                                size={13}
-                                className={`mt-0.5 shrink-0 ${theme.textAccent}`}
-                              />
-                              <span>{feat}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <button
-                        type="button"
-                        disabled={isCurrent}
-                        onClick={() => setCheckoutPlan(plan)}
-                        className={`mt-6 w-full rounded-xl py-2 text-xs font-bold transition-colors ${isCurrent
-                            ? 'cursor-default bg-gray-200 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
-                            : `text-white ${theme.btnPrimary}`
+                      <div
+                        data-aqua-surface={isAquaTheme ? `billing-plan-${plan.id}` : undefined}
+                        className={`flex h-full w-full flex-col justify-between rounded-2xl border p-5 ${isCurrent
+                            ? 'border-emerald-500/80 bg-gray-50/55 dark:bg-[#0d1117]/55'
+                            : 'border-gray-200/90 bg-white/55 dark:border-gray-800 dark:bg-[#0d1117]/55'
                           }`}
                       >
-                        {isCurrent
-                          ? 'Current Plan'
-                          : plan.id === 'free'
-                            ? 'Switch to Free'
-                            : `Select ${plan.name}`}
-                      </button>
-                    </div>
+                        <div>
+                          <div className="mb-2 flex items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-gray-900 dark:text-white">
+                              {plan.name}
+                            </span>
+                            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold uppercase text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                              {isCurrent ? 'Active' : plan.badge}
+                            </span>
+                          </div>
+                          <p className="mb-4 text-[11px] text-gray-600 dark:text-gray-400">
+                            {plan.description}
+                          </p>
+                          <div className="mb-1 flex items-baseline gap-1">
+                            <span className="text-2xl font-extrabold text-gray-900 dark:text-white">
+                              {formatUnitPrice(plan)}
+                            </span>
+                            <span className="text-[11px] text-gray-500">
+                              {plan.id === 'free' ? '/mo' : '/seat/mo'}
+                            </span>
+                          </div>
+                          <p className="mb-4 font-mono text-[11px] text-gray-500 dark:text-gray-400">
+                            Est. {isAnnual ? 'annual' : 'monthly'}:{' '}
+                            {computePlanTotalLabel(plan, billableSeats)}
+                          </p>
+                          <ul className="space-y-2 text-gray-700 dark:text-gray-300">
+                            {plan.features.map((feat) => (
+                              <li key={feat} className="flex items-start gap-2">
+                                <Check
+                                  size={13}
+                                  className={`mt-0.5 shrink-0 ${theme.textAccent}`}
+                                />
+                                <span>{feat}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={isCurrent}
+                          onClick={() => setCheckoutPlan(plan)}
+                          className={`mt-6 w-full rounded-xl py-2 text-xs font-bold transition-colors ${isCurrent
+                              ? 'cursor-default bg-gray-200 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
+                              : `text-white ${theme.btnPrimary}`
+                            }`}
+                        >
+                          {isCurrent
+                            ? 'Current Plan'
+                            : plan.id === 'free'
+                              ? 'Switch to Free'
+                              : `Select ${plan.name}`}
+                        </button>
+                      </div>
+                    </PixelCard>
                   );
                 })}
               </div>

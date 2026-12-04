@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   Send, Hash, Search, Plus, Smile, MessageSquare, Bot, Code2,
-  Menu, X, Palette, ExternalLink, Check, Lock, Bell, BellOff, Sparkles, FileText, Target, Fish,
+  Menu, X, Palette, ExternalLink, Check, Lock, Bell, BellOff, Sparkles, FileText, Target,
   PanelLeftClose, PanelLeftOpen, ChevronDown, Users
 } from 'lucide-react';
 import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react';
@@ -12,6 +12,7 @@ import { useTheme, type ChatWallpaper } from '../../context/ThemeContext';
 import {
   CHAT_TEXT_THEME_OPTIONS,
   CHAT_WALLPAPER_OPTIONS,
+  type ChatWallpaperOption,
   getChatWallpaperSurface,
   isChatWallpaper,
   isValidChatWallpaperUrl,
@@ -21,6 +22,7 @@ import { useOnlineUsers } from '../../hooks/useOnlineUsers';
 import TypingIndicator from '../components/TypingIndicator';
 import ChatFileButton from '../components/ChatFileButton';
 import ChatVoiceRecorder from '../components/ChatVoiceRecorder';
+import CircularGallery, { type GalleryItem } from '../components/ui/CircularGallery';
 import MessageBubble from '../components/MessageBubble';
 import TeamChatAssistant from '../components/TeamChatAssistant';
 import {
@@ -33,6 +35,64 @@ import {
 import { getPersonalOpenRouterKeyStorageKey, setTeamChatCodeHandoff } from '../../lib/teamChatCodeHandoff';
 import { triggerHaptic } from '../../lib/haptics';
 import { toast } from 'sonner';
+
+const CHAT_WALLPAPER_PREVIEW_PALETTES: Partial<
+  Record<ChatWallpaperOption['id'], { start: string; end: string; accent: string; pattern: 'dots' | 'grid' | 'none' }>
+> = {
+  default: { start: '#c9f3e5', end: '#d9f2f5', accent: '#0f766e', pattern: 'dots' },
+  whatsapp: { start: '#efeae2', end: '#dce8df', accent: '#128c7e', pattern: 'dots' },
+  telegram: { start: '#8ecaf3', end: '#234a78', accent: '#ffffff', pattern: 'none' },
+  cyberpunk: { start: '#090816', end: '#211532', accent: '#ec4899', pattern: 'grid' },
+  'subtle-grid': { start: '#f1f5f9', end: '#e2e8f0', accent: '#64748b', pattern: 'grid' },
+  dots: { start: '#e0e7ff', end: '#f8fafc', accent: '#4f46e5', pattern: 'dots' },
+  gradient: { start: '#4f46e5', end: '#ec4899', accent: '#ffffff', pattern: 'none' },
+  minimal: { start: '#f3f4f6', end: '#ffffff', accent: '#64748b', pattern: 'none' },
+};
+
+const createWallpaperPreview = (option: ChatWallpaperOption): string => {
+  const palette = CHAT_WALLPAPER_PREVIEW_PALETTES[option.id] || {
+    start: '#334155',
+    end: '#0f172a',
+    accent: '#e2e8f0',
+    pattern: 'none' as const,
+  };
+  const pattern =
+    palette.pattern === 'dots'
+      ? `<pattern id="wallpaper-pattern" width="36" height="36" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2" fill="${palette.accent}" fill-opacity=".24"/></pattern>`
+      : palette.pattern === 'grid'
+      ? `<pattern id="wallpaper-pattern" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="${palette.accent}" stroke-opacity=".2" stroke-width="2"/></pattern>`
+      : '';
+  const patternLayer = pattern ? '<rect width="800" height="600" fill="url(#wallpaper-pattern)"/>' : '';
+  const image = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+      <defs>
+        <linearGradient id="wallpaper-gradient" x1="0" y1="0" x2="1" y2="1">
+          <stop stop-color="${palette.start}"/>
+          <stop offset="1" stop-color="${palette.end}"/>
+        </linearGradient>
+        ${pattern}
+      </defs>
+      <rect width="800" height="600" fill="url(#wallpaper-gradient)"/>
+      ${patternLayer}
+      <rect x="54" y="106" width="300" height="130" rx="26" fill="#fff" fill-opacity=".78"/>
+      <rect x="82" y="143" width="190" height="12" rx="6" fill="#64748b" fill-opacity=".35"/>
+      <rect x="82" y="170" width="236" height="12" rx="6" fill="#64748b" fill-opacity=".2"/>
+      <rect x="420" y="335" width="326" height="142" rx="26" fill="${palette.accent}" fill-opacity=".86"/>
+      <rect x="448" y="374" width="214" height="12" rx="6" fill="#fff" fill-opacity=".88"/>
+      <rect x="448" y="402" width="260" height="12" rx="6" fill="#fff" fill-opacity=".56"/>
+      <circle cx="694" cy="443" r="8" fill="#fff" fill-opacity=".78"/>
+    </svg>
+  `.trim();
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(image)}`;
+};
+
+const CHAT_WALLPAPER_GALLERY_ITEMS: GalleryItem[] = CHAT_WALLPAPER_OPTIONS.map((option) => ({
+  id: option.id,
+  image: option.imageUrl || createWallpaperPreview(option),
+  text: option.name,
+  description: option.desc,
+  alt: `${option.name} chat wallpaper`,
+}));
 
 interface Message {
   id: string;
@@ -99,6 +159,9 @@ export default function Messages() {
   const [activeWallpaper, setActiveWallpaper] = useState(chatWallpaper);
   const [activeWallpaperUrl, setActiveWallpaperUrl] = useState(customWallpaperUrl);
   const activeWallpaperSurface = getChatWallpaperSurface(activeWallpaper, activeWallpaperUrl);
+  const activeWallpaperGalleryIndex = CHAT_WALLPAPER_OPTIONS.findIndex(
+    (option) => option.id === activeWallpaper
+  );
   const [isCurrentRoomMuted, setIsCurrentRoomMuted] = useState(false);
   const [newChannelIsPrivate, setNewChannelIsPrivate] = useState(false);
   const [inviteeIds, setInviteeIds] = useState<string[]>([]);
@@ -1754,8 +1817,8 @@ export default function Messages() {
 
       {isThemeModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-[#12161f] w-full max-w-2xl rounded-3xl shadow-2xl border border-gray-200 dark:border-gray-800 overflow-hidden animate-in zoom-in-95 duration-150">
-            <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gray-50 dark:bg-gray-900/50">
+          <div className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-2xl animate-in zoom-in-95 duration-150 dark:border-gray-800 dark:bg-[#12161f]">
+            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 bg-gray-50 px-6 py-4 dark:border-gray-800 dark:bg-gray-900/50">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-xl">
                   <Palette size={18} />
@@ -1777,31 +1840,44 @@ export default function Messages() {
               </button>
             </div>
 
-            <div className="p-6 max-h-[75vh] overflow-y-auto space-y-5">
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-6">
               <div>
                 <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                   Chat Text Color Theme
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
                   {CHAT_TEXT_THEME_OPTIONS.map((textOpt) => {
                     const isSelected = chatTextTheme === textOpt.id;
                     return (
                       <button
                         key={textOpt.id}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => {
                           triggerHaptic('tap');
                           setChatTextTheme(textOpt.id);
                           toast.success(`Chat text theme set to ${textOpt.name}`);
                         }}
-                        className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                        className={`flex min-w-0 items-center gap-2.5 rounded-2xl border px-2.5 py-2 text-left transition-all ${
                           isSelected
-                            ? 'border-indigo-600 bg-indigo-50/70 text-indigo-700 ring-2 ring-indigo-500/20 dark:border-indigo-400 dark:bg-indigo-950/40 dark:text-indigo-300'
-                            : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200'
+                            ? 'border-indigo-500 bg-indigo-50/70 shadow-sm ring-2 ring-indigo-500/20 dark:border-indigo-400 dark:bg-indigo-950/40'
+                            : 'border-gray-200 bg-white/80 hover:border-gray-300 hover:bg-white dark:border-gray-700 dark:bg-gray-800/80 dark:hover:bg-gray-800'
                         }`}
                       >
-                        <span className={`h-3 w-3 rounded-full ${textOpt.swatchClass}`} />
-                        <span>{textOpt.name}</span>
+                        <span className={`flex h-9 w-10 shrink-0 items-center justify-center rounded-xl ${textOpt.bubbleMeClass}`}>
+                          <span className={`text-[13px] font-black ${textOpt.textMeClass}`}>Aa</span>
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[11px] font-semibold text-gray-800 dark:text-gray-100">
+                            {textOpt.name}
+                          </span>
+                          <span className={`block truncate text-[10px] ${textOpt.textThemClass}`}>
+                            Sample message
+                          </span>
+                        </span>
+                        {isSelected && (
+                          <Check size={14} className="shrink-0 text-indigo-600 dark:text-indigo-400" />
+                        )}
                       </button>
                     );
                   })}
@@ -1812,78 +1888,44 @@ export default function Messages() {
                 <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                   Wallpapers &amp; Scenery
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-                  {CHAT_WALLPAPER_OPTIONS.map((th) => {
-                    const isSelected = activeWallpaper === th.id;
-                    return (
-                      <button
-                        key={th.id}
-                        type="button"
-                        onClick={async () => {
-                          triggerHaptic('tap');
-                          const wallpaper: ChatWallpaper = th.id;
-                          setActiveWallpaper(wallpaper);
-                          if (await saveRoomPreference({ wallpaper, wallpaper_url: null })) {
-                            toast.success(`Chat wallpaper set to ${th.name}`);
-                          }
-                        }}
-                        className={`text-left p-3 rounded-2xl border transition-all flex flex-col justify-between group cursor-pointer ${
-                          isSelected
-                            ? 'border-indigo-600 dark:border-indigo-400 ring-2 ring-indigo-500/30 shadow-md bg-white dark:bg-gray-800'
-                            : 'border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:border-gray-300 dark:hover:border-gray-700'
-                        }`}
-                      >
-                        <div
-                          className={`h-24 w-full rounded-xl border border-gray-200/60 dark:border-gray-700/60 mb-2.5 p-2 flex flex-col justify-between relative overflow-hidden bg-cover bg-center ${th.bgClass}`}
-                          style={{
-                            backgroundImage: th.imageUrl
-                              ? `linear-gradient(to bottom, rgba(15,23,42,0.2), rgba(15,23,42,0.4)), url("${th.imageUrl}")`
-                              : th.previewStyle !== 'none'
-                              ? th.previewStyle
-                              : undefined,
-                            backgroundSize: th.imageUrl
-                              ? 'cover'
-                              : th.previewStyle !== 'none'
-                              ? '14px 14px'
-                              : undefined,
-                          }}
-                        >
-                          {th.id === 'default' && (
-                            <Fish
-                              aria-hidden="true"
-                              size={28}
-                              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-teal-700/55 dark:text-teal-200/60"
-                            />
-                          )}
-                          <div className="flex justify-start">
-                            <span className="text-[9px] font-semibold px-2 py-0.5 rounded-lg shadow-2xs bg-white/90 text-gray-900 dark:bg-gray-800/90 dark:text-gray-100">
-                              Hey team 👋
-                            </span>
-                          </div>
-                          <div className="flex justify-end">
-                            <span className="text-[9px] font-semibold px-2 py-0.5 rounded-lg shadow-2xs bg-indigo-600 text-white">
-                              Looks great! 🚀
-                            </span>
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="flex items-center justify-between">
-                            <p className="text-xs font-bold text-gray-900 dark:text-white truncate">
-                              {th.name}
-                            </p>
-                            {isSelected && (
-                              <Check
-                                size={14}
-                                className="text-indigo-600 dark:text-indigo-400 shrink-0"
-                              />
-                            )}
-                          </div>
-                          <p className="text-[10px] text-gray-400 truncate mt-0.5">{th.desc}</p>
-                        </div>
-                      </button>
-                    );
-                  })}
+                <div className="h-[270px] w-full overflow-hidden rounded-2xl border border-gray-200 bg-gray-100/70 dark:border-gray-800 dark:bg-gray-950/60 sm:h-[320px]">
+                  <CircularGallery
+                    items={CHAT_WALLPAPER_GALLERY_ITEMS}
+                    activeIndex={activeWallpaperGalleryIndex >= 0 ? activeWallpaperGalleryIndex : undefined}
+                    bend={3}
+                    textColor={theme === 'dark' ? '#f8fafc' : '#1f2937'}
+                    borderRadius={0.05}
+                    font="bold 30px Arial"
+                    scrollEase={0.05}
+                    itemSize={0.82}
+                    itemAspect={0.78}
+                    gap={0.26}
+                    wave={1}
+                    fadeEdges={0.12}
+                    shadow={0.25}
+                    scrollSpeed={2}
+                    autoScroll={0}
+                    snap
+                    grayscale={false}
+                    showTitles
+                    openOnClick={false}
+                    intro={!reduceMotion}
+                    aria-label="Chat wallpaper choices"
+                    onItemClick={async (item) => {
+                      const wallpaper = CHAT_WALLPAPER_OPTIONS.find(
+                        (option) => option.id === item.id
+                      );
+                      if (!wallpaper) {
+                        toast.error('The selected wallpaper is unavailable.');
+                        return;
+                      }
+                      triggerHaptic('tap');
+                      setActiveWallpaper(wallpaper.id);
+                      if (await saveRoomPreference({ wallpaper: wallpaper.id, wallpaper_url: null })) {
+                        toast.success(`Chat wallpaper set to ${wallpaper.name}`);
+                      }
+                    }}
+                  />
                 </div>
               </div>
 
@@ -1930,7 +1972,7 @@ export default function Messages() {
               </div>
             </div>
 
-            <div className="px-6 py-4 border-t border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gray-50 dark:bg-gray-900/40">
+            <div className="flex shrink-0 items-center justify-between border-t border-gray-100 bg-gray-50 px-6 py-4 dark:border-gray-800 dark:bg-gray-900/40">
               <span className="text-xs text-gray-500 dark:text-gray-400">
                 Current: <strong className="text-gray-900 dark:text-white">
                   {CHAT_WALLPAPER_OPTIONS.find((option) => option.id === activeWallpaper)?.name || 'Custom'}

@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Command } from 'cmdk';
 import {
   LayoutGrid,
   FolderKanban,
@@ -16,7 +15,6 @@ import {
   Moon,
   Plus,
   Search,
-  ArrowRight,
   Code2,
   Sparkles,
   Terminal,
@@ -24,6 +22,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { useTheme } from '../../context/ThemeContext';
+import AnimatedList, { type AnimatedListEntry } from './ui/AnimatedList';
 import AvatarWithFrame, {
   AVATAR_FRAMES,
   type AvatarFrameId,
@@ -46,6 +45,15 @@ interface CommandUser {
   frame: AvatarFrameId;
 }
 
+interface CommandSearchResult extends AnimatedListEntry {
+  id: string;
+  title: string;
+  description: string;
+  meta: string;
+  searchText: string;
+  action: () => void;
+}
+
 function normalizeFrameId(value: unknown): AvatarFrameId {
   if (typeof value === 'string' && AVATAR_FRAMES.some((item) => item.id === value)) {
     return value as AvatarFrameId;
@@ -57,12 +65,22 @@ export default function CommandMenu() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
+  const [searchQuery, setSearchQuery] = useState('');
+  const listboxRef = useRef<HTMLDivElement | null>(null);
+  const setListboxRef = useCallback((element: HTMLDivElement | null) => {
+    listboxRef.current = element;
+  }, []);
 
   const [projects, setProjects] = useState<{ id: string; name: string; status: string }[]>([]);
   const [users, setUsers] = useState<CommandUser[]>([]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        return;
+      }
+
       if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         setOpen((prev) => !prev);
@@ -134,9 +152,200 @@ export default function CommandMenu() {
     void fetchData();
   }, [open]);
 
-  const runCommand = (action: () => void) => {
+  useEffect(() => {
+    if (!open) setSearchQuery('');
+  }, [open]);
+
+  const runCommand = useCallback((action: () => void) => {
     setOpen(false);
+    setSearchQuery('');
     action();
+  }, []);
+
+  const searchCommands = useMemo<CommandSearchResult[]>(() => [
+    {
+      id: 'recent-code-studio',
+      title: 'Resume In-Browser Code Studio',
+      description: 'Recent jump · Active Buffer',
+      meta: 'Code',
+      icon: <Code2 size={16} className="text-purple-400" />,
+      searchText: 'recent jump resume editor',
+      action: () => navigate('/code'),
+    },
+    {
+      id: 'recent-sprint-triage',
+      title: 'Open Sprint Kanban Triage',
+      description: 'Recent jump · Space to peek',
+      meta: 'Tasks',
+      icon: <CheckSquare size={16} className="text-emerald-400" />,
+      searchText: 'recent jump sprint kanban triage task',
+      action: () => navigate('/tasks'),
+    },
+    {
+      id: 'recent-api-console',
+      title: 'API Console & Webhook Tester',
+      description: 'Recent jump · cURL generator',
+      meta: 'API',
+      icon: <Terminal size={16} className="text-indigo-400" />,
+      searchText: 'recent jump api console webhook curl',
+      action: () => navigate('/api-playground'),
+    },
+    {
+      id: 'action-toggle-theme',
+      title: 'Toggle Theme Mode',
+      description: 'Quick action',
+      meta: theme === 'dark' ? 'Light mode' : 'Dark mode',
+      icon: theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />,
+      searchText: 'quick action theme dark light mode',
+      action: () => setTheme(theme === 'dark' ? 'light' : 'dark'),
+    },
+    {
+      id: 'action-create-task',
+      title: 'Create New Task',
+      description: 'Quick action',
+      meta: 'Tasks',
+      icon: <Plus size={16} />,
+      searchText: 'quick action new task create',
+      action: () => navigate('/tasks'),
+    },
+    {
+      id: 'nav-dashboard',
+      title: 'Dashboard Overview',
+      description: 'Navigation',
+      meta: 'Dashboard',
+      icon: <LayoutGrid size={16} />,
+      searchText: 'dashboard overview home',
+      action: () => navigate('/dashboard'),
+    },
+    {
+      id: 'nav-sprint-planner',
+      title: 'Sprint Planner',
+      description: 'Navigation',
+      meta: 'Planning',
+      icon: <Sparkles size={16} />,
+      searchText: 'sprint planner',
+      action: () => navigate('/sprint-planner'),
+    },
+    {
+      id: 'nav-projects',
+      title: 'Projects',
+      description: 'Navigation',
+      meta: 'Projects',
+      icon: <FolderKanban size={16} />,
+      searchText: 'projects',
+      action: () => navigate('/projects'),
+    },
+    {
+      id: 'nav-team-chat',
+      title: 'Team Chat',
+      description: 'Navigation',
+      meta: 'Messages',
+      icon: <MessageSquare size={16} />,
+      searchText: 'team chat messages',
+      action: () => navigate('/messages/room_1'),
+    },
+    {
+      id: 'nav-team-directory',
+      title: 'Team Directory',
+      description: 'Navigation',
+      meta: 'People',
+      icon: <Users size={16} />,
+      searchText: 'team directory members people',
+      action: () => navigate('/team'),
+    },
+    {
+      id: 'nav-calendar',
+      title: 'Calendar',
+      description: 'Navigation',
+      meta: 'Calendar',
+      icon: <Calendar size={16} />,
+      searchText: 'calendar events',
+      action: () => navigate('/calendar'),
+    },
+    {
+      id: 'nav-analytics',
+      title: 'Analytics',
+      description: 'Navigation',
+      meta: 'Reports',
+      icon: <BarChart2 size={16} />,
+      searchText: 'analytics reports',
+      action: () => navigate('/analytics'),
+    },
+    {
+      id: 'nav-timesheets',
+      title: 'Timesheets',
+      description: 'Navigation',
+      meta: 'Time tracking',
+      icon: <Clock size={16} />,
+      searchText: 'timesheets time tracking',
+      action: () => navigate('/timesheets'),
+    },
+    {
+      id: 'nav-automations',
+      title: 'Automations',
+      description: 'Navigation',
+      meta: 'Workflows',
+      icon: <Zap size={16} />,
+      searchText: 'automations workflows',
+      action: () => navigate('/automations'),
+    },
+    {
+      id: 'nav-settings',
+      title: 'Settings',
+      description: 'Navigation',
+      meta: 'Preferences',
+      icon: <Settings size={16} />,
+      searchText: 'settings preferences',
+      action: () => navigate('/settings'),
+    },
+    ...projects.map((project) => ({
+      id: `project-${project.id}`,
+      title: project.name,
+      description: `Project · ${project.status}`,
+      meta: 'Project',
+      icon: <FolderKanban size={16} className="text-indigo-500" />,
+      searchText: `project ${project.name} ${project.status} ${project.id}`,
+      action: () => navigate(`/projects/${project.id}`),
+    })),
+    ...users.map((person) => ({
+      id: `person-${person.id}`,
+      title: person.name,
+      description: `Team member · ${person.role}`,
+      meta: 'People',
+      icon: (
+        <AvatarWithFrame
+          src={person.avatar || '/pfp.jpg'}
+          alt=""
+          shape="circle"
+          frame={person.frame}
+          size={36}
+        />
+      ),
+      searchText: `person team member ${person.name} ${person.role}`,
+      action: () => navigate(`/profile/${person.id}`),
+    })),
+  ], [navigate, projects, setTheme, theme, users]);
+
+  const filteredCommands = useMemo(() => {
+    const terms = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!terms.length) return searchCommands;
+    return searchCommands.filter((command) => {
+      const searchable = `${command.title} ${command.description} ${command.meta} ${command.searchText}`.toLowerCase();
+      return terms.every((term) => searchable.includes(term));
+    });
+  }, [searchCommands, searchQuery]);
+
+  const handleSearchKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown' && filteredCommands.length > 0) {
+      event.preventDefault();
+      listboxRef.current?.focus();
+    } else if (event.key === 'Enter' && filteredCommands[0]) {
+      event.preventDefault();
+      runCommand(filteredCommands[0].action);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      setOpen(false);
+    }
   };
 
   if (!open) return null;
@@ -144,188 +353,75 @@ export default function CommandMenu() {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-150">
       <div
-        className="w-full max-w-xl bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Global search"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800"
         onClick={(e) => e.stopPropagation()}
       >
-        <Command label="Global Command Menu" className="w-full">
-          <div className="flex items-center gap-3 px-4 border-b border-gray-200 dark:border-gray-700">
-            <Search className="text-gray-400 shrink-0" size={18} />
-            <Command.Input
-              autoFocus
-              placeholder="Type a command or jump to projects, people, views..."
-              className="w-full py-4 text-sm bg-transparent outline-none text-gray-900 dark:text-white placeholder-gray-400"
+        <div className="flex items-center gap-3 border-b border-gray-200 px-4 dark:border-gray-700">
+          <Search className="shrink-0 text-gray-400" size={18} />
+          <input
+            autoFocus
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            onKeyDown={handleSearchKeyDown}
+            aria-label="Search projects, people, and pages"
+            aria-autocomplete="list"
+            placeholder="Type a command or jump to projects, people, views..."
+            className="w-full bg-transparent py-4 text-sm text-gray-900 outline-none placeholder:text-gray-400 dark:text-white"
+          />
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close search"
+            title="Close search"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-gray-100 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 dark:hover:text-white"
+          >
+            <X size={15} />
+          </button>
+        </div>
+
+        <div className="p-3">
+          {filteredCommands.length ? (
+            <AnimatedList
+              items={filteredCommands}
+              onItemSelect={(_, index) => {
+                const result = filteredCommands[index];
+                if (result) runCommand(result.action);
+              }}
+              initialSelectedIndex={filteredCommands.length ? 0 : -1}
+              selectOnHover
+              enableArrowNavigation
+              animation="slide"
+              stagger={0.025}
+              showGradients
+              displayScrollbar
+              frame
+              theme={theme === 'dark' ? 'dark' : 'light'}
+              accentColor="var(--app-accent)"
+              width="100%"
+              maxHeight="min(52vh, 360px)"
+              listboxRef={setListboxRef}
+              label="Search results"
             />
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close search"
-              title="Close search"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-gray-100 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 dark:hover:text-white"
-            >
-              <X size={15} />
-            </button>
-          </div>
-
-          <Command.List className="max-h-80 overflow-y-auto p-2 divide-y divide-gray-100 dark:divide-gray-800 custom-scrollbar">
-            <Command.Empty className="py-8 text-center text-xs text-gray-400">
+          ) : (
+            <p className="py-10 text-center text-sm text-gray-400">
               No matching commands or results found.
-            </Command.Empty>
-
-            {/* Recent Workspaces Quick Jump */}
-            <Command.Group
-              heading="Recent Jumps"
-              className="text-gray-400 text-[11px] font-bold uppercase px-2 py-1.5"
-            >
-              <Command.Item
-                onSelect={() => runCommand(() => navigate('/code'))}
-                className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Code2 size={15} className="text-purple-400" />
-                  <span>Resume In-Browser Code Studio</span>
-                </div>
-                <span className="text-[10px] font-mono text-gray-400">Active Buffer</span>
-              </Command.Item>
-
-              <Command.Item
-                onSelect={() => runCommand(() => navigate('/tasks'))}
-                className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <CheckSquare size={15} className="text-emerald-400" />
-                  <span>Open Sprint Kanban Triage</span>
-                </div>
-                <span className="text-[10px] font-mono text-gray-400">Space to peek</span>
-              </Command.Item>
-
-              <Command.Item
-                onSelect={() => runCommand(() => navigate('/api-playground'))}
-                className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Terminal size={15} className="text-indigo-400" />
-                  <span>API Console & Webhook Tester</span>
-                </div>
-                <span className="text-[10px] font-mono text-gray-400">cURL generator</span>
-              </Command.Item>
-            </Command.Group>
-
-            {/* Quick Actions */}
-            <Command.Group
-              heading="Quick Actions"
-              className="text-gray-400 text-[11px] font-bold uppercase px-2 py-1.5"
-            >
-              <Command.Item
-                onSelect={() => runCommand(() => setTheme(theme === 'dark' ? 'light' : 'dark'))}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer transition-colors"
-              >
-                {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-                <span>Toggle Theme Mode</span>
-              </Command.Item>
-
-              <Command.Item
-                onSelect={() => runCommand(() => navigate('/tasks'))}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer transition-colors"
-              >
-                <Plus size={16} />
-                <span>Create New Task</span>
-              </Command.Item>
-            </Command.Group>
-
-            {/* Navigation Group */}
-            <Command.Group
-              heading="Navigation"
-              className="text-gray-400 text-[11px] font-bold uppercase px-2 py-1.5"
-            >
-              {[
-                { name: 'Dashboard Overview', path: '/dashboard', icon: <LayoutGrid size={16} /> },
-                { name: 'Sprint Planner', path: '/sprint-planner', icon: <Sparkles size={16} /> },
-                { name: 'Projects', path: '/projects', icon: <FolderKanban size={16} /> },
-                { name: 'Team Chat', path: '/messages/room_1', icon: <MessageSquare size={16} /> },
-                { name: 'Team Directory', path: '/team', icon: <Users size={16} /> },
-                { name: 'Calendar', path: '/calendar', icon: <Calendar size={16} /> },
-                { name: 'Analytics', path: '/analytics', icon: <BarChart2 size={16} /> },
-                { name: 'Timesheets', path: '/timesheets', icon: <Clock size={16} /> },
-                { name: 'Automations', path: '/automations', icon: <Zap size={16} /> },
-                { name: 'Settings', path: '/settings', icon: <Settings size={16} /> },
-              ].map((item) => (
-                <Command.Item
-                  key={item.path}
-                  onSelect={() => runCommand(() => navigate(item.path))}
-                  className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-gray-400">{item.icon}</span>
-                    <span>{item.name}</span>
-                  </div>
-                  <ArrowRight size={12} className="opacity-40" />
-                </Command.Item>
-              ))}
-            </Command.Group>
-
-            {/* Projects Group */}
-            {projects.length > 0 && (
-              <Command.Group
-                heading="Projects"
-                className="text-gray-400 text-[11px] font-bold uppercase px-2 py-1.5"
-              >
-                {projects.map((proj) => (
-                  <Command.Item
-                    key={proj.id}
-                    onSelect={() => runCommand(() => navigate(`/projects/${proj.id}`))}
-                    className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer transition-colors"
-                  >
-                    <div className="flex items-center gap-3 truncate">
-                      <FolderKanban size={16} className="text-indigo-500 shrink-0" />
-                      <span className="truncate">{proj.name}</span>
-                    </div>
-                    <span className="text-[10px] uppercase font-bold text-gray-400 bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded">
-                      {proj.status}
-                    </span>
-                  </Command.Item>
-                ))}
-              </Command.Group>
-            )}
-
-            {/* People Group */}
-            {users.length > 0 && (
-              <Command.Group
-                heading="Team Members"
-                className="text-gray-400 text-[11px] font-bold uppercase px-2 py-1.5"
-              >
-                {users.map((u) => (
-                  <Command.Item
-                    key={u.id}
-                    onSelect={() => runCommand(() => navigate(`/profile/${u.id}`))}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5 truncate">
-                      <AvatarWithFrame
-                        src={u.avatar || '/pfp.jpg'}
-                        alt={u.name}
-                        shape="circle"
-                        frame={u.frame}
-                        size={24}
-                      />
-                      <span className="truncate">{u.name}</span>
-                    </div>
-                    <span className="text-[11px] text-gray-400">{u.role}</span>
-                  </Command.Item>
-                ))}
-              </Command.Group>
-            )}
-          </Command.List>
-
-          <div className="space-y-2 border-t border-gray-100 bg-gray-50/50 p-3 text-[11px] text-gray-400 dark:border-gray-700/60 dark:bg-gray-900/50">
-            <div className="flex items-center justify-between">
-              <span>Use arrow keys to navigate</span>
-              <span>Enter to select</span>
-            </div>
-            <p className="leading-relaxed">
-              Shortcuts: Alt+N new task · Alt+P projects · Alt+I inbox · Alt+U people · Alt+Shift+D dashboard · Alt+Shift+N capture
             </p>
+          )}
+        </div>
+
+        <div className="space-y-2 border-t border-gray-100 bg-gray-50/50 p-3 text-[11px] text-gray-400 dark:border-gray-700/60 dark:bg-gray-900/50">
+          <div className="flex items-center justify-between">
+            <span>Use arrow keys to navigate</span>
+            <span>Enter to select</span>
           </div>
-        </Command>
+          <p className="leading-relaxed">
+            Shortcuts: Alt+N new task · Alt+P projects · Alt+I inbox · Alt+U people · Alt+Shift+D dashboard · Alt+Shift+N capture
+          </p>
+        </div>
       </div>
     </div>
   );
