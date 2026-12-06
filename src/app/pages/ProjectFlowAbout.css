@@ -1,0 +1,375 @@
+.about-ux-parent {
+  width: 100%;
+  max-width: 400px;
+  height: 300px;
+  margin-inline: auto;
+  perspective: 1000px;
+  perspective-origin: 50% 50%;
+  filter: drop-shadow(0 28px 50px rgba(0, 40, 30, 0.45));
+}
+
+.about-ux-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  border-radius: 50px;
+  background: var(--ux-grad);
+  color: inherit;
+  text-decoration: none;
+  transform-style: preserve-3d;
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.55s ease;
+  box-shadow:
+    rgba(5, 71, 17, 0) 40px 50px 25px -40px,
+    rgba(5, 71, 17, 0.28) 0 25px 25px -5px;
+}
+
+.about-ux-parent:hover .about-ux-card {
+  transform: rotate3d(1, 1, 0, 28deg);
+  box-shadow:
+    rgba(5, 71, 17, 0.45) 28px 48px 28px -38px,
+    rgba(0, 255, 214, 0.12) 0 0 60px -10px,
+    rgba(5, 71, 17, 0.15) 0 25px 35px 0;
+}
+
+.about-ux-parent--mint {
+  --ux-grad: linear-gradient(135deg, rgb(0, 255, 214) 0%, rgb(8, 226, 96) 100%);
+  --ux-title: #00894d;
+  --ux-body: rgba(0, 137, 78, 0.82);
+  --ux-cta: #00c37b;
+  --ux-orbit: rgba(0, 249, 203, 0.22);
+  --ux-fill: #00894d;
+}
+
+.about-ux-parent--violet {
+  --ux-grad: linear-gradient(145deg, #a855f7 0%, #6366f1 40%, #ec4899 100%);
+  --ux-title: #3b0764;
+  --ux-body: rgba(59, 7, 100, 0.85);
+  --ux-cta: #7c3aed;
+  --ux-orbit: rgba(216, 180, 254, 0.35);
+  --ux-fill: #5b21b6;
+}
+
+.about-ux-parent--solar {
+  --ux-grad: linear-gradient(135deg, #fbbf24 0%, #f97316 45%, #dc2626 100%);
+  --ux-title: #7c2d12;
+  --ux-body: rgba(124, 45, 18, 0.88);
+  --ux-cta: #c2410c;
+  --ux-orbit: rgba(254, 243, 199, 0.4);
+  --ux-fill: #9a3412;
+}
+
+.about-ux-parent--ocean {
+  --ux-grad: linear-gradient(155deg, #22d3ee 0%, #0284c7 50%, #1e3a8a 100%);
+  --ux-title: #0c4a6e;
+  --ux-body: rgba(12, 74, 110, 0.88);
+  --ux-cta: #0369a1;
+  --ux-orbit: rgba(125, 211, 252, 0.35);
+  --ux-fill: #0e7490;
+}
+
+.about-ux-parent--prism {
+  --ux-grad: conic-gradient(from 200deg at 65% 35%, #22d3ee, #818cf8, #f472b6, #facc15, #22d3ee);
+  --ux-title: #0f172a;
+  --ux-body: rgba(15, 23, 42, 0.88);
+  --ux-cta: #4338ca;
+  --ux-orbit: rgba(255, 255, 255, 0.35);
+  --ux-fill: #312e81;
+}
+
+.about-ux-parent--void {
+  --ux-grad: linear-gradient(160deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+  --ux-title: #5eead4;
+  --ux-body: rgba(203, 213, 225, 0.82);
+  --ux-cta: #c084fc;
+  --ux-orbit: rgba(167, 139, 250, 0.25);
+  --ux-fill: #c084fc;
+  box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.35);
+}
+
+.about-ux-parent--void .about-ux-card {
+  box-shadow:
+    0 0 0 1px rgba(167, 139, 250, 0.2),
+    rgba(5, 71, 17, 0) 40px 50px 25px -40px,
+    rgba(0, 0, 0, 0.5) 0 25px 35px -5px;
+}
+
+.about-ux-parent--cut .about-ux-card {
+  border-radius: 36px;
+  clip-path: polygon(
+    16px 0,
+    calc(100% - 16px) 0,
+    100% 16px,
+    100% calc(100% - 16px),
+    calc(100% - 16px) 100%,
+    16px 100%,
+    0 calc(100% - 16px),
+    0 16px
+  );
+}
+
+.about-ux-parent--cut .about-ux-glass {
+  border-radius: 32px;
+  clip-path: polygon(
+    14px 0,
+    calc(100% - 14px) 0,
+    100% 14px,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    14px 100%,
+    0 calc(100% - 14px),
+    0 14px
+  );
+}
+
+.about-ux-glass {
+  position: absolute;
+  inset: 8px;
+  border: 0;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.85);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 55px;
+  border-top-right-radius: 100%;
+  background: linear-gradient(0deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.82) 100%);
+  pointer-events: none;
+  transform: translate3d(0, 0, 25px);
+  transform-style: preserve-3d;
+  transition: all 0.5s ease-in-out;
+}
+
+.about-ux-parent--void .about-ux-glass {
+  border-color: rgba(148, 163, 184, 0.25);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(15, 23, 42, 0.55) 100%);
+}
+
+.about-ux-logo {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  inset-inline-end: 0;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+
+.about-ux-circle {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ux-orbit);
+  box-shadow: rgba(100, 100, 111, 0.25) -10px 10px 24px 0;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: all 0.5s ease-in-out;
+}
+
+.about-ux-circle:nth-child(1) {
+  top: 8px;
+  inset-inline-end: 8px;
+  width: 170px;
+  transform: translate3d(0, 0, 20px);
+}
+
+.about-ux-circle:nth-child(2) {
+  top: 10px;
+  inset-inline-end: 10px;
+  width: 140px;
+  backdrop-filter: blur(4px);
+  transition-delay: 0.05s;
+  transform: translate3d(0, 0, 40px);
+}
+
+.about-ux-circle:nth-child(3) {
+  top: 17px;
+  inset-inline-end: 17px;
+  width: 110px;
+  transition-delay: 0.1s;
+  transform: translate3d(0, 0, 60px);
+}
+
+.about-ux-circle:nth-child(4) {
+  top: 23px;
+  inset-inline-end: 23px;
+  width: 80px;
+  transition-delay: 0.15s;
+  transform: translate3d(0, 0, 80px);
+}
+
+.about-ux-circle:nth-child(5) {
+  top: 30px;
+  inset-inline-end: 30px;
+  display: grid;
+  width: 50px;
+  place-content: center;
+  transition-delay: 0.2s;
+  transform: translate3d(0, 0, 100px);
+}
+
+.about-ux-circle:nth-child(5) svg {
+  width: 20px;
+  color: #fff;
+}
+
+.about-ux-parent:hover .about-ux-circle:nth-child(2) {
+  transform: translate3d(0, 0, 60px);
+}
+
+.about-ux-parent:hover .about-ux-circle:nth-child(3) {
+  transform: translate3d(0, 0, 80px);
+}
+
+.about-ux-parent:hover .about-ux-circle:nth-child(4) {
+  transform: translate3d(0, 0, 100px);
+}
+
+.about-ux-parent:hover .about-ux-circle:nth-child(5) {
+  transform: translate3d(0, 0, 120px);
+}
+
+.about-ux-content {
+  position: relative;
+  z-index: 3;
+  display: block;
+  padding: 100px 3.75rem 0 1.85rem;
+  transform: translate3d(0, 0, 26px);
+}
+
+.about-ux-title {
+  display: block;
+  color: var(--ux-title);
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.about-ux-text {
+  display: block;
+  margin-top: 1.05rem;
+  color: var(--ux-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.about-ux-bottom {
+  position: absolute;
+  z-index: 4;
+  right: 20px;
+  bottom: 20px;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  transform: translate3d(0, 0, 26px);
+  transform-style: preserve-3d;
+}
+
+.about-ux-social {
+  display: flex;
+  gap: 10px;
+  transform-style: preserve-3d;
+}
+
+.about-ux-social-btn {
+  display: grid;
+  width: 32px;
+  aspect-ratio: 1;
+  place-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ux-fill);
+  box-shadow: rgba(5, 71, 17, 0.45) 0 8px 6px -5px;
+  transition:
+    transform 0.2s ease-in-out,
+    box-shadow 0.2s ease-in-out,
+    background 0.2s;
+}
+
+.about-ux-social-btn:nth-child(1) {
+  transition-delay: 0.05s;
+}
+
+.about-ux-social-btn:nth-child(2) {
+  transition-delay: 0.1s;
+}
+
+.about-ux-social-btn:nth-child(3) {
+  transition-delay: 0.15s;
+}
+
+.about-ux-social-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.about-ux-parent:hover .about-ux-social-btn {
+  transform: translate3d(0, 0, 50px);
+  box-shadow: rgba(5, 71, 17, 0.25) -5px 20px 12px 0;
+}
+
+.about-ux-more {
+  display: flex;
+  width: 42%;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  color: var(--ux-cta);
+  transition: transform 0.2s ease;
+}
+
+.about-ux-more:hover {
+  transform: translate3d(0, 0, 10px);
+}
+
+.about-ux-more-btn {
+  color: var(--ux-cta);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: end;
+  text-transform: uppercase;
+}
+
+.about-ux-more svg {
+  width: 18px;
+  max-height: 15px;
+  flex: none;
+  stroke-width: 3px;
+}
+
+.about-ux-card:focus-visible {
+  outline: 2px solid var(--app-accent, #6366f1);
+  outline-offset: 6px;
+}
+
+[dir='rtl'] .about-ux-more svg {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-ux-card,
+  .about-ux-circle,
+  .about-ux-social-btn,
+  .about-ux-more {
+    transition: none !important;
+  }
+
+  .about-ux-parent:hover .about-ux-card {
+    transform: none;
+  }
+
+  .about-ux-parent:hover .about-ux-circle:nth-child(2),
+  .about-ux-parent:hover .about-ux-circle:nth-child(3),
+  .about-ux-parent:hover .about-ux-circle:nth-child(4),
+  .about-ux-parent:hover .about-ux-circle:nth-child(5),
+  .about-ux-parent:hover .about-ux-social-btn {
+    transform: none;
+  }
+}

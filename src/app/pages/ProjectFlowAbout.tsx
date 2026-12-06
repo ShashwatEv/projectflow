@@ -4,6 +4,7 @@ import {
   BarChart3,
   CheckCircle2,
   CheckSquare,
+  ChevronDown,
   Code2,
   FolderKanban,
   Globe2,
@@ -21,6 +22,7 @@ import introVideoUrl from '../../../project-flow-intro.mp4';
 import { useOnboardingSandbox } from '../../context/OnboardingSandboxContext';
 import { type AccentColor, useTheme } from '../../context/ThemeContext';
 import TechText from '../components/ui/TechText';
+import './ProjectFlowAbout.css';
 
 const BASE = import.meta.env.BASE_URL || '/';
 // Update if your About illustration uses a numbered filename (e.g. `${BASE}illustrations/12.svg`)
@@ -184,6 +186,7 @@ const ROLE_SHOWCASES: RoleShowcase[] = [
 const FEATURES = [
   {
     icon: CheckSquare,
+    visual: 'mint',
     title: 'Keep work moving',
     description: 'Plan tasks, set priorities, and track progress clearly across Kanban and sprint boards.',
     to: '/tasks',
@@ -191,6 +194,7 @@ const FEATURES = [
   },
   {
     icon: FolderKanban,
+    visual: 'violet',
     title: 'Bring projects together',
     description: 'Organize multi-team initiatives and keep tasks, repositories, and milestones connected.',
     to: '/projects',
@@ -198,6 +202,7 @@ const FEATURES = [
   },
   {
     icon: Video,
+    visual: 'ocean',
     title: 'Meet & share in real time',
     description: 'Launch peer-to-peer WebRTC calls, screen sharing, and scoped project chat rooms.',
     to: '/meetings',
@@ -205,6 +210,7 @@ const FEATURES = [
   },
   {
     icon: Code2,
+    visual: 'void',
     title: 'Build with your tools',
     description: 'Inspect branches in Code Studio, review diffs, and run sandboxed developer checks.',
     to: '/code',
@@ -212,6 +218,7 @@ const FEATURES = [
   },
   {
     icon: BarChart3,
+    visual: 'solar',
     title: 'See the bigger picture',
     description: 'Monitor sprint velocity, workload distribution, and completion trends at a glance.',
     to: '/analytics',
@@ -219,6 +226,7 @@ const FEATURES = [
   },
   {
     icon: Users,
+    visual: 'prism',
     title: 'Coordinate across teams',
     description: 'View active teammates, manage roles, and stay synchronized across desktop and mobile.',
     to: '/team',
@@ -598,36 +606,44 @@ export default function ProjectFlowAbout() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(({ icon: Icon, title, description, to, cta }) => (
-              <Link
+          <div className="about-feature-grid grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map(({ icon: Icon, visual, title, description, to, cta }) => (
+              <div
                 key={title}
-                to={to}
-                data-aqua-surface
-                className="group flex flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-ring/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className={`about-ux-parent about-ux-parent--${visual}${visual === 'violet' ? ' about-ux-parent--cut' : ''}`}
               >
-                <div>
-                  <div
-                    className={`mb-4 flex h-10 w-10 items-center justify-center rounded-xl border ${accent.border} ${accent.subtle} ${accent.text} transition-transform duration-200 group-hover:scale-105`}
-                  >
-                    <Icon size={19} />
-                  </div>
-                  <h3 className="text-base font-semibold text-card-foreground">{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {description}
-                  </p>
-                </div>
-
-                <div
-                  className={`mt-4 inline-flex items-center gap-1.5 text-xs font-semibold ${accent.text}`}
+                <Link
+                  to={to}
+                  className="about-ux-card"
                 >
-                  <span>{cta}</span>
-                  <ArrowRight
-                    size={13}
-                    className="transition-transform duration-200 group-hover:translate-x-1"
-                  />
-                </div>
-              </Link>
+                  <span className="about-ux-logo" aria-hidden="true">
+                    <span className="about-ux-circle" />
+                    <span className="about-ux-circle" />
+                    <span className="about-ux-circle" />
+                    <span className="about-ux-circle" />
+                    <span className="about-ux-circle">
+                      <Icon size={20} strokeWidth={2.2} />
+                    </span>
+                  </span>
+                  <span className="about-ux-glass" aria-hidden="true" />
+                  <span className="about-ux-content">
+                    <span className="about-ux-title">{title}</span>
+                    <span className="about-ux-text">{description}</span>
+                  </span>
+                  <span className="about-ux-bottom" aria-hidden="true">
+                    <span className="about-ux-social">
+                      <span className="about-ux-social-btn"><Sparkles size={14} /></span>
+                      <span className="about-ux-social-btn"><CheckCircle2 size={14} /></span>
+                      <span className="about-ux-social-btn"><Layers size={14} /></span>
+                    </span>
+                    <span className="about-ux-more">
+                      <span className="about-ux-more-btn">{cta}</span>
+                      <ChevronDown size={16} />
+                    </span>
+                  </span>
+                  <span className="sr-only">{`Open ${title}`}</span>
+                </Link>
+              </div>
             ))}
           </div>
         </section>

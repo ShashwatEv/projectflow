@@ -13,10 +13,12 @@ release/
 !.env.example
 
 # Supabase local state and generated local exports
-supabase/
+.supabase/
 supabase/.temp/
 supabase/dumps/
 supabase/exports/
+supabase/migrations/
+supabase/functions
 
 # Local snapshots & helper scripts
 snap.py
