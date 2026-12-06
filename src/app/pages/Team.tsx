@@ -4,7 +4,6 @@ import {
   Search,
   UserPlus,
   Filter,
-  MoreHorizontal,
   Mail,
   MessageSquare,
   Loader2,
@@ -53,6 +52,7 @@ interface UserData {
   bio?: string;
   website?: string;
   is_verified?: boolean;
+  do_not_disturb?: boolean;
 }
 
 interface TeamMemberRow {
@@ -79,14 +79,13 @@ export default function Team() {
   const [search, setSearch] = useState('');
   const [selectedRole, setSelectedRole] = useState<string>('All');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
+  const [copiedUserId, setCopiedUserId] = useState<string | null>(null);
 
   // Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserData | null>(null);
 
   const filterRef = useRef<HTMLDivElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
   const syncDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fetchUsers = useCallback(async () => {
@@ -193,14 +192,10 @@ export default function Team() {
       if (filterRef.current && !filterRef.current.contains(event.target as Node)) {
         setIsFilterOpen(false);
       }
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setActiveMenuId(null);
-      }
     }
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setIsFilterOpen(false);
-        setActiveMenuId(null);
         setSelectedUser(null);
       }
     }
@@ -218,10 +213,36 @@ export default function Team() {
     navigate(`/messages/dm_${ids[0]}_${ids[1]}`);
   };
 
-  const copyEmail = (email: string) => {
+  const copyEmail = (email: string, userId?: string) => {
     void navigator.clipboard.writeText(email);
-    setActiveMenuId(null);
+    if (userId) {
+      setCopiedUserId(userId);
+      window.setTimeout(() => {
+        setCopiedUserId((prev) => (prev === userId ? null : prev));
+      }, 1600);
+    }
     toast.success('Email copied to clipboard!');
+  };
+
+  const handleCardPointerMove = (event: React.MouseEvent<HTMLDivElement>) => {
+    const el = event.currentTarget;
+    const rect = el.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = (event.clientY - rect.top) / rect.height;
+    const rotateY = ((x - 0.5) * 24).toFixed(2);
+    const rotateX = ((0.5 - y) * 24).toFixed(2);
+    el.style.setProperty('--rx', `${rotateX}deg`);
+    el.style.setProperty('--ry', `${rotateY}deg`);
+    el.style.setProperty('--gx', `${(x * 100).toFixed(1)}%`);
+    el.style.setProperty('--gy', `${(y * 100).toFixed(1)}%`);
+  };
+
+  const handleCardPointerLeave = (event: React.MouseEvent<HTMLDivElement>) => {
+    const el = event.currentTarget;
+    el.style.removeProperty('--rx');
+    el.style.removeProperty('--ry');
+    el.style.removeProperty('--gx');
+    el.style.removeProperty('--gy');
   };
 
   const getRoleBadge = (role: string, email?: string) => {
@@ -432,6 +453,8 @@ export default function Team() {
               return (
                 <div
                   key={user.id}
+                  onMouseMove={handleCardPointerMove}
+                  onMouseLeave={handleCardPointerLeave}
                   className="team-directory-card-frame relative"
                 >
                   <article
@@ -452,6 +475,26 @@ export default function Team() {
                     {/* Glass morphism overlay - matches about page */}
                     <div className="team-directory-card__glass" aria-hidden="true" />
 
+                    {/* Top-left presence pill: Online, Offline, or Do Not Disturb */}
+                    <div className="team-directory-card__top-status" aria-hidden="true">
+                      <span
+                        className={`team-directory-card__status-pill ${
+                          user.do_not_disturb
+                            ? 'team-directory-card__status-pill--dnd'
+                            : isOnline
+                            ? 'team-directory-card__status-pill--online'
+                            : 'team-directory-card__status-pill--offline'
+                        }`}
+                      >
+                        <span className="team-directory-card__status-dot" />
+                        {user.do_not_disturb
+                          ? 'Do Not Disturb'
+                          : isOnline
+                          ? 'Online'
+                          : 'Offline'}
+                      </span>
+                    </div>
+
                     {/* Concentric 3D glass circles - matches about page */}
                     <div className="team-directory-card__logo" aria-hidden="true">
                       <span className="team-directory-card__circle" />
@@ -468,10 +511,12 @@ export default function Team() {
                         frame={user.avatar_frame || 'blue-sparkles'}
                         size={54}
                       />
-                      {isOnline && (
+                      {(user.do_not_disturb || isOnline) && (
                         <span
-                          className="team-directory-card__online"
-                          title="Online"
+                          className={`team-directory-card__online ${
+                            user.do_not_disturb ? 'team-directory-card__online--dnd' : ''
+                          }`}
+                          title={user.do_not_disturb ? 'Do Not Disturb' : 'Online'}
                         />
                       )}
                     </div>
@@ -491,7 +536,7 @@ export default function Team() {
 
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           <span
-                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold ${getRoleBadge(
+                            className={`team-directory-card__badge inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold ${getRoleBadge(
                               user.role,
                               user.email
                             )}`}
@@ -499,7 +544,7 @@ export default function Team() {
                             {user.role}
                           </span>
                           {isRootAdmin && (
-                            <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-500">
+                            <span className="team-directory-card__badge rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-500">
                               Root Admin
                             </span>
                           )}
@@ -512,12 +557,18 @@ export default function Team() {
                         ) : (
                           <p className="team-directory-card__empty-bio">No bio added yet.</p>
                         )}
-                        {user.location && (
-                          <p className="mt-1.5 flex items-center gap-1.5">
-                            <MapPin size={13} className="shrink-0" />
-                            <span className="truncate">{user.location}</span>
-                          </p>
-                        )}
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] opacity-90">
+                          {user.location && (
+                            <span className="inline-flex min-w-0 items-center gap-1">
+                              <MapPin size={12} className="shrink-0" />
+                              <span className="truncate">{user.location}</span>
+                            </span>
+                          )}
+                          <span className="inline-flex min-w-0 items-center gap-1 tabular-nums">
+                            <Mail size={12} className="shrink-0" />
+                            <span className="truncate">{user.email}</span>
+                          </span>
+                        </div>
                       </div>
                     </div>
 
@@ -531,6 +582,7 @@ export default function Team() {
                             startDM(user.id);
                           }}
                           className="team-directory-card__social-btn"
+                          title={`Message ${user.name}`}
                           aria-label={`Message ${user.name}`}
                         >
                           <MessageSquare size={14} />
@@ -542,6 +594,7 @@ export default function Team() {
                             navigate(`/profile/${user.id}`);
                           }}
                           className="team-directory-card__social-btn"
+                          title={`Open ${user.name}'s full profile`}
                           aria-label={`View ${user.name}'s profile`}
                         >
                           <ExternalLink size={14} />
@@ -550,12 +603,15 @@ export default function Team() {
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            copyEmail(user.email);
+                            copyEmail(user.email, user.id);
                           }}
-                          className="team-directory-card__social-btn"
+                          className={`team-directory-card__social-btn ${
+                            copiedUserId === user.id ? 'team-directory-card__social-btn--copied' : ''
+                          }`}
+                          title={copiedUserId === user.id ? 'Copied!' : `Copy ${user.email}`}
                           aria-label={`Copy ${user.name}'s email`}
                         >
-                          <Copy size={14} />
+                          {copiedUserId === user.id ? <Check size={14} /> : <Copy size={14} />}
                         </button>
                       </div>
                       <div className="team-directory-card__more">
@@ -564,59 +620,6 @@ export default function Team() {
                       </div>
                     </div>
                   </article>
-
-                  {/* Keep menu controls outside the keyboard-activatable card. */}
-                  <div
-                    className="absolute left-5 top-5 z-10"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() => setActiveMenuId(activeMenuId === user.id ? null : user.id)}
-                        aria-label={`Member options for ${user.name}`}
-                        aria-expanded={activeMenuId === user.id}
-                        className="rounded-xl p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] dark:hover:bg-gray-800 dark:hover:text-white"
-                      >
-                        <MoreHorizontal size={18} />
-                      </button>
-
-                      {activeMenuId === user.id && (
-                        <div
-                          ref={menuRef}
-                          className="animate-in zoom-in-95 absolute right-0 top-full z-50 mt-1 w-44 overflow-hidden rounded-2xl border border-gray-200 bg-white py-1 text-xs shadow-2xl duration-200 dark:border-gray-800 dark:bg-[#0d1117]"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveMenuId(null);
-                              startDM(user.id);
-                            }}
-                            className="flex w-full items-center gap-2 px-3.5 py-2 text-left font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-800"
-                          >
-                            <MessageSquare size={13} className={theme.textAccent} /> Send Message
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveMenuId(null);
-                              navigate(`/profile/${user.id}`);
-                            }}
-                            className="flex w-full items-center gap-2 px-3.5 py-2 text-left font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-800"
-                          >
-                            <ExternalLink size={13} /> View Profile
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => copyEmail(user.email)}
-                            className="flex w-full items-center gap-2 border-t border-gray-100 px-3.5 py-2 text-left font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-200 dark:hover:bg-gray-800"
-                          >
-                            <Copy size={13} /> Copy Email
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
                 </div>
               );
             })

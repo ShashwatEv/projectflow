@@ -37,6 +37,7 @@ interface UserProfile {
   avatar?: string;
   avatar_frame?: AvatarFrameId;
   is_verified?: boolean;
+  do_not_disturb?: boolean;
   created_at?: string;
 }
 
@@ -65,6 +66,8 @@ export default function Profile() {
   const [bio, setBio] = useState('');
   const [selectedAvatar, setSelectedAvatar] = useState('/pfp.jpg');
   const [selectedFrame, setSelectedFrame] = useState<AvatarFrameId>('blue-sparkles');
+  const [doNotDisturb, setDoNotDisturb] = useState(false);
+  const [togglingDnd, setTogglingDnd] = useState(false);
   const [googleAvatar, setGoogleAvatar] = useState<string | null>(null);
 
   const avatarOptions = [
@@ -141,6 +144,7 @@ export default function Profile() {
           (targetUserId === currentId ? metadataAvatar : '/pfp.jpg'),
         avatar_frame: resolvedFrame,
         is_verified: Boolean(rawData?.is_verified || isSuperAdminAccount),
+        do_not_disturb: Boolean(rawData?.do_not_disturb),
         created_at:
           typeof rawData?.created_at === 'string' ? rawData.created_at : undefined,
       };
@@ -154,6 +158,7 @@ export default function Profile() {
       setBio(loadedProfile.bio || '');
       setSelectedAvatar(loadedProfile.avatar || '/pfp.jpg');
       setSelectedFrame(resolvedFrame);
+      setDoNotDisturb(Boolean(loadedProfile.do_not_disturb));
 
       // Fetch actual task stats for this user
       const { count: completedCount } = await supabase
@@ -229,6 +234,7 @@ export default function Profile() {
         bio: bio.trim(),
         avatar: selectedAvatar,
         avatar_frame: selectedFrame,
+        do_not_disturb: doNotDisturb,
       };
 
       const { error } = await supabase
@@ -253,6 +259,29 @@ export default function Profile() {
       toast.error(message);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleToggleDnd = async () => {
+    if (!profile || !isOwnProfile || togglingDnd) return;
+    const nextValue = !doNotDisturb;
+    setDoNotDisturb(nextValue);
+    setTogglingDnd(true);
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update({ do_not_disturb: nextValue } as Record<string, unknown>)
+        .eq('id', profile.id);
+      if (error) throw error;
+      setProfile((prev) => (prev ? { ...prev, do_not_disturb: nextValue } : null));
+      window.dispatchEvent(new Event('user-profile-updated'));
+      toast.success(nextValue ? 'Do Not Disturb enabled' : 'Do Not Disturb turned off');
+    } catch (err: unknown) {
+      setDoNotDisturb(!nextValue);
+      const message = err instanceof Error ? err.message : 'Failed to update Do Not Disturb';
+      toast.error(message);
+    } finally {
+      setTogglingDnd(false);
     }
   };
 
@@ -465,6 +494,47 @@ export default function Profile() {
                       placeholder="Brief note about your engineering domain..."
                       className={`w-full bg-gray-50 dark:bg-[#0d1117] border border-gray-200 dark:border-gray-800 rounded-xl px-4 py-2.5 text-xs text-gray-900 dark:text-white outline-none ${theme.ringAccent} transition-colors`}
                     />
+                  </div>
+
+                  {/* Do Not Disturb Toggle */}
+                  <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-gray-50/90 p-4 dark:border-gray-800 dark:bg-[#0d1117]">
+                    <div className="flex items-start gap-3">
+                      <span
+                        aria-hidden="true"
+                        className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full transition-colors ${
+                          doNotDisturb
+                            ? 'bg-red-500 shadow-[0_0_0_4px_rgba(239,68,68,0.2)]'
+                            : 'bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.16)]'
+                        }`}
+                      />
+                      <div>
+                        <p className="text-xs font-bold text-gray-900 dark:text-white">
+                          Do Not Disturb Mode
+                        </p>
+                        <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                          {doNotDisturb
+                            ? 'Your Team Directory card shows a red Do Not Disturb status.'
+                            : 'Your Team Directory card shows your live Online / Offline status.'}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={doNotDisturb}
+                      aria-label="Toggle Do Not Disturb mode"
+                      disabled={togglingDnd}
+                      onClick={() => void handleToggleDnd()}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-60 ${
+                        theme.ringAccent
+                      } ${doNotDisturb ? 'bg-red-500' : 'bg-gray-300 dark:bg-gray-700'}`}
+                    >
+                      <span
+                        className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                          doNotDisturb ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
                   </div>
                 </div>
 

@@ -103,6 +103,7 @@
 .team-directory-card__glass {
   position: absolute;
   inset: 8px;
+  overflow: hidden;
   border: 0;
   border-inline-start: 1px solid rgb(255 255 255 / 85%);
   border-bottom: 1px solid rgb(255 255 255 / 75%);
@@ -117,6 +118,84 @@
   transform: translate3d(0, 0, 25px);
   transform-style: preserve-3d;
   transition: all 500ms ease-in-out;
+}
+
+.team-directory-card__glass::after {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle 190px at var(--gx, 50%) var(--gy, 30%),
+    rgb(255 255 255 / 42%),
+    transparent 70%
+  );
+  opacity: 0;
+  content: '';
+  transition: opacity 300ms ease;
+}
+
+.team-directory-card-frame:hover .team-directory-card__glass::after {
+  opacity: 1;
+}
+
+.team-directory-card__top-status {
+  position: absolute;
+  z-index: 4;
+  top: 24px;
+  inset-inline-start: 28px;
+  pointer-events: none;
+  transform: translate3d(0, 0, 28px);
+}
+
+.team-directory-card__status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgb(255 255 255 / 72%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 55%);
+  padding: 3px 9px;
+  color: var(--team-card-copy);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  backdrop-filter: blur(8px);
+}
+
+.team-directory-card__status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentcolor;
+  opacity: 0.55;
+}
+
+.team-directory-card__status-pill--online .team-directory-card__status-dot {
+  background: #10b981;
+  opacity: 1;
+  box-shadow: 0 0 0 3px rgb(16 185 129 / 22%);
+}
+
+.team-directory-card__status-pill--dnd .team-directory-card__status-dot {
+  background: #ef4444;
+  opacity: 1;
+  box-shadow: 0 0 0 3px rgb(239 68 68 / 24%);
+}
+
+.team-directory-card__status-pill--offline .team-directory-card__status-dot {
+  background: #94a3b8;
+  opacity: 0.9;
+}
+
+.team-directory-card--void .team-directory-card__status-pill {
+  border-color: rgb(167 139 250 / 30%);
+  background: rgb(15 23 42 / 55%);
+  color: #e2e8f0;
+}
+
+.team-directory-card--void .team-directory-card__badge {
+  border-color: rgb(255 255 255 / 22%);
+  background: rgb(255 255 255 / 12%);
+  color: #f1f5f9;
 }
 
 /* Logo/Circle stack with depth - from about page */
@@ -203,6 +282,10 @@
   background: #10b981;
 }
 
+.team-directory-card__online--dnd {
+  background: #ef4444;
+}
+
 .team-directory-card__content {
   position: relative;
   z-index: 4;
@@ -269,6 +352,12 @@
 
 .team-directory-card__social-btn:hover {
   background: var(--team-card-action);
+  color: #fff;
+  transform: translate3d(0, 0, 64px) scale(1.1) !important;
+}
+
+.team-directory-card__social-btn--copied {
+  background: #10b981;
   color: #fff;
 }
 
@@ -339,7 +428,7 @@
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .team-directory-card-frame:hover .team-directory-card {
-    transform: rotate3d(1, 1, 0, 28deg);
+    transform: rotateX(var(--rx, 14deg)) rotateY(var(--ry, -14deg));
     box-shadow:
       rgb(5 71 17 / 45%) 28px 48px 28px -38px,
       rgb(0 255 214 / 12%) 0 0 60px -10px,
@@ -377,7 +466,8 @@
 
 @media (max-width: 420px) {
   .team-directory-card-frame {
-    height: 300px;
+    height: auto;
+    min-height: 300px;
   }
 
   .team-directory-card__content {

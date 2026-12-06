@@ -51,10 +51,12 @@ export default function ProfileSettings() {
     phone: user?.phone || '',
     avatar: user?.avatar || '/pfp.jpg',
     is_verified: false,
+    do_not_disturb: false,
   });
 
   const [selectedFrame, setSelectedFrame] = useState<AvatarFrameId>(() => getSavedFrame());
   const [isLoading, setIsLoading] = useState(false);
+  const [togglingDnd, setTogglingDnd] = useState(false);
   const [success, setSuccess] = useState(false);
   const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
   const [googleAvatar, setGoogleAvatar] = useState<string | null>(null);
@@ -100,6 +102,7 @@ export default function ProfileSettings() {
               (isAuthEmailConfirmed && isSuperAdmin)
           );
 
+          const dbUserRow = dbData as Record<string, unknown>;
           setFormData({
             name: dbData.name || user.name || '',
             role: isSuperAdmin ? 'Admin' : dbData.role || 'Member',
@@ -108,9 +111,8 @@ export default function ProfileSettings() {
             phone: dbData.phone || '',
             avatar: dbData.avatar || '/pfp.jpg',
             is_verified: verified,
+            do_not_disturb: Boolean(dbUserRow.do_not_disturb),
           });
-
-          const dbUserRow = dbData as Record<string, unknown>;
           const dbFrame = normalizeFrameId(dbUserRow.avatar_frame);
           if (dbFrame) {
             setSelectedFrame(dbFrame);
@@ -160,6 +162,7 @@ export default function ProfileSettings() {
           role: finalRole,
           location: formData.location.trim(),
           phone: formData.phone.trim(),
+          do_not_disturb: formData.do_not_disturb,
         } as Record<string, unknown>)
         .eq('id', user.id);
 
@@ -180,6 +183,28 @@ export default function ProfileSettings() {
       const message = error instanceof Error ? error.message : 'Failed to update profile';
       toast.error(message);
       setIsLoading(false);
+    }
+  };
+
+  const handleToggleDnd = async () => {
+    if (!user?.id || togglingDnd) return;
+    const nextValue = !formData.do_not_disturb;
+    setFormData((prev) => ({ ...prev, do_not_disturb: nextValue }));
+    setTogglingDnd(true);
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update({ do_not_disturb: nextValue } as Record<string, unknown>)
+        .eq('id', user.id);
+      if (error) throw error;
+      window.dispatchEvent(new Event('user-profile-updated'));
+      toast.success(nextValue ? 'Do Not Disturb enabled' : 'Do Not Disturb turned off');
+    } catch (error: unknown) {
+      setFormData((prev) => ({ ...prev, do_not_disturb: !nextValue }));
+      const message = error instanceof Error ? error.message : 'Failed to update Do Not Disturb';
+      toast.error(message);
+    } finally {
+      setTogglingDnd(false);
     }
   };
 
@@ -238,7 +263,10 @@ export default function ProfileSettings() {
                 />
                 <span
                   aria-hidden="true"
-                  className="absolute bottom-1 right-1 z-10 w-3.5 h-3.5 bg-emerald-500 border-2 border-white dark:border-[#161b22] rounded-full shadow-xs"
+                  title={formData.do_not_disturb ? 'Do Not Disturb' : 'Online'}
+                  className={`absolute bottom-1 right-1 z-10 w-3.5 h-3.5 border-2 border-white dark:border-[#161b22] rounded-full shadow-xs ${
+                    formData.do_not_disturb ? 'bg-red-500' : 'bg-emerald-500'
+                  }`}
                 />
               </div>
 
@@ -524,6 +552,47 @@ export default function ProfileSettings() {
                   onChange={(v: string) => setFormData({ ...formData, phone: v })}
                   placeholder="+91 98765 43210"
                 />
+
+                {/* Do Not Disturb Toggle */}
+                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-gray-50/80 p-4 dark:border-gray-800 dark:bg-[#0d1117]">
+                  <div className="flex items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full transition-colors ${
+                        formData.do_not_disturb
+                          ? 'bg-red-500 shadow-[0_0_0_4px_rgba(239,68,68,0.2)]'
+                          : 'bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.16)]'
+                      }`}
+                    />
+                    <div>
+                      <p className="text-xs font-bold text-gray-900 dark:text-white">
+                        Do Not Disturb Mode
+                      </p>
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                        {formData.do_not_disturb
+                          ? 'Your Team Directory card shows a red Do Not Disturb status.'
+                          : 'Your Team Directory card shows your live Online / Offline status.'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formData.do_not_disturb}
+                    aria-label="Toggle Do Not Disturb mode"
+                    disabled={togglingDnd}
+                    onClick={() => void handleToggleDnd()}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-60 ${
+                      theme.ringAccent
+                    } ${formData.do_not_disturb ? 'bg-red-500' : 'bg-gray-300 dark:bg-gray-700'}`}
+                  >
+                    <span
+                      className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                        formData.do_not_disturb ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
               </div>
             </div>
           </div>

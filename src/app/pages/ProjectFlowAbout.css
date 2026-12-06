@@ -99,30 +99,11 @@
 
 .about-ux-parent--cut .about-ux-card {
   border-radius: 36px;
-  clip-path: polygon(
-    16px 0,
-    calc(100% - 16px) 0,
-    100% 16px,
-    100% calc(100% - 16px),
-    calc(100% - 16px) 100%,
-    16px 100%,
-    0 calc(100% - 16px),
-    0 16px
-  );
 }
 
 .about-ux-parent--cut .about-ux-glass {
   border-radius: 32px;
-  clip-path: polygon(
-    14px 0,
-    calc(100% - 14px) 0,
-    100% 14px,
-    100% calc(100% - 14px),
-    calc(100% - 14px) 100%,
-    14px 100%,
-    0 calc(100% - 14px),
-    0 14px
-  );
+  border-top-right-radius: 100%;
 }
 
 .about-ux-glass {
