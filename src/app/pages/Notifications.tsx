@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell,
+  BellOff,
   CheckCheck,
   Clock,
   Code2,
@@ -11,9 +12,13 @@ import {
   MessageSquare,
   ArrowRight,
   Loader2,
+  Settings,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { supabase } from '../../lib/supabaseClient';
 import { useAccentTheme } from '../../lib/useAccentTheme';
+import { useAuth } from '../../context/AuthContext';
+import { useDoNotDisturb, shouldSuppressDndNotification } from '../../lib/dnd';
 
 export interface NotificationItem {
   id: string;
@@ -28,6 +33,14 @@ export interface NotificationItem {
 export default function Notifications() {
   const navigate = useNavigate();
   const theme = useAccentTheme();
+  const { user } = useAuth();
+
+  const { dndState, isDndActive, remainingLabel } = useDoNotDisturb(user?.id);
+  const dndRef = useRef(dndState);
+
+  useEffect(() => {
+    dndRef.current = dndState;
+  }, [dndState]);
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
@@ -89,7 +102,7 @@ export default function Notifications() {
       });
 
       let dueTaskReminders: NotificationItem[] = [];
-      if (currentUserId) {
+      if (currentUserId && !shouldSuppressDndNotification(dndRef.current)) {
         const { data: preference } = await supabase
           .from('user_notification_preferences')
           .select('task_reminders')
@@ -151,7 +164,21 @@ export default function Notifications() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'notifications' },
-        () => void fetchLiveNotifications()
+        (payload: { eventType?: string; new?: Record<string, unknown> }) => {
+          void fetchLiveNotifications();
+          if (payload.eventType === 'INSERT' && payload.new) {
+            const row = payload.new;
+            const title = typeof row.title === 'string' && row.title ? row.title : 'New Notification';
+            const message = typeof row.message === 'string' ? row.message : '';
+            const priority = typeof row.priority === 'string' ? row.priority.toLowerCase() : '';
+            const type = typeof row.type === 'string' ? row.type.toLowerCase() : '';
+            const isUrgent = priority === 'urgent' || type === 'urgent' || type === 'mention';
+
+            if (!shouldSuppressDndNotification(dndRef.current, { isUrgent })) {
+              toast(title, { description: message || undefined });
+            }
+          }
+        }
       )
       .on(
         'postgres_changes',
@@ -215,6 +242,29 @@ export default function Notifications() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-5 sm:p-8">
+      {isDndActive && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300"
+        >
+          <div className="flex items-center gap-2.5">
+            <BellOff size={16} className="shrink-0 text-rose-500" />
+            <span>
+              <strong>Do Not Disturb is active</strong>
+              {remainingLabel ? ` (${remainingLabel})` : ''} — non-urgent popups and deadline reminders are paused.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/settings')}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-white/80 px-3 py-1.5 font-semibold text-rose-700 transition hover:bg-white dark:bg-gray-900/80 dark:text-rose-200 dark:hover:bg-gray-900"
+          >
+            <Settings size={13} />
+            <span>Manage DND</span>
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div

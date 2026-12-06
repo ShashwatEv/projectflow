@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Mail, Bell, Clock, Loader2, Check } from 'lucide-react';
+import { Mail, Bell, Clock, Loader2, Check, BellOff } from 'lucide-react';
 import { supabase } from '../../../lib/supabaseClient';
 import { useAccentTheme } from '../../../lib/useAccentTheme';
+import { useAuth } from '../../../context/AuthContext';
+import { useDoNotDisturb, type DndDurationPreset } from '../../../lib/dnd';
 import { toast } from 'sonner';
 
 interface NotificationPreferences {
@@ -32,11 +34,39 @@ const DIGEST_OPTIONS: {
   { value: 'weekly', label: 'Weekly', hint: 'Monday overview' },
 ];
 
+const DND_DURATION_OPTIONS: {
+  value: DndDurationPreset;
+  label: string;
+  hint: string;
+}[] = [
+  { value: '30m', label: '30 minutes', hint: 'Quick focus block' },
+  { value: '1h', label: '1 hour', hint: 'Deep work session' },
+  { value: '4h', label: '4 hours', hint: 'Half-day mute' },
+  { value: 'until_tomorrow', label: 'Until tomorrow', hint: 'Resumes at 8:00 AM' },
+  { value: 'indefinite', label: 'Until turned off', hint: 'Manual resume' },
+];
+
 export default function NotificationsSettings() {
   const theme = useAccentTheme();
+  const { user: authUser } = useAuth();
+  const [resolvedUserId, setResolvedUserId] = useState<string | null>(authUser?.id ?? null);
   const [preferences, setPreferences] = useState<NotificationPreferences>(DEFAULT_PREFERENCES);
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState<string | null>(null);
+
+  const {
+    dndState,
+    isDndActive,
+    remainingLabel,
+    saving: dndSaving,
+    setDnd,
+  } = useDoNotDisturb(resolvedUserId);
+
+  useEffect(() => {
+    if (authUser?.id) {
+      setResolvedUserId(authUser.id);
+    }
+  }, [authUser?.id]);
 
   useEffect(() => {
     const isValidDigest = (
@@ -49,6 +79,7 @@ export default function NotificationsSettings() {
         const { data: authData } = await supabase.auth.getUser();
         const user = authData?.user;
         if (!user) return;
+        setResolvedUserId(user.id);
 
         const { data, error } = await supabase
           .from('users')
@@ -95,8 +126,26 @@ export default function NotificationsSettings() {
       }
     }
 
-    loadPreferences();
+    void loadPreferences();
   }, []);
+
+  const handleDndToggle = async () => {
+    if (dndSaving) return;
+    const nextEnabled = !isDndActive;
+    const ok = await setDnd(nextEnabled, 'indefinite');
+    if (ok) {
+      toast.success(nextEnabled ? 'Do Not Disturb enabled' : 'Do Not Disturb turned off');
+    }
+  };
+
+  const handleDndPresetSelect = async (preset: DndDurationPreset) => {
+    if (dndSaving) return;
+    const ok = await setDnd(true, preset);
+    if (ok) {
+      const option = DND_DURATION_OPTIONS.find((item) => item.value === preset);
+      toast.success(`Do Not Disturb set (${option?.label || 'Active'})`);
+    }
+  };
 
   const handleToggle = async (
     key: Exclude<keyof NotificationPreferences, 'digest_frequency'>
@@ -242,6 +291,94 @@ export default function NotificationsSettings() {
 
   return (
     <div className="max-w-4xl space-y-6 animate-in fade-in duration-200">
+      {/* 0. Do Not Disturb Card */}
+      <section className="space-y-5 rounded-3xl border border-gray-200/90 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-[#161b22] dark:shadow-xl md:p-8">
+        <div className="flex items-start justify-between gap-4 border-b border-gray-100 pb-5 dark:border-gray-800/80">
+          <div className="flex items-start gap-3.5">
+            <div
+              className={`mt-0.5 rounded-2xl border p-2.5 ${
+                isDndActive
+                  ? 'border-rose-500/30 bg-rose-500/10 text-rose-500'
+                  : `${theme.bgSubtle} ${theme.textAccent} ${theme.borderAccent}/30`
+              }`}
+            >
+              <BellOff size={20} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-bold tracking-tight text-gray-900 dark:text-white">
+                  Do Not Disturb
+                </h2>
+                {isDndActive && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/10 px-2.5 py-0.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">
+                    <span className="h-2 w-2 rounded-full bg-rose-500" />
+                    {remainingLabel ? `Active · ${remainingLabel}` : 'Active'}
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                Pause non-urgent popups and display a red Do Not Disturb indicator on your profile.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isDndActive}
+            aria-label="Do Not Disturb"
+            disabled={dndSaving}
+            onClick={() => void handleDndToggle()}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#161b22] disabled:opacity-60 ${
+              isDndActive
+                ? 'bg-rose-500'
+                : 'bg-gray-200 hover:bg-gray-300 dark:bg-gray-700/70 dark:hover:bg-gray-700'
+            }`}
+          >
+            <span
+              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                isDndActive ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
+
+        <div className="space-y-2.5">
+          <p className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+            Mute duration
+          </p>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+            {DND_DURATION_OPTIONS.map((option) => {
+              const isSelected =
+                isDndActive &&
+                ((option.value === 'indefinite' && !dndState.until) ||
+                  (option.value !== 'indefinite' && Boolean(dndState.until)));
+
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  disabled={dndSaving}
+                  onClick={() => void handleDndPresetSelect(option.value)}
+                  className={`flex flex-col justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-all disabled:opacity-60 ${
+                    isSelected
+                      ? 'border-rose-500/50 bg-rose-500/10 text-rose-600 shadow-xs dark:text-rose-300'
+                      : 'border-gray-200 bg-gray-50/70 text-gray-700 hover:border-gray-300 hover:bg-gray-100/70 dark:border-gray-800 dark:bg-[#0d1117] dark:text-gray-300 dark:hover:border-gray-700'
+                  }`}
+                >
+                  <span className="text-xs font-bold text-gray-900 dark:text-white">
+                    {option.label}
+                  </span>
+                  <span className="mt-0.5 text-[10px] text-gray-500 dark:text-gray-400">
+                    {option.hint}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
       {/* 1. Email Notifications Card */}
       <section className="space-y-6 rounded-3xl border border-gray-200/90 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-[#161b22] dark:shadow-xl md:p-8">
         <div className="flex items-start gap-3.5 border-b border-gray-100 pb-5 dark:border-gray-800/80">
@@ -286,7 +423,7 @@ export default function NotificationsSettings() {
                   aria-checked={enabled}
                   aria-label={item.title}
                   disabled={isSaving}
-                  onClick={() => handleToggle(item.key)}
+                  onClick={() => void handleToggle(item.key)}
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#161b22] disabled:opacity-60 ${
                     enabled
                       ? theme.toggleActive
@@ -349,7 +486,7 @@ export default function NotificationsSettings() {
                   aria-checked={enabled}
                   aria-label={item.title}
                   disabled={isSaving}
-                  onClick={() => handleToggle(item.key)}
+                  onClick={() => void handleToggle(item.key)}
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#161b22] disabled:opacity-60 ${
                     enabled
                       ? theme.toggleActive
@@ -400,7 +537,7 @@ export default function NotificationsSettings() {
                 role="radio"
                 aria-checked={isSelected}
                 disabled={savingKey === 'digest_frequency'}
-                onClick={() => handleDigestChange(option.value)}
+                onClick={() => void handleDigestChange(option.value)}
                 className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-left transition-all disabled:opacity-60 ${
                   isSelected
                     ? `${theme.bgSubtle} ${theme.textAccent} ${theme.borderAccent}/50 shadow-xs`

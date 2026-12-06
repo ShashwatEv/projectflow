@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { useAccentTheme } from '../../lib/useAccentTheme';
+import { useDoNotDisturb, isDndCurrentlyActive } from '../../lib/dnd';
 import { toast } from 'sonner';
 import { getGoogleProfilePhoto } from '../../lib/profileAvatar';
 import { isSuperAdmin } from '../../lib/constants';
@@ -38,6 +39,7 @@ interface UserProfile {
   avatar_frame?: AvatarFrameId;
   is_verified?: boolean;
   do_not_disturb?: boolean;
+  dnd_until?: string | null;
   created_at?: string;
 }
 
@@ -66,9 +68,24 @@ export default function Profile() {
   const [bio, setBio] = useState('');
   const [selectedAvatar, setSelectedAvatar] = useState('/pfp.jpg');
   const [selectedFrame, setSelectedFrame] = useState<AvatarFrameId>('blue-sparkles');
-  const [doNotDisturb, setDoNotDisturb] = useState(false);
-  const [togglingDnd, setTogglingDnd] = useState(false);
   const [googleAvatar, setGoogleAvatar] = useState<string | null>(null);
+
+  const isOwnProfile = !paramUserId || paramUserId === currentAuthId;
+  const targetProfileId = paramUserId || currentAuthId;
+
+  const {
+    isDndActive: ownDndActive,
+    remainingLabel: ownDndRemaining,
+    saving: togglingDnd,
+    setDnd: setOwnDnd,
+  } = useDoNotDisturb(isOwnProfile ? currentAuthId : null);
+
+  const viewedUserDndActive = isOwnProfile
+    ? ownDndActive
+    : isDndCurrentlyActive({
+        enabled: Boolean(profile?.do_not_disturb),
+        until: profile?.dnd_until ?? null,
+      });
 
   const avatarOptions = [
     { id: 'male', src: '/male.jpg', label: 'Male' },
@@ -145,6 +162,7 @@ export default function Profile() {
         avatar_frame: resolvedFrame,
         is_verified: Boolean(rawData?.is_verified || isSuperAdminAccount),
         do_not_disturb: Boolean(rawData?.do_not_disturb),
+        dnd_until: typeof rawData?.dnd_until === 'string' ? rawData.dnd_until : null,
         created_at:
           typeof rawData?.created_at === 'string' ? rawData.created_at : undefined,
       };
@@ -158,7 +176,6 @@ export default function Profile() {
       setBio(loadedProfile.bio || '');
       setSelectedAvatar(loadedProfile.avatar || '/pfp.jpg');
       setSelectedFrame(resolvedFrame);
-      setDoNotDisturb(Boolean(loadedProfile.do_not_disturb));
 
       // Fetch actual task stats for this user
       const { count: completedCount } = await supabase
@@ -209,14 +226,19 @@ export default function Profile() {
       }
     };
 
+    const handleDndSync = () => {
+      void loadProfile();
+    };
+
     window.addEventListener('avatar-frame-updated', handleFrameSync);
+    window.addEventListener('pf-dnd-updated', handleDndSync);
     return () => {
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
       window.removeEventListener('avatar-frame-updated', handleFrameSync);
+      window.removeEventListener('pf-dnd-updated', handleDndSync);
     };
   }, [paramUserId, loadProfile]);
 
-  const isOwnProfile = !paramUserId || paramUserId === currentAuthId;
   const isSuperAdminAccount = isSuperAdmin(profile?.email, profile?.role);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -234,7 +256,6 @@ export default function Profile() {
         bio: bio.trim(),
         avatar: selectedAvatar,
         avatar_frame: selectedFrame,
-        do_not_disturb: doNotDisturb,
       };
 
       const { error } = await supabase
@@ -263,25 +284,17 @@ export default function Profile() {
   };
 
   const handleToggleDnd = async () => {
-    if (!profile || !isOwnProfile || togglingDnd) return;
-    const nextValue = !doNotDisturb;
-    setDoNotDisturb(nextValue);
-    setTogglingDnd(true);
-    try {
-      const { error } = await supabase
-        .from('users')
-        .update({ do_not_disturb: nextValue } as Record<string, unknown>)
-        .eq('id', profile.id);
-      if (error) throw error;
-      setProfile((prev) => (prev ? { ...prev, do_not_disturb: nextValue } : null));
+    if (!profile || !isOwnProfile || !targetProfileId || togglingDnd) return;
+    const nextValue = !ownDndActive;
+    const ok = await setOwnDnd(nextValue, 'indefinite');
+    if (ok) {
+      setProfile((prev) =>
+        prev ? { ...prev, do_not_disturb: nextValue, dnd_until: null } : null
+      );
       window.dispatchEvent(new Event('user-profile-updated'));
       toast.success(nextValue ? 'Do Not Disturb enabled' : 'Do Not Disturb turned off');
-    } catch (err: unknown) {
-      setDoNotDisturb(!nextValue);
-      const message = err instanceof Error ? err.message : 'Failed to update Do Not Disturb';
-      toast.error(message);
-    } finally {
-      setTogglingDnd(false);
+    } else {
+      toast.error('Failed to update Do Not Disturb');
     }
   };
 
@@ -359,16 +372,25 @@ export default function Profile() {
                 </p>
               </div>
 
-              <form onSubmit={handleSaveProfile} className="space-y-6">
+              <form onSubmit={(e) => void handleSaveProfile(e)} className="space-y-6">
                 {/* Avatar Selector Tray */}
                 <div className="p-4 bg-gray-50 dark:bg-[#0d1117] border border-gray-200 dark:border-gray-800 rounded-2xl flex flex-col sm:flex-row items-center gap-4">
-                  <AvatarWithFrame
-                    src={selectedAvatar}
-                    alt="Selected"
-                    shape="square"
-                    frame={selectedFrame}
-                    size={64}
-                  />
+                  <div className="relative shrink-0">
+                    <AvatarWithFrame
+                      src={selectedAvatar}
+                      alt="Selected"
+                      shape="square"
+                      frame={selectedFrame}
+                      size={64}
+                    />
+                    {ownDndActive && (
+                      <span
+                        title="Do not disturb"
+                        aria-label="Do not disturb"
+                        className="absolute -bottom-1 -right-1 z-10 h-3.5 w-3.5 rounded-full border-2 border-white bg-rose-500 dark:border-[#0d1117]"
+                      />
+                    )}
+                  </div>
                   <div className="space-y-2 flex-1 text-center sm:text-left">
                     <div className="flex flex-wrap items-center justify-center sm:justify-between gap-2">
                       <div className="text-xs font-semibold text-gray-900 dark:text-white flex items-center gap-1.5">
@@ -499,39 +521,38 @@ export default function Profile() {
                   {/* Do Not Disturb Toggle */}
                   <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-gray-50/90 p-4 dark:border-gray-800 dark:bg-[#0d1117]">
                     <div className="flex items-start gap-3">
-                      <span
-                        aria-hidden="true"
-                        className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full transition-colors ${
-                          doNotDisturb
-                            ? 'bg-red-500 shadow-[0_0_0_4px_rgba(239,68,68,0.2)]'
-                            : 'bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.16)]'
-                        }`}
-                      />
+                      {ownDndActive && (
+                        <span
+                          title="Do not disturb"
+                          aria-label="Do not disturb"
+                          className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-rose-500 shadow-[0_0_0_4px_rgba(244,63,94,0.2)]"
+                        />
+                      )}
                       <div>
                         <p className="text-xs font-bold text-gray-900 dark:text-white">
                           Do Not Disturb Mode
                         </p>
                         <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                          {doNotDisturb
-                            ? 'Your Team Directory card shows a red Do Not Disturb status.'
-                            : 'Your Team Directory card shows your live Online / Offline status.'}
+                          {ownDndActive
+                            ? `Active${ownDndRemaining ? ` · ${ownDndRemaining}` : ''} — showing a red Do not disturb indicator and muting non-urgent popups.`
+                            : 'Pause non-urgent notification popups and show a red Do not disturb dot when enabled.'}
                         </p>
                       </div>
                     </div>
                     <button
                       type="button"
                       role="switch"
-                      aria-checked={doNotDisturb}
+                      aria-checked={ownDndActive}
                       aria-label="Toggle Do Not Disturb mode"
                       disabled={togglingDnd}
                       onClick={() => void handleToggleDnd()}
                       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-60 ${
                         theme.ringAccent
-                      } ${doNotDisturb ? 'bg-red-500' : 'bg-gray-300 dark:bg-gray-700'}`}
+                      } ${ownDndActive ? 'bg-rose-500' : 'bg-gray-300 dark:bg-gray-700'}`}
                     >
                       <span
                         className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                          doNotDisturb ? 'translate-x-5' : 'translate-x-0'
+                          ownDndActive ? 'translate-x-5' : 'translate-x-0'
                         }`}
                       />
                     </button>
@@ -563,6 +584,17 @@ export default function Profile() {
               </div>
 
               <div className="space-y-4 text-xs">
+                {viewedUserDndActive && (
+                  <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-2xl flex items-center gap-2.5 text-rose-700 dark:text-rose-300">
+                    <span
+                      title="Do not disturb"
+                      aria-label="Do not disturb"
+                      className="h-2.5 w-2.5 shrink-0 rounded-full bg-rose-500"
+                    />
+                    <span className="font-semibold">Do not disturb</span>
+                  </div>
+                )}
+
                 <div className="p-4 bg-gray-50 dark:bg-[#0d1117] border border-gray-200 dark:border-gray-800 rounded-2xl flex items-center justify-between">
                   <div>
                     <span className="font-semibold text-gray-700 dark:text-gray-300">

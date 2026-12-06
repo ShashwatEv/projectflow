@@ -12,10 +12,12 @@ import {
   Download,
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useAccentTheme } from '../../lib/useAccentTheme';
 import { supabase } from '../../lib/supabaseClient';
+import { useDoNotDisturb, shouldSuppressDndNotification } from '../../lib/dnd';
 import AvatarWithFrame, {
   AVATAR_FRAMES,
   type AvatarFrameId,
@@ -60,10 +62,12 @@ export function ModernHeader({
   onToggleSidebar,
 }: ModernHeaderProps) {
   const { user, signOut } = useAuth();
-  const { theme, themeMode, setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const accentTheme = useAccentTheme();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const { dndState, isDndActive } = useDoNotDisturb(user?.id);
 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
@@ -79,6 +83,11 @@ export function ModernHeader({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const notifDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dndRef = useRef(dndState);
+
+  useEffect(() => {
+    dndRef.current = dndState;
+  }, [dndState]);
 
   const accentHoverClasses =
     'hover:border-[var(--app-accent)]/40 hover:bg-[var(--app-accent-light)] hover:text-[var(--app-accent)]';
@@ -149,7 +158,21 @@ export function ModernHeader({
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${activeUserId}` },
-        scheduleNotifRefresh
+        (payload: { eventType?: string; new?: Record<string, unknown> }) => {
+          scheduleNotifRefresh();
+          if (payload.eventType === 'INSERT' && payload.new) {
+            const row = payload.new;
+            const title = typeof row.title === 'string' && row.title ? row.title : 'New Notification';
+            const message = typeof row.message === 'string' ? row.message : '';
+            const priority = typeof row.priority === 'string' ? row.priority.toLowerCase() : '';
+            const type = typeof row.type === 'string' ? row.type.toLowerCase() : '';
+            const isUrgent = priority === 'urgent' || type === 'urgent' || type === 'mention';
+
+            if (!shouldSuppressDndNotification(dndRef.current, { isUrgent })) {
+              toast(title, { description: message || undefined });
+            }
+          }
+        }
       )
       .on(
         'postgres_changes',
@@ -241,30 +264,9 @@ export function ModernHeader({
 
   const getPageTitle = () => {
     const path = location.pathname.split('/')[1];
-    const titles: Record<string, string> = {
-      dashboard: 'Overview',
-      tasks: 'My Tasks',
-      projects: 'Projects',
-      meetings: 'Meetings',
-      code: 'Code Studio',
-      'sprint-planner': 'Sprint Planner',
-      'api-playground': 'API Console',
-      docs: 'API Docs',
-      timesheets: 'Timesheets',
-      automations: 'Automations',
-      messages: 'Team Chat',
-      team: 'Team',
-      retrospectives: 'Retrospectives',
-      calendar: 'Calendar',
-      analytics: 'Analytics',
-      settings: 'Settings',
-      profile: 'Profile',
-      notifications: 'Notifications',
-      downloads: 'Downloads',
-      about: 'About',
-    };
-    if (!path) return 'Overview';
-    return titles[path] ?? path.charAt(0).toUpperCase() + path.slice(1).replace(/-/g, ' ');
+    if (!path) return 'Dashboard';
+    if (path === 'code') return 'Code Studio';
+    return path.charAt(0).toUpperCase() + path.slice(1);
   };
 
   return (
@@ -372,15 +374,7 @@ export function ModernHeader({
         <button
           type="button"
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          aria-label={`Switch to ${
-            themeMode === 'aqua-dark'
-              ? 'Aqua Light'
-              : themeMode === 'aqua-light'
-                ? 'Aqua Dark'
-                : theme === 'dark'
-                  ? 'light'
-                  : 'dark'
-          } theme`}
+          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
           className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border border-transparent text-gray-500 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 ${accentHoverClasses} focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent}`}
           title="Toggle color theme"
         >
@@ -461,7 +455,7 @@ export function ModernHeader({
             onClick={() => setIsProfileOpen((current) => !current)}
             aria-label="Open account menu"
             aria-expanded={isProfileOpen}
-            className={`flex items-center gap-2 rounded-xl p-1 transition-all hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:hover:bg-gray-800`}
+            className={`relative flex items-center gap-2 rounded-xl p-1 transition-all hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:hover:bg-gray-800`}
           >
             <div className="hidden text-right md:block">
               <p className="text-xs font-bold leading-none text-gray-900 dark:text-white">
@@ -470,20 +464,26 @@ export function ModernHeader({
               <p className="mt-1 text-[10px] text-gray-500 dark:text-gray-400">{currentRole}</p>
             </div>
 
-            <AvatarWithFrame
-              src={currentAvatar}
-              alt={currentName}
-              shape="square"
-              frame={currentFrame}
-              size={32}
-            />
+            <div className="relative">
+              <AvatarWithFrame
+                src={currentAvatar}
+                alt={currentName}
+                shape="square"
+                frame={currentFrame}
+                size={32}
+              />
+              {isDndActive && (
+                <span
+                  title="Do not disturb"
+                  aria-label="Do not disturb"
+                  className="absolute -bottom-0.5 -right-0.5 z-10 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500 dark:border-gray-900"
+                />
+              )}
+            </div>
           </button>
 
           {isProfileOpen && (
-            <div
-              data-aqua-surface="profile-menu"
-              className="animate-in fade-in zoom-in-95 absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl duration-150 dark:border-gray-700 dark:bg-gray-800"
-            >
+            <div className="animate-in fade-in zoom-in-95 absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl duration-150 dark:border-gray-700 dark:bg-gray-800">
               <div className="border-b border-gray-100 p-3 dark:border-gray-700 md:hidden">
                 <p className="text-xs font-bold text-gray-900 dark:text-white">{currentName}</p>
                 <p className="truncate text-[11px] text-gray-500 dark:text-gray-400">
@@ -497,7 +497,6 @@ export function ModernHeader({
                     navigate(`/profile/${user?.id}`);
                     setIsProfileOpen(false);
                   }}
-                  data-aqua-profile-action
                   className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700/50"
                 >
                   <User size={15} />
@@ -509,7 +508,6 @@ export function ModernHeader({
                     navigate('/settings');
                     setIsProfileOpen(false);
                   }}
-                  data-aqua-profile-action
                   className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700/50"
                 >
                   <Settings size={15} />
@@ -521,7 +519,6 @@ export function ModernHeader({
                 <button
                   type="button"
                   onClick={() => void handleLogout()}
-                  data-aqua-profile-logout
                   className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
                 >
                   <LogOut size={15} />

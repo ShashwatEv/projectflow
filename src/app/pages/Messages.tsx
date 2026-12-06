@@ -19,6 +19,11 @@ import {
 } from '../../lib/chatThemes';
 import { useTyping } from '../../hooks/useTyping';
 import { useOnlineUsers } from '../../hooks/useOnlineUsers';
+import {
+  useDoNotDisturb,
+  isDndCurrentlyActive,
+  shouldSuppressDndNotification,
+} from '../../lib/dnd';
 import TypingIndicator from '../components/TypingIndicator';
 import ChatFileButton from '../components/ChatFileButton';
 import ChatVoiceRecorder from '../components/ChatVoiceRecorder';
@@ -113,6 +118,8 @@ interface TeamUser {
   avatar: string;
   email: string;
   role: string;
+  do_not_disturb?: boolean;
+  dnd_until?: string | null;
 }
 
 interface Channel {
@@ -132,6 +139,14 @@ const DEFAULT_CHANNELS: Channel[] = [
   { id: 'room_random', name: 'random', description: 'Coffee chats, memes and watercooler conversations' },
 ];
 
+function isTeamUserDndActive(member: Pick<TeamUser, 'do_not_disturb' | 'dnd_until'>): boolean {
+  if (!member.do_not_disturb) return false;
+  return isDndCurrentlyActive({
+    enabled: Boolean(member.do_not_disturb),
+    until: member.dnd_until ?? null,
+  });
+}
+
 export default function Messages() {
   const { user } = useAuth();
   const {
@@ -148,6 +163,12 @@ export default function Messages() {
   const currentRoomId = roomId || 'room_1';
 
   const onlineUserIds = useOnlineUsers();
+  const { dndState } = useDoNotDisturb(user?.id);
+  const dndRef = useRef(dndState);
+
+  useEffect(() => {
+    dndRef.current = dndState;
+  }, [dndState]);
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
@@ -414,9 +435,18 @@ export default function Messages() {
   useEffect(() => {
     let active = true;
     async function fetchUsers() {
-      const { data, error } = await supabase
+      const { data, error } = await (
+        supabase as unknown as {
+          from: (relation: string) => {
+            select: (columns: string) => Promise<{
+              data: Record<string, unknown>[] | null;
+              error: { message?: string } | null;
+            }>;
+          };
+        }
+      )
         .from('user_profiles')
-        .select('id, name, avatar, email, role');
+        .select('id, name, avatar, email, role, do_not_disturb, dnd_until');
       if (error) {
         console.warn('Could not load workspace member profiles:', error);
         return;
@@ -424,20 +454,35 @@ export default function Messages() {
       if (!active || !data) return;
 
       const normalizedUsers: TeamUser[] = data.map((profile) => ({
-        id: profile.id,
-        name: profile.name || 'User',
-        avatar: profile.avatar || '/pfp.jpg',
-        email: profile.email || '',
-        role: profile.role || 'Member',
+        id: String(profile.id || ''),
+        name: typeof profile.name === 'string' && profile.name ? profile.name : 'User',
+        avatar: typeof profile.avatar === 'string' && profile.avatar ? profile.avatar : '/pfp.jpg',
+        email: typeof profile.email === 'string' ? profile.email : '',
+        role: typeof profile.role === 'string' && profile.role ? profile.role : 'Member',
+        do_not_disturb: Boolean(profile.do_not_disturb),
+        dnd_until: typeof profile.dnd_until === 'string' ? profile.dnd_until : null,
       }));
       setUsers(normalizedUsers);
     }
     const handleProfileUpdated = () => void fetchUsers();
     void fetchUsers();
+
+    const usersChannel = supabase
+      .channel('messages_page_users_dnd_sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'users' },
+        handleProfileUpdated
+      )
+      .subscribe();
+
     window.addEventListener('user-profile-updated', handleProfileUpdated);
+    window.addEventListener('pf-dnd-updated', handleProfileUpdated);
     return () => {
       active = false;
+      void supabase.removeChannel(usersChannel);
       window.removeEventListener('user-profile-updated', handleProfileUpdated);
+      window.removeEventListener('pf-dnd-updated', handleProfileUpdated);
     };
   }, [user?.id]);
 
@@ -505,7 +550,16 @@ export default function Messages() {
           ...current,
           [message.room_id]: (current[message.room_id] || 0) + 1,
         }));
-        if (!mutedRooms[message.room_id]) {
+        const isDirectMention =
+          typeof user.name === 'string' &&
+          user.name.trim().length > 0 &&
+          new RegExp(`@${user.name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(
+            message.content || ''
+          );
+        if (
+          !mutedRooms[message.room_id] &&
+          !shouldSuppressDndNotification(dndRef.current, { isDirectMention })
+        ) {
           const roomName = channels.find((item) => item.id === message.room_id)?.name;
           toast(`${roomName ? `#${roomName}` : 'New direct message'}: ${preview}`);
         }
@@ -514,7 +568,7 @@ export default function Messages() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user?.id, currentRoomId, mutedRooms, channels]);
+  }, [user?.id, user?.name, currentRoomId, mutedRooms, channels]);
 
   useEffect(() => {
     if (!isMessageSearchOpen) return;
@@ -1349,6 +1403,7 @@ export default function Messages() {
                 const dmId = getDMRoomId(u.id);
                 const isActive = currentRoomId === dmId;
                 const isOnline = onlineUserIds.has(u.id);
+                const isRecipientDnd = isTeamUserDndActive(u);
                 const unreadCount = unreadCounts[dmId] || 0;
 
                 return (
@@ -1376,11 +1431,19 @@ export default function Messages() {
                         alt={u.name}
                         className="w-7 h-7 rounded-full object-cover border border-gray-200 dark:border-gray-700"
                       />
-                      <span
-                        className={`absolute bottom-0 right-0 w-2 h-2 rounded-full border border-white dark:border-gray-800 ${
-                          isOnline ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'
-                        }`}
-                      />
+                      {isRecipientDnd ? (
+                        <span
+                          title="Do not disturb"
+                          aria-label="Do not disturb"
+                          className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-white bg-rose-500 dark:border-gray-800"
+                        />
+                      ) : (
+                        isOnline && (
+                          <span
+                            className="absolute bottom-0 right-0 w-2 h-2 rounded-full border border-white dark:border-gray-800 bg-emerald-500"
+                          />
+                        )
+                      )}
                     </div>
 
                     <div className={`flex-1 min-w-0 ${isSidebarCompact ? 'lg:hidden' : ''}`}>

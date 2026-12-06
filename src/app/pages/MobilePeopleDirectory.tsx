@@ -4,6 +4,7 @@ import { ArrowUpRight, MessageCircle, RefreshCw, Search, Users } from 'lucide-re
 import { supabase } from '../../lib/supabaseClient';
 import { useAccentTheme } from '../../lib/useAccentTheme';
 import { useOnlineUsers } from '../../hooks/useOnlineUsers';
+import { isDndCurrentlyActive } from '../../lib/dnd';
 import { toast } from 'sonner';
 
 interface Teammate {
@@ -12,6 +13,16 @@ interface Teammate {
   role: string | null;
   avatar: string | null;
   is_verified: boolean | null;
+  do_not_disturb?: boolean | null;
+  dnd_until?: string | null;
+}
+
+function isTeammateDndActive(person: Pick<Teammate, 'do_not_disturb' | 'dnd_until'>): boolean {
+  if (!person.do_not_disturb) return false;
+  return isDndCurrentlyActive({
+    enabled: Boolean(person.do_not_disturb),
+    until: person.dnd_until ?? null,
+  });
 }
 
 export default function MobilePeopleDirectory() {
@@ -27,9 +38,23 @@ export default function MobilePeopleDirectory() {
   const loadPeople = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
-    const { data, error } = await supabase
+    const { data, error } = await (
+      supabase as unknown as {
+        from: (relation: string) => {
+          select: (columns: string) => {
+            order: (
+              column: string,
+              options: { ascending: boolean }
+            ) => Promise<{
+              data: Teammate[] | null;
+              error: { message?: string } | null;
+            }>;
+          };
+        };
+      }
+    )
       .from('user_profiles')
-      .select('id, name, role, avatar, is_verified')
+      .select('id, name, role, avatar, is_verified, do_not_disturb, dnd_until')
       .order('name', { ascending: true });
 
     if (error) {
@@ -37,19 +62,30 @@ export default function MobilePeopleDirectory() {
       setLoadError('Your team directory could not be loaded. Please try again.');
       toast.error('Could not load team members');
     } else {
-      setPeople((data || []) as Teammate[]);
+      setPeople(data || []);
     }
     setLoading(false);
   }, []);
 
   useEffect(() => {
-    loadPeople();
+    void loadPeople();
     const channel = supabase
       .channel('mobile_people_directory')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, loadPeople)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => {
+        void loadPeople();
+      })
       .subscribe();
+
+    const handleDndSync = () => {
+      void loadPeople();
+    };
+    window.addEventListener('pf-dnd-updated', handleDndSync);
+    window.addEventListener('user-profile-updated', handleDndSync);
+
     return () => {
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
+      window.removeEventListener('pf-dnd-updated', handleDndSync);
+      window.removeEventListener('user-profile-updated', handleDndSync);
     };
   }, [loadPeople]);
 
@@ -138,7 +174,7 @@ export default function MobilePeopleDirectory() {
         ) : loadError ? (
           <div role="alert" className="rounded-2xl border border-destructive/25 bg-destructive/5 p-5 text-center">
             <p className="text-sm font-semibold text-foreground">{loadError}</p>
-            <button type="button" onClick={loadPeople} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold hover:bg-muted">
+            <button type="button" onClick={() => void loadPeople()} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold hover:bg-muted">
               <RefreshCw size={15} />
               Try again
             </button>
@@ -153,6 +189,7 @@ export default function MobilePeopleDirectory() {
           <div className="space-y-2.5">
             {filteredPeople.map((person) => {
               const isOnline = onlineUserIds.has(person.id);
+              const isDnd = isTeammateDndActive(person);
               const name = person.name?.trim() || 'Team member';
               return (
                 <article key={person.id} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-sm transition-all hover:border-ring/40 hover:shadow-md sm:p-4">
@@ -170,7 +207,12 @@ export default function MobilePeopleDirectory() {
                         event.currentTarget.src = '/pfp.jpg';
                       }}
                     />
-                    <span className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-card ${isOnline ? 'bg-emerald-500' : 'bg-muted-foreground/40'}`} />
+                    <span
+                      title={isDnd ? 'Do not disturb' : isOnline ? 'Online' : 'Away'}
+                      className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-card ${
+                        isDnd ? 'bg-rose-500' : isOnline ? 'bg-emerald-500' : 'bg-muted-foreground/40'
+                      }`}
+                    />
                   </button>
                   <button
                     type="button"
@@ -179,8 +221,12 @@ export default function MobilePeopleDirectory() {
                   >
                     <span className="block truncate text-sm font-semibold text-card-foreground">{name}</span>
                     <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <span className={`h-1.5 w-1.5 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-muted-foreground/40'}`} />
-                      {isOnline ? 'Online' : 'Away'} <span aria-hidden="true">·</span> {person.role || 'Member'}
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          isDnd ? 'bg-rose-500' : isOnline ? 'bg-emerald-500' : 'bg-muted-foreground/40'
+                        }`}
+                      />
+                      {isDnd ? 'Do Not Disturb' : isOnline ? 'Online' : 'Away'} <span aria-hidden="true">·</span> {person.role || 'Member'}
                     </span>
                   </button>
                   <button

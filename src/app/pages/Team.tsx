@@ -24,6 +24,7 @@ import { ALL_TEAMS_SCOPE, useWorkspace } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useAccentTheme } from '../../lib/useAccentTheme';
 import { useOnlineUsers } from '../../hooks/useOnlineUsers';
+import { isDndCurrentlyActive } from '../../lib/dnd';
 import AvatarWithFrame, {
   AVATAR_FRAMES,
   type AvatarFrameId,
@@ -41,6 +42,14 @@ function normalizeFrameId(value: unknown): AvatarFrameId | null {
   return AVATAR_FRAMES.some((frame) => frame.id === value) ? (value as AvatarFrameId) : null;
 }
 
+function isMemberDndActive(member: Pick<UserData, 'do_not_disturb' | 'dnd_until'>): boolean {
+  if (!member.do_not_disturb) return false;
+  return isDndCurrentlyActive({
+    enabled: Boolean(member.do_not_disturb),
+    until: member.dnd_until ?? null,
+  });
+}
+
 interface UserData {
   id: string;
   name: string;
@@ -53,6 +62,7 @@ interface UserData {
   website?: string;
   is_verified?: boolean;
   do_not_disturb?: boolean;
+  dnd_until?: string | null;
 }
 
 interface TeamMemberRow {
@@ -131,6 +141,8 @@ export default function Team() {
             avatar: typeof row.avatar === 'string' && row.avatar ? row.avatar : '/pfp.jpg',
             avatar_frame: resolvedFrame,
             is_verified: Boolean(row.is_verified || isSuperAdmin(email, rawRole)),
+            do_not_disturb: Boolean(row.do_not_disturb),
+            dnd_until: typeof row.dnd_until === 'string' ? row.dnd_until : null,
           };
         });
         setUsers(formattedUsers);
@@ -177,12 +189,14 @@ export default function Team() {
 
     window.addEventListener('avatar-frame-updated', scheduleSync);
     window.addEventListener('user-profile-updated', scheduleSync);
+    window.addEventListener('pf-dnd-updated', scheduleSync);
 
     return () => {
       if (syncDebounceRef.current) clearTimeout(syncDebounceRef.current);
       void supabase.removeChannel(channel);
       window.removeEventListener('avatar-frame-updated', scheduleSync);
       window.removeEventListener('user-profile-updated', scheduleSync);
+      window.removeEventListener('pf-dnd-updated', scheduleSync);
     };
   }, [fetchUsers]);
 
@@ -287,6 +301,7 @@ export default function Team() {
 
   const verifiedCount = teamScopedUsers.filter((u) => u.is_verified).length;
   const onlineCount = teamScopedUsers.filter((u) => onlineUserIds.has(u.id)).length;
+  const selectedUserDnd = selectedUser ? isMemberDndActive(selectedUser) : false;
 
   return (
     <div className={`relative mx-auto h-full max-w-7xl space-y-8 overflow-y-auto p-6 animate-in fade-in duration-300 md:p-8 ${isAquaTheme ? 'aqua-glass-page' : ''}`}>
@@ -448,6 +463,7 @@ export default function Team() {
             filteredUsers.map((user, index) => {
               const isRootAdmin = isSuperAdmin(user.email, user.role);
               const isOnline = onlineUserIds.has(user.id);
+              const isDnd = isMemberDndActive(user);
               const visual = TEAM_CARD_VISUALS[index % TEAM_CARD_VISUALS.length] ?? 'mint';
 
               return (
@@ -479,7 +495,7 @@ export default function Team() {
                     <div className="team-directory-card__top-status" aria-hidden="true">
                       <span
                         className={`team-directory-card__status-pill ${
-                          user.do_not_disturb
+                          isDnd
                             ? 'team-directory-card__status-pill--dnd'
                             : isOnline
                             ? 'team-directory-card__status-pill--online'
@@ -487,11 +503,7 @@ export default function Team() {
                         }`}
                       >
                         <span className="team-directory-card__status-dot" />
-                        {user.do_not_disturb
-                          ? 'Do Not Disturb'
-                          : isOnline
-                          ? 'Online'
-                          : 'Offline'}
+                        {isDnd ? 'Do Not Disturb' : isOnline ? 'Online' : 'Offline'}
                       </span>
                     </div>
 
@@ -511,12 +523,12 @@ export default function Team() {
                         frame={user.avatar_frame || 'blue-sparkles'}
                         size={54}
                       />
-                      {(user.do_not_disturb || isOnline) && (
+                      {(isDnd || isOnline) && (
                         <span
                           className={`team-directory-card__online ${
-                            user.do_not_disturb ? 'team-directory-card__online--dnd' : ''
+                            isDnd ? 'team-directory-card__online--dnd' : ''
                           }`}
-                          title={user.do_not_disturb ? 'Do Not Disturb' : 'Online'}
+                          title={isDnd ? 'Do not disturb' : 'Online'}
                         />
                       )}
                     </div>
@@ -665,7 +677,7 @@ export default function Team() {
             <div className="h-32 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600" />
 
             <div className="relative -mt-14 space-y-3 px-6 pb-6 text-center">
-              {/* Profile Image with Online Pin */}
+              {/* Profile Image with DND or Online Pin */}
               <div className="relative inline-flex items-center justify-center">
                 <AvatarWithFrame
                   src={selectedUser.avatar}
@@ -674,11 +686,18 @@ export default function Team() {
                   frame={selectedUser.avatar_frame || 'blue-sparkles'}
                   size={112}
                 />
-                {onlineUserIds.has(selectedUser.id) && (
+                {selectedUserDnd ? (
                   <div
-                    className="absolute bottom-1 right-1 z-10 h-5 w-5 rounded-full border-2 border-white bg-emerald-500 dark:border-[#161b22]"
-                    title="Online"
+                    className="absolute bottom-1 right-1 z-10 h-5 w-5 rounded-full border-2 border-white bg-rose-500 dark:border-[#161b22]"
+                    title="Do not disturb"
                   />
+                ) : (
+                  onlineUserIds.has(selectedUser.id) && (
+                    <div
+                      className="absolute bottom-1 right-1 z-10 h-5 w-5 rounded-full border-2 border-white bg-emerald-500 dark:border-[#161b22]"
+                      title="Online"
+                    />
+                  )
                 )}
               </div>
 
