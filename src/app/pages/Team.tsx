@@ -18,6 +18,7 @@ import {
   BadgeCheck,
   Users as UsersIcon,
 } from 'lucide-react';
+import './Team.css';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
 import { ALL_TEAMS_SCOPE, useWorkspace } from '../../context/WorkspaceContext';
@@ -429,11 +430,106 @@ export default function Team() {
               return (
                 <div
                   key={user.id}
-                  data-aqua-surface
-                  onClick={() => setSelectedUser(user)}
-                  className="group relative flex cursor-pointer flex-col justify-between rounded-3xl border border-gray-200 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-gray-300 hover:shadow-xl dark:border-gray-800/80 dark:bg-[#161b22] dark:hover:border-gray-700"
+                  className="team-directory-card-frame relative"
                 >
-                  {/* Top Action Options */}
+                  <article
+                    data-aqua-surface
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Open ${user.name}'s profile`}
+                    aria-haspopup="dialog"
+                    aria-keyshortcuts="Enter Space"
+                    onClick={() => setSelectedUser(user)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        setSelectedUser(user);
+                      }
+                    }}
+                    className="team-directory-card group flex cursor-pointer flex-col justify-between rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800/80 dark:bg-[#161b22]"
+                  >
+                    {/* Identity Header */}
+                    <div className="team-directory-card__content">
+                      <div className="team-directory-card__identity mb-5 flex items-start gap-4">
+                          <div className="relative shrink-0">
+                            <AvatarWithFrame
+                              src={user.avatar}
+                              alt={user.name}
+                              shape="square"
+                              frame={user.avatar_frame || 'blue-sparkles'}
+                              size={56}
+                            />
+                            {isOnline && (
+                              <span
+                                className="absolute -bottom-1 -right-1 z-10 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-500 dark:border-[#161b22]"
+                                title="Online"
+                              />
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1 pt-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <h3 className="truncate text-base font-bold text-gray-900 transition-colors group-hover:text-[var(--app-accent)] dark:text-white">
+                                {user.name}
+                              </h3>
+                              {user.is_verified && (
+                                <span title="Verified Member" className="shrink-0 text-blue-500">
+                                  <BadgeCheck size={17} className="fill-blue-500/20" />
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold ${getRoleBadge(
+                                  user.role,
+                                  user.email
+                                )}`}
+                              >
+                                {user.role}
+                            </span>
+                              {isRootAdmin && (
+                                <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-500">
+                                  Root Admin
+                                </span>
+                              )}
+                            </div>
+                        </div>
+                      </div>
+
+                        <div className="mb-5 min-h-14 space-y-2 text-xs">
+                          {user.bio ? (
+                            <p className="line-clamp-2 leading-relaxed text-gray-600 dark:text-gray-400">
+                              {user.bio}
+                            </p>
+                          ) : (
+                            <p className="text-gray-400 dark:text-gray-500">No bio added yet.</p>
+                          )}
+                          {user.location && (
+                            <p className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
+                              <MapPin size={13} className="shrink-0" />
+                              <span className="truncate">{user.location}</span>
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Footer Strip */}
+                        <div className="flex items-center justify-between border-t border-gray-100 pt-4 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                          <div className="flex items-center gap-1.5">
+                            <Users size={13} className="text-gray-400" />
+                            <span className="max-w-[130px] truncate font-medium">
+                              {activeTeam?.name || 'Workspace member'}
+                            </span>
+                          </div>
+
+                          <span className={`flex items-center gap-1 font-semibold ${theme.textAccent}`}>
+                            Inspect Profile →
+                        </span>
+                      </div>
+                    </div>
+                  </article>
+
+                  {/* Keep menu controls outside the keyboard-activatable card. */}
                   <div
                     className="absolute right-4 top-4 z-10"
                     onClick={(e) => e.stopPropagation()}
@@ -444,7 +540,7 @@ export default function Team() {
                         onClick={() => setActiveMenuId(activeMenuId === user.id ? null : user.id)}
                         aria-label={`Member options for ${user.name}`}
                         aria-expanded={activeMenuId === user.id}
-                        className="rounded-xl p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-white"
+                        className="rounded-xl p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] dark:hover:bg-gray-800 dark:hover:text-white"
                       >
                         <MoreHorizontal size={18} />
                       </button>
@@ -484,86 +580,6 @@ export default function Team() {
                         </div>
                       )}
                     </div>
-                  </div>
-
-                  {/* Identity Header */}
-                  <div className="mb-5 flex items-start gap-4">
-                    <div className="relative shrink-0">
-                      <AvatarWithFrame
-                        src={user.avatar}
-                        alt={user.name}
-                        shape="square"
-                        frame={user.avatar_frame || 'blue-sparkles'}
-                        size={56}
-                      />
-                      {isOnline && (
-                        <span
-                          className="absolute -bottom-1 -right-1 z-10 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-500 dark:border-[#161b22]"
-                          title="Online"
-                        />
-                      )}
-                    </div>
-
-                    <div className="min-w-0 flex-1 pt-0.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="truncate text-base font-bold text-gray-900 transition-colors group-hover:text-indigo-400 dark:text-white">
-                          {user.name}
-                        </h3>
-                        {user.is_verified && (
-                          <span title="Verified Member" className="shrink-0 text-blue-500">
-                            <BadgeCheck size={17} className="fill-blue-500/20" />
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold ${getRoleBadge(
-                            user.role,
-                            user.email
-                          )}`}
-                        >
-                          {user.role}
-                        </span>
-                        {isRootAdmin && (
-                          <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-500">
-                            Root Admin
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mb-5 min-h-14 space-y-2 text-xs">
-                    {user.bio ? (
-                      <p className="line-clamp-2 leading-relaxed text-gray-600 dark:text-gray-400">
-                        {user.bio}
-                      </p>
-                    ) : (
-                      <p className="text-gray-400 dark:text-gray-500">No bio added yet.</p>
-                    )}
-                    {user.location && (
-                      <p className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
-                        <MapPin size={13} className="shrink-0" />
-                        <span className="truncate">{user.location}</span>
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Footer Strip */}
-                  <div className="flex items-center justify-between border-t border-gray-100 pt-4 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
-                    <div className="flex items-center gap-1.5">
-                      <Users size={13} className="text-gray-400" />
-                      <span className="max-w-[130px] truncate font-medium">
-                        {activeTeam?.name || 'Workspace member'}
-                      </span>
-                    </div>
-
-                    <span
-                      className={`flex items-center gap-1 font-semibold transition-transform group-hover:translate-x-0.5 ${theme.textAccent}`}
-                    >
-                      Inspect Profile →
-                    </span>
                   </div>
                 </div>
               );
