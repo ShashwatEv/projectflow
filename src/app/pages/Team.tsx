@@ -8,7 +8,6 @@ import {
   Mail,
   MessageSquare,
   Loader2,
-  Users,
   X,
   MapPin,
   Globe,
@@ -17,6 +16,7 @@ import {
   ExternalLink,
   BadgeCheck,
   Users as UsersIcon,
+  ChevronDown,
 } from 'lucide-react';
 import './Team.css';
 import { supabase } from '../../lib/supabaseClient';
@@ -435,7 +435,6 @@ export default function Team() {
                   className="team-directory-card-frame relative"
                 >
                   <article
-                    data-aqua-surface
                     role="button"
                     tabIndex={0}
                     aria-label={`Open ${user.name}'s profile`}
@@ -448,21 +447,26 @@ export default function Team() {
                         setSelectedUser(user);
                       }
                     }}
-                    className={`team-directory-card team-directory-card--${visual} group flex cursor-pointer flex-col`}
+                    className={`team-directory-card team-directory-card--${visual} group cursor-pointer`}
                   >
-                    <div className="team-directory-card__orbits" aria-hidden="true">
-                      <span className="team-directory-card__orbit" />
-                      <span className="team-directory-card__orbit" />
-                      <span className="team-directory-card__orbit" />
-                      <span className="team-directory-card__orbit" />
+                    {/* Glass morphism overlay - matches about page */}
+                    <div className="team-directory-card__glass" aria-hidden="true" />
+
+                    {/* Concentric 3D glass circles - matches about page */}
+                    <div className="team-directory-card__logo" aria-hidden="true">
+                      <span className="team-directory-card__circle" />
+                      <span className="team-directory-card__circle" />
+                      <span className="team-directory-card__circle" />
+                      <span className="team-directory-card__circle" />
                     </div>
+
                     <div className="team-directory-card__avatar">
                       <AvatarWithFrame
                         src={user.avatar}
                         alt={user.name}
                         shape="circle"
                         frame={user.avatar_frame || 'blue-sparkles'}
-                        size={56}
+                        size={54}
                       />
                       {isOnline && (
                         <span
@@ -471,7 +475,6 @@ export default function Team() {
                         />
                       )}
                     </div>
-                    <div className="team-directory-card__glass" aria-hidden="true" />
 
                     <div className="team-directory-card__content">
                       <div className="team-directory-card__identity">
@@ -518,14 +521,47 @@ export default function Team() {
                       </div>
                     </div>
 
+                    {/* Enhanced footer with social actions - from about page */}
                     <div className="team-directory-card__footer">
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        <Users size={13} className="shrink-0 opacity-70" />
-                        <span className="truncate font-medium">
-                          {activeTeam?.name || 'Workspace member'}
-                        </span>
+                      <div className="team-directory-card__social">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            startDM(user.id);
+                          }}
+                          className="team-directory-card__social-btn"
+                          aria-label={`Message ${user.name}`}
+                        >
+                          <MessageSquare size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/profile/${user.id}`);
+                          }}
+                          className="team-directory-card__social-btn"
+                          aria-label={`View ${user.name}'s profile`}
+                        >
+                          <ExternalLink size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            copyEmail(user.email);
+                          }}
+                          className="team-directory-card__social-btn"
+                          aria-label={`Copy ${user.name}'s email`}
+                        >
+                          <Copy size={14} />
+                        </button>
                       </div>
-                      <span className="team-directory-card__cta">Inspect Profile&nbsp;→</span>
+                      <div className="team-directory-card__more">
+                        <span className="team-directory-card__more-btn">View Profile</span>
+                        <ChevronDown size={16} />
+                      </div>
                     </div>
                   </article>
 
