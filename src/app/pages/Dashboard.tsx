@@ -13,6 +13,7 @@ import {
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
 import { useTheme } from '../../context/ThemeContext';
+import { useOnlineUsers } from '../../hooks/useOnlineUsers';
 import CreateProjectModal from '../components/CreateProjectModal';
 import ProjectInviteModal from '../components/ProjectInviteModal';
 
@@ -26,12 +27,13 @@ interface ActivityItem {
 export default function Dashboard() {
   const { reduceMotion, themeMode } = useTheme();
   const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
+  const onlineUserIds = useOnlineUsers();
+
   const [stats, setStats] = useState({
     totalProjects: 0,
     activeProjects: 0,
     newProjectsInWindow: 0,
     totalUsers: 0,
-    onlineUsers: 0,
     totalTasks: 0,
     completedTasks: 0,
     completionRate: 0,
@@ -59,11 +61,10 @@ export default function Dashboard() {
 
       const { data: users, error: usersError } = await supabase
         .from('user_profiles')
-        .select('id, status');
+        .select('id');
       if (usersError) throw usersError;
 
       const totalUsers = users?.length || 0;
-      const onlineUsers = users?.filter(u => u.status === 'online').length || 0;
 
       const { data: tasks, error: tasksError } = await supabase
         .from('tasks')
@@ -80,7 +81,6 @@ export default function Dashboard() {
         activeProjects,
         newProjectsInWindow,
         totalUsers,
-        onlineUsers,
         totalTasks,
         completedTasks,
         completionRate,
@@ -114,19 +114,25 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    fetchData(activityWindowDays);
+    void fetchData(activityWindowDays);
 
     // Listen to real-time changes on tasks and projects to keep counts live
     const channel = supabase
       .channel('dashboard_realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, () => fetchData(activityWindowDays))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'projects' }, () => fetchData(activityWindowDays))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, () => {
+        void fetchData(activityWindowDays);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'projects' }, () => {
+        void fetchData(activityWindowDays);
+      })
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
   }, [activityWindowDays, fetchData]);
+
+  const onlineUsersCount = onlineUserIds.size;
 
   return (
     <div className={`p-6 md:p-8 space-y-6 max-w-7xl mx-auto ${isAquaTheme ? 'aqua-glass-page' : ''}`}>
@@ -162,7 +168,7 @@ export default function Dashboard() {
           <span>{loadError}</span>
           <button
             type="button"
-            onClick={() => fetchData(activityWindowDays)}
+            onClick={() => void fetchData(activityWindowDays)}
             className="rounded-lg px-3 py-1.5 font-semibold hover:bg-rose-100 dark:hover:bg-rose-900/40"
           >
             Retry
@@ -187,8 +193,8 @@ export default function Dashboard() {
           value={loading ? '...' : stats.totalUsers}
           to="/team"
           icon={<Users className="text-emerald-600 dark:text-emerald-400" size={22} />}
-          trend={`${stats.onlineUsers} online`}
-          trendUp={stats.onlineUsers > 0}
+          trend={`${onlineUsersCount} online`}
+          trendUp={onlineUsersCount > 0}
           reduceMotion={reduceMotion}
         />
 
@@ -327,12 +333,14 @@ export default function Dashboard() {
               Quick Capture
             </Link>
             <button
+              type="button"
               onClick={() => setIsProjectModalOpen(true)}
               className="bg-white text-indigo-600 px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm hover:bg-gray-50 transition-colors"
             >
               + New Project
             </button>
             <button
+              type="button"
               onClick={() => setIsAddMemberModalOpen(true)}
               className="bg-indigo-500/50 hover:bg-indigo-500/70 border border-white/20 text-white px-4 py-2.5 rounded-xl text-xs font-bold backdrop-blur-sm transition-colors flex items-center gap-1.5"
             >
@@ -346,13 +354,17 @@ export default function Dashboard() {
       <CreateProjectModal
         isOpen={isProjectModalOpen}
         onClose={() => setIsProjectModalOpen(false)}
-        onProjectCreated={() => fetchData(activityWindowDays)}
+        onProjectCreated={() => {
+          void fetchData(activityWindowDays);
+        }}
       />
 
       <ProjectInviteModal
         isOpen={isAddMemberModalOpen}
         onClose={() => setIsAddMemberModalOpen(false)}
-        onAccessGranted={() => fetchData(activityWindowDays)}
+        onAccessGranted={() => {
+          void fetchData(activityWindowDays);
+        }}
       />
     </div>
   );

@@ -105,7 +105,7 @@ describe('MeetingsHub', () => {
       </MemoryRouter>
     );
 
-    fireEvent.click(await screen.findByRole('link', { name: /Open meeting/i }));
+    fireEvent.click(await screen.findByRole('link', { name: /Enter Room/i }));
 
     expect(await screen.findByTestId('current-route')).toHaveTextContent(
       '/meetings/guest/meeting-id?code=ABCD-1234-EFGH-5678'

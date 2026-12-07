@@ -110,12 +110,11 @@ describe('Team directory cards', () => {
     expect(screen.getByRole('dialog', { name: 'Ada Example profile details' })).toBeInTheDocument();
   });
 
-  it('keeps the options menu independent from opening the profile popup', async () => {
+  it('navigates directly to the profile without opening the profile popup', async () => {
     render(<Team />);
     await screen.findByRole('button', { name: "Open Ada Example's profile" });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Member options for Ada Example' }));
-    fireEvent.click(screen.getByRole('button', { name: 'View Profile' }));
+    fireEvent.click(screen.getByRole('button', { name: "View Ada Example's profile" }));
 
     expect(mockNavigate).toHaveBeenCalledWith('/profile/member-1');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
