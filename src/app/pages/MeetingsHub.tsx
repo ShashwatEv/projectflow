@@ -2,8 +2,6 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowRight,
   CalendarClock,
-  Check,
-  Copy,
   KeyRound,
   Loader2,
   Plus,
@@ -20,6 +18,7 @@ import {
   getMeetingInviteOrigin,
   normalizeMeetingCode,
 } from '../../lib/meetingConfig';
+import { MeetingPassTicket } from '../components/ui/MeetingPassTicket';
 
 interface ProjectOption {
   id: string;
@@ -356,82 +355,33 @@ export default function MeetingsHub() {
             )}
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-2">
             {activeMeetings.map((meeting) => {
               const code = formatMeetingCode(meeting.invite_code);
               const meetingUrl = createMeetingInviteUrl(code, inviteOrigin);
-              const codeCopied = copiedKey === `${meeting.id}-code`;
-              const inviteCopied = copiedKey === `${meeting.id}-invite`;
+              const createdAt = new Date(meeting.created_at);
 
               return (
-                <article
+                <MeetingPassTicket
                   key={meeting.id}
-                  className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-xs transition hover:border-gray-300 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700 sm:p-5"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="truncate font-semibold text-gray-900 dark:text-white">
-                          {meeting.title}
-                        </h3>
-                        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                          {projectsById.get(meeting.project_id) || 'Project'} · {new Date(meeting.created_at).toLocaleString()}
-                        </p>
-                      </div>
-                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                        Open
-                      </span>
-                    </div>
-
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200/80 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-800/70">
-                      <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                          Join code
-                        </p>
-                        <p className="mt-0.5 font-mono text-sm font-bold tracking-widest text-gray-900 dark:text-white">
-                          {code}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => void copyText(code, 'Meeting code', `${meeting.id}-code`)}
-                          aria-label={`Copy code for ${meeting.title}`}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-700"
-                        >
-                          {codeCopied ? (
-                            <Check size={13} className="text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                          ) : (
-                            <Copy size={13} aria-hidden="true" />
-                          )}
-                          <span>{codeCopied ? 'Copied' : 'Copy'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void copyText(meetingUrl, 'Invite link', `${meeting.id}-invite`)}
-                          aria-label={`Copy invite link for ${meeting.title}`}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-700"
-                        >
-                          {inviteCopied ? (
-                            <Check size={13} className="text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                          ) : (
-                            <Copy size={13} aria-hidden="true" />
-                          )}
-                          <span>{inviteCopied ? 'Copied' : 'Invite'}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <Link
-                    to={`/meetings/guest/${meeting.id}?code=${code}`}
-                    className="mt-3.5 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                  >
-                    <span>Open meeting</span>
-                    <ArrowRight size={15} aria-hidden="true" />
-                  </Link>
-                </article>
+                  title={meeting.title}
+                  projectName={projectsById.get(meeting.project_id) || 'Project'}
+                  dateLabel={createdAt.toLocaleDateString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })}
+                  timeLabel={createdAt.toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                  joinCode={code}
+                  joinUrl={`/meetings/guest/${meeting.id}?code=${code}`}
+                  codeCopied={copiedKey === `${meeting.id}-code`}
+                  inviteCopied={copiedKey === `${meeting.id}-invite`}
+                  onCopyCode={() => void copyText(code, 'Meeting code', `${meeting.id}-code`)}
+                  onCopyInvite={() => void copyText(meetingUrl, 'Invite link', `${meeting.id}-invite`)}
+                />
               );
             })}
           </div>

@@ -4,10 +4,8 @@ import {
   ChevronRight,
   LogOut,
   Menu,
-  Moon,
   Search,
   Settings,
-  Sun,
   User,
   Download,
 } from 'lucide-react';
@@ -22,6 +20,7 @@ import AvatarWithFrame, {
   AVATAR_FRAMES,
   type AvatarFrameId,
 } from './AvatarWithFrame';
+import { DayNightThemeSwitch } from './ui/DayNightThemeSwitch';
 import HeaderTaskTimer from './HeaderTaskTimer';
 import TeamSwitcher from './TeamSwitcher';
 
@@ -370,16 +369,12 @@ export function ModernHeader({
           <HeaderTaskTimer />
         </div>
 
-        {/* Theme Toggle Button */}
-        <button
-          type="button"
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-          className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border border-transparent text-gray-500 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 ${accentHoverClasses} focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent}`}
-          title="Toggle color theme"
-        >
-          {theme === 'dark' ? <Moon size={17} /> : <Sun size={17} />}
-        </button>
+        {/* Day / Night Theme Toggle Switch */}
+        <DayNightThemeSwitch
+          checked={theme === 'dark'}
+          onCheckedChange={(isDark) => setTheme(isDark ? 'dark' : 'light')}
+          ariaLabel={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+        />
 
         {/* Notifications Popover */}
         <div className="relative" ref={notifRef}>
@@ -455,7 +450,7 @@ export function ModernHeader({
             onClick={() => setIsProfileOpen((current) => !current)}
             aria-label="Open account menu"
             aria-expanded={isProfileOpen}
-            className={`relative flex items-center gap-2 rounded-xl p-1 transition-all hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:hover:bg-gray-800`}
+            className={`flex items-center gap-2 rounded-xl p-1 transition-all hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:hover:bg-gray-800`}
           >
             <div className="hidden text-right md:block">
               <p className="text-xs font-bold leading-none text-gray-900 dark:text-white">
