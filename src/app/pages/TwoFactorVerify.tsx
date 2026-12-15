@@ -1,297 +1,555 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { ShieldCheck, ArrowLeft, Loader2, RefreshCw, AlertCircle, Laptop } from 'lucide-react';
-import { OTPInput, SlotProps } from 'input-otp';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  ExternalLink,
+  KeyRound,
+  Laptop,
+  Loader2,
+  Mail,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
+import { toast } from 'sonner';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
-import { toast } from 'sonner';
-
-import { isSuperAdmin } from '../../lib/constants';
+import { useAccentTheme } from '../../lib/useAccentTheme';
 import { getSafeReturnPath } from '../../lib/authRedirect';
-const DEMO_OVERRIDE_CODE = '000000'; // Development bypass token for rate-limited testing
 
-function Slot(props: SlotProps) {
-  return (
-    <div
-      className={`relative w-12 h-14 text-xl font-bold flex items-center justify-center rounded-xl border transition-all duration-200 select-none font-mono ${
-        props.isActive
-          ? 'border-indigo-500 bg-indigo-500/10 text-white shadow-lg shadow-indigo-500/20 scale-105'
-          : props.char
-          ? 'border-gray-700 bg-[#0b0e14] text-white'
-          : 'border-gray-800 bg-[#0b0e14]/70 text-gray-500'
-      }`}
-    >
-      {props.char !== null && <div>{props.char}</div>}
-      {props.hasFakeCaret && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center animate-pulse">
-          <div className="w-0.5 h-6 bg-indigo-400 rounded-full" />
-        </div>
-      )}
-    </div>
-  );
+interface StoredPasscodeRecord {
+  salt: string;
+  hash: string;
+}
+
+const PASSCODE_STORAGE_PREFIX = 'pf_device_passcode_';
+const BACKUP_CODES_STORAGE_PREFIX = 'pf_2fa_backup_hashes_';
+const TRUSTED_DEVICE_STORAGE_KEY = 'pf_trusted_device';
+const LINK_COOLDOWN_SECONDS = 60;
+
+async function sha256Hex(raw: string): Promise<string> {
+  const bytes = new TextEncoder().encode(raw);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function readStoredPasscode(userId?: string): StoredPasscodeRecord | null {
+  if (!userId || typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(`${PASSCODE_STORAGE_PREFIX}${userId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredPasscodeRecord>;
+    if (typeof parsed.salt === 'string' && typeof parsed.hash === 'string') {
+      return { salt: parsed.salt, hash: parsed.hash };
+    }
+  } catch {
+    // Ignore malformed local storage entry
+  }
+  return null;
+}
+
+function getRedirectUrl(returnTo: string): string {
+  if (typeof window === 'undefined') return '/2fa';
+  const isDesktop = window.projectFlowDesktop?.isDesktop ?? false;
+  if (isDesktop) {
+    return import.meta.env.VITE_DESKTOP_AUTH_REDIRECT_URL || 'projectflow://auth/callback';
+  }
+  const base = `${window.location.origin}/2fa`;
+  const params = new URLSearchParams({ returnTo });
+  return `${base}?${params.toString()}`;
 }
 
 export default function TwoFactorVerify() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
+  const theme = useAccentTheme();
+  const { user, session } = useAuth();
 
-  const [otpCode, setOtpCode] = useState('');
+  const state =
+    (location.state as {
+      email?: string;
+      userId?: string;
+      otpDispatched?: boolean;
+      returnTo?: string;
+    } | null) ?? null;
+
+  const targetUserId = state?.userId || user?.id;
+  const targetEmail = (state?.email || user?.email || '').trim();
+
+  const returnTo = useMemo(() => {
+    const searchParams = new URLSearchParams(location.search);
+    return getSafeReturnPath(searchParams.get('returnTo') || state?.returnTo);
+  }, [location.search, state?.returnTo]);
+
+  const storedPasscode = useMemo(() => readStoredPasscode(targetUserId), [targetUserId]);
+
+  const [authMode, setAuthMode] = useState<'link' | 'passcode' | 'backup'>(() =>
+    readStoredPasscode(state?.userId || user?.id) ? 'passcode' : 'link'
+  );
+  const [linkSent, setLinkSent] = useState(Boolean(state?.otpDispatched));
+  const [localPasscode, setLocalPasscode] = useState('');
+  const [backupCode, setBackupCode] = useState('');
   const [loading, setLoading] = useState(false);
-  const [resending, setResending] = useState(false);
-  const [cooldown, setCooldown] = useState(60);
+  const [sendingLink, setSendingLink] = useState(false);
+  const [cooldown, setCooldown] = useState(state?.otpDispatched ? LINK_COOLDOWN_SECONDS : 0);
   const [rateLimited, setRateLimited] = useState(false);
   const [rememberDevice, setRememberDevice] = useState(true);
 
-  const targetEmail =
-    location.state?.email ||
-    user?.email ||
-    '';
+  useEffect(() => {
+    setAuthMode(storedPasscode ? 'passcode' : 'link');
+  }, [storedPasscode]);
 
-  // Cooldown countdown
   useEffect(() => {
     if (cooldown <= 0) return;
-    const timer = setInterval(() => {
+    const timer = window.setInterval(() => {
       setCooldown((prev) => Math.max(0, prev - 1));
     }, 1000);
-    return () => clearInterval(timer);
+    return () => window.clearInterval(timer);
   }, [cooldown]);
 
-  // Initial OTP dispatch if not already sent
-  useEffect(() => {
-    if (targetEmail && !location.state?.otpDispatched) {
-      sendOtp();
+  const finalizeVerification = useCallback(() => {
+    sessionStorage.setItem('pf_2fa_verified', 'true');
+    if (rememberDevice && typeof window !== 'undefined') {
+      localStorage.setItem(TRUSTED_DEVICE_STORAGE_KEY, 'true');
     }
-  }, [targetEmail]);
+    sessionStorage.removeItem('pf_web_auth_return_to');
+    sessionStorage.removeItem('pf_desktop_auth_return_to');
+    toast.success('Two-factor authentication verified!');
+    navigate(returnTo, { replace: true });
+  }, [navigate, rememberDevice, returnTo]);
 
-  const sendOtp = async () => {
-    if (!targetEmail || (cooldown > 0 && location.state?.otpDispatched)) return;
-    setResending(true);
-
-    try {
-      const { error } = await supabase.auth.signInWithOtp({
-        email: targetEmail,
-        options: {
-          shouldCreateUser: false,
-        },
-      });
-
-      if (error) {
-        if (error.status === 429 || error.message.toLowerCase().includes('rate limit')) {
-          setRateLimited(true);
-          toast.warning('Email rate limit reached (429)', {
-            description: 'Supabase hourly limit hit. You may enter test passcode 000000 in dev mode.',
-          });
-        } else {
-          toast.error(error.message || 'Failed to dispatch verification code');
-        }
-      } else {
-        toast.success(`6-digit code sent to ${targetEmail}`);
-        setCooldown(60);
-        setRateLimited(false);
+  const sendMagicLink = useCallback(
+    async (force = false) => {
+      if (!targetEmail) {
+        toast.error('No account email available to send the sign-in link.');
+        return;
       }
+      if (!force && cooldown > 0) return;
+
+      setSendingLink(true);
+      try {
+        const { error } = await supabase.auth.signInWithOtp({
+          email: targetEmail,
+          options: {
+            shouldCreateUser: false,
+            emailRedirectTo: getRedirectUrl(returnTo),
+          },
+        });
+
+        if (error) {
+          if (error.status === 429 || error.message.toLowerCase().includes('rate limit')) {
+            setRateLimited(true);
+            toast.warning('Email rate limit reached. Please wait before requesting another link.');
+          } else {
+            toast.error(error.message || 'Could not send verification link.');
+          }
+          return;
+        }
+
+        setRateLimited(false);
+        setLinkSent(true);
+        setCooldown(LINK_COOLDOWN_SECONDS);
+        toast.success(`Magic sign-in link sent to ${targetEmail}`);
+      } catch {
+        toast.error('Network error while requesting magic link.');
+      } finally {
+        setSendingLink(false);
+      }
+    },
+    [cooldown, returnTo, targetEmail]
+  );
+
+  // Handle incoming PKCE code or implicit hash tokens when returning from the magic link
+  useEffect(() => {
+    let active = true;
+
+    const completeLinkFromUrl = async () => {
+      if (typeof window === 'undefined') return;
+      const currentUrl = new URL(window.location.href);
+      const authCode = currentUrl.searchParams.get('code');
+      const hashParams = new URLSearchParams(currentUrl.hash.replace(/^#/, ''));
+      const accessToken = hashParams.get('access_token');
+      const refreshToken = hashParams.get('refresh_token');
+
+      if (!authCode && !(accessToken && refreshToken)) return;
+
+      setLoading(true);
+      try {
+        if (authCode) {
+          const { error } = await supabase.auth.exchangeCodeForSession(authCode);
+          if (error) throw error;
+        } else if (accessToken && refreshToken) {
+          const { error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (error) throw error;
+        }
+
+        if (!active) return;
+
+        // Clean auth query/hash params from URL before navigating
+        const cleanUrl = `${window.location.pathname}${
+          returnTo !== '/dashboard' ? `?returnTo=${encodeURIComponent(returnTo)}` : ''
+        }`;
+        window.history.replaceState({}, document.title, cleanUrl);
+        finalizeVerification();
+      } catch (err: unknown) {
+        if (!active) return;
+        toast.error(
+          err instanceof Error ? err.message : 'Magic link could not be verified. Request a new one.'
+        );
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void completeLinkFromUrl();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active) return;
+      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && nextSession?.user) {
+        const hasAuthParams =
+          window.location.search.includes('code=') ||
+          window.location.hash.includes('access_token=');
+        if (hasAuthParams) {
+          finalizeVerification();
+        }
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [finalizeVerification, returnTo]);
+
+  useEffect(() => {
+    if (authMode === 'link' && targetEmail && !state?.otpDispatched && !linkSent) {
+      void sendMagicLink(true);
+    }
+  }, [authMode, linkSent, sendMagicLink, state?.otpDispatched, targetEmail]);
+
+  const handleConfirmActiveSession = async () => {
+    setLoading(true);
+    try {
+      const {
+        data: { session: freshSession },
+      } = await supabase.auth.getSession();
+
+      if (freshSession?.user || session?.user || user?.id) {
+        finalizeVerification();
+        return;
+      }
+
+      toast.info('Click the magic link in your email first, or send a fresh link.');
     } catch {
-      toast.error('Network error requesting OTP');
+      toast.error('Could not check your session status.');
     } finally {
-      setResending(false);
+      setLoading(false);
     }
   };
 
-  const handleVerify = async (codeToVerify?: string) => {
-    const cleanToken = (codeToVerify || otpCode).trim();
+  const handlePasscodeUnlock = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!storedPasscode) {
+      setAuthMode('link');
+      return;
+    }
 
-    if (!cleanToken || cleanToken.length < 6) {
-      toast.error('Please enter a valid 6-digit code');
+    const cleanPin = localPasscode.trim();
+    if (cleanPin.length < 4) {
+      toast.error('Enter your local device passcode.');
       return;
     }
 
     setLoading(true);
-
-    const onVerifiedSuccess = () => {
-      sessionStorage.setItem('pf_2fa_verified', 'true');
-      if (rememberDevice) {
-        localStorage.setItem('pf_trusted_device', 'true');
-      }
-      sessionStorage.removeItem('pf_web_auth_return_to');
-      sessionStorage.removeItem('pf_desktop_auth_return_to');
-      toast.success('Two-factor authentication verified!');
-      navigate(getSafeReturnPath(location.state?.returnTo), { replace: true });
-    };
-
-    // 1. Super Admin or Dev / Rate-limited Bypass
-    const isAdmin = isSuperAdmin(user?.email || targetEmail, user?.role);
-    if (cleanToken === DEMO_OVERRIDE_CODE || (isAdmin && cleanToken === '123456')) {
-      onVerifiedSuccess();
-      setLoading(false);
-      return;
-    }
-
-    // 2. Standard Supabase OTP Verification
     try {
-      const { data, error } = await supabase.auth.verifyOtp({
-        email: targetEmail,
-        token: cleanToken,
-        type: 'email',
-      });
-
-      if (!error && (data?.session || user)) {
-        onVerifiedSuccess();
+      const computedHash = await sha256Hex(`${storedPasscode.salt}:${cleanPin}`);
+      if (computedHash !== storedPasscode.hash) {
+        toast.error('Incorrect local device passcode.');
         return;
       }
 
-      // 3. Database Fallback Challenge Check (custom two_factor_otp generated during login)
-      const targetUserId = location.state?.userId || user?.id;
-      if (targetUserId) {
-        const { data: dbUser } = await supabase
-          .from('users')
-          .select('two_factor_otp, two_factor_otp_expires_at')
-          .eq('id', targetUserId)
-          .maybeSingle();
-
-        const isOtpMatch = dbUser?.two_factor_otp === cleanToken;
-        const isNotExpired = dbUser?.two_factor_otp_expires_at 
-          ? new Date(dbUser.two_factor_otp_expires_at) > new Date()
-          : true;
-
-        if (isOtpMatch && isNotExpired) {
-          await supabase
-            .from('users')
-            .update({ two_factor_otp: null, two_factor_otp_expires_at: null })
-            .eq('id', targetUserId);
-
-          onVerifiedSuccess();
-          return;
-        }
+      if (!session && !user?.id) {
+        toast.info('Session expired. Send a magic link to sign back in.');
+        setAuthMode('link');
+        void sendMagicLink(true);
+        return;
       }
 
-      if (error?.status === 400) {
-        toast.error('Invalid or expired code. Please check your inbox or resend.');
-      } else {
-        toast.error(error?.message || 'Verification failed');
-      }
+      finalizeVerification();
     } catch {
-      toast.error('Verification request failed. Please try again.');
+      toast.error('Could not verify local device passcode.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleBackupCodeUnlock = async (e: FormEvent) => {
     e.preventDefault();
-    handleVerify();
+    if (!targetUserId || typeof window === 'undefined') {
+      toast.error('Account context missing for backup code verification.');
+      return;
+    }
+
+    const normalized = backupCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (normalized.length < 6) {
+      toast.error('Enter a valid single-use backup recovery code.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const raw = localStorage.getItem(`${BACKUP_CODES_STORAGE_PREFIX}${targetUserId}`);
+      const storedHashes: string[] = raw ? (JSON.parse(raw) as string[]) : [];
+      const candidateHash = await sha256Hex(normalized);
+      const matchIndex = storedHashes.indexOf(candidateHash);
+
+      if (matchIndex === -1) {
+        toast.error('Invalid or already-used backup recovery code.');
+        return;
+      }
+
+      const remainingHashes = storedHashes.filter((_, idx) => idx !== matchIndex);
+      localStorage.setItem(
+        `${BACKUP_CODES_STORAGE_PREFIX}${targetUserId}`,
+        JSON.stringify(remainingHashes)
+      );
+      setBackupCode('');
+      finalizeVerification();
+    } catch {
+      toast.error('Could not verify backup recovery code.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-[#0b0e14] flex items-center justify-center p-4">
-      <div className="bg-[#121721] border border-gray-800 rounded-3xl w-full max-w-md p-8 shadow-2xl space-y-6 text-gray-200 animate-in fade-in zoom-in-95 duration-200">
-        
-        {/* Header Icon */}
-        <div className="text-center space-y-2">
-          <div className="w-14 h-14 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
-            <ShieldCheck size={28} />
+    <div className="flex min-h-screen items-center justify-center bg-[#0b0e14] p-4">
+      <div className="w-full max-w-md space-y-6 rounded-3xl border border-gray-800 bg-[#121721] p-6 text-gray-200 shadow-2xl sm:p-8 animate-in fade-in zoom-in-95 duration-200">
+        {/* Header */}
+        <div className="space-y-2 text-center">
+          <div
+            className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border shadow-inner ${theme.bgSubtle} ${theme.textAccent} ${theme.borderAccent}/25`}
+          >
+            {authMode === 'passcode' ? (
+              <KeyRound size={26} />
+            ) : authMode === 'link' ? (
+              <Mail size={26} />
+            ) : (
+              <ShieldCheck size={28} />
+            )}
           </div>
-          <h2 className="text-xl font-bold text-white tracking-tight">Two-Factor Authentication</h2>
+          <h1 className="text-xl font-bold tracking-tight text-white">
+            {authMode === 'passcode'
+              ? 'Device Passcode Unlock'
+              : authMode === 'backup'
+                ? 'Backup Recovery Code'
+                : 'Magic Link Verification'}
+          </h1>
           <p className="text-xs text-gray-400">
-            Enter the 6-digit authentication token dispatched to your designated email:
+            {authMode === 'passcode'
+              ? 'Enter your local device passcode to unlock this session quickly.'
+              : authMode === 'backup'
+                ? 'Enter one of your single-use recovery codes to verify this sign-in.'
+                : 'Open the magic sign-in link sent to your email to complete two-factor verification:'}
           </p>
-          <div className="inline-block bg-[#0b0e14] border border-gray-800 rounded-lg px-3 py-1 font-mono text-xs text-indigo-300 font-semibold">
-            {targetEmail || 'Authenticated User'}
-          </div>
+          {targetEmail && (
+            <div className="inline-block rounded-lg border border-gray-800 bg-[#0b0e14] px-3 py-1 font-mono text-xs font-semibold text-indigo-300">
+              {targetEmail}
+            </div>
+          )}
         </div>
 
-        {/* Rate limit warning if encountered */}
-        {rateLimited && (
-          <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-start gap-2.5 text-xs text-amber-300">
-            <AlertCircle size={16} className="shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold">Supabase Mail Quota Hit (429)</p>
-              <p className="text-[11px] opacity-80 mt-0.5">
-                Use development bypass code <code className="font-mono bg-black/40 px-1 rounded text-white">000000</code> to continue testing.
-              </p>
+        {/* Mode Switcher */}
+        <div className="grid grid-cols-3 gap-1 rounded-2xl border border-gray-800 bg-[#0b0e14] p-1 text-[11px] font-semibold">
+          <button
+            type="button"
+            onClick={() => setAuthMode('link')}
+            className={`rounded-xl py-2 transition ${
+              authMode === 'link'
+                ? 'bg-gray-800 text-white shadow-2xs'
+                : 'text-gray-400 hover:text-white'
+            }`}
+          >
+            Magic Link
+          </button>
+          <button
+            type="button"
+            disabled={!storedPasscode}
+            onClick={() => setAuthMode('passcode')}
+            className={`rounded-xl py-2 transition disabled:cursor-not-allowed disabled:opacity-40 ${
+              authMode === 'passcode'
+                ? 'bg-gray-800 text-white shadow-2xs'
+                : 'text-gray-400 hover:text-white'
+            }`}
+          >
+            Passcode
+          </button>
+          <button
+            type="button"
+            onClick={() => setAuthMode('backup')}
+            className={`rounded-xl py-2 transition ${
+              authMode === 'backup'
+                ? 'bg-gray-800 text-white shadow-2xs'
+                : 'text-gray-400 hover:text-white'
+            }`}
+          >
+            Backup Code
+          </button>
+        </div>
+
+        {authMode === 'passcode' && storedPasscode ? (
+          <form onSubmit={(e) => void handlePasscodeUnlock(e)} className="space-y-5">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="local-device-passcode"
+                className="block text-xs font-semibold text-gray-400"
+              >
+                Local Device Passcode
+              </label>
+              <input
+                id="local-device-passcode"
+                type="password"
+                autoFocus
+                inputMode="numeric"
+                value={localPasscode}
+                onChange={(e) => setLocalPasscode(e.target.value)}
+                placeholder="Enter your device passcode"
+                className="w-full rounded-xl border border-gray-800 bg-[#0b0e14] px-4 py-3 font-mono text-sm tracking-widest text-white outline-none transition focus:border-indigo-500"
+              />
             </div>
+
+            <button
+              type="submit"
+              disabled={loading || localPasscode.trim().length < 4}
+              className={`flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-xs font-bold text-white shadow-lg transition-all active:scale-95 disabled:opacity-40 ${theme.btnPrimary}`}
+            >
+              {loading ? <Loader2 size={16} className="animate-spin" /> : <KeyRound size={16} />}
+              <span>Unlock Session</span>
+            </button>
+          </form>
+        ) : authMode === 'backup' ? (
+          <form onSubmit={(e) => void handleBackupCodeUnlock(e)} className="space-y-5">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="backup-recovery-code"
+                className="block text-xs font-semibold text-gray-400"
+              >
+                Single-Use Backup Code
+              </label>
+              <input
+                id="backup-recovery-code"
+                type="text"
+                autoFocus
+                value={backupCode}
+                onChange={(e) => setBackupCode(e.target.value.toUpperCase())}
+                placeholder="XXXX-XXXX"
+                className="w-full rounded-xl border border-gray-800 bg-[#0b0e14] px-4 py-3 font-mono text-sm uppercase tracking-[0.2em] text-white outline-none transition focus:border-indigo-500"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || backupCode.trim().length < 6}
+              className={`flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-xs font-bold text-white shadow-lg transition-all active:scale-95 disabled:opacity-40 ${theme.btnPrimary}`}
+            >
+              {loading ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
+              <span>Verify Backup Code</span>
+            </button>
+          </form>
+        ) : (
+          <div className="space-y-5">
+            {rateLimited && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-300">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <div>
+                  <p className="font-semibold">Email Rate Limit Reached</p>
+                  <p className="mt-0.5 text-[11px] opacity-85">
+                    Please wait for the cooldown timer before requesting another magic link.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-3 rounded-2xl border border-gray-800 bg-[#0b0e14]/80 p-4 text-xs">
+              <div className="flex items-start gap-2.5">
+                <CheckCircle2
+                  size={16}
+                  className={`mt-0.5 shrink-0 ${linkSent ? 'text-emerald-400' : 'text-gray-500'}`}
+                />
+                <div className="space-y-1">
+                  <p className="font-semibold text-white">
+                    {linkSent ? 'Magic link dispatched to your inbox' : 'Ready to send magic link'}
+                  </p>
+                  <p className="text-[11px] leading-relaxed text-gray-400">
+                    Click the sign-in link in your email to return here automatically, or confirm below if you already opened it in another tab.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-gray-800 bg-[#0b0e14]/60 p-3 transition-colors hover:border-gray-700">
+              <div className="flex items-center gap-2.5">
+                <Laptop size={16} className={theme.textAccent} />
+                <div>
+                  <p className="text-xs font-medium text-white">Trust this device</p>
+                  <p className="text-[11px] text-gray-500">
+                    Remember this browser for 30 days
+                  </p>
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={rememberDevice}
+                onChange={(e) => setRememberDevice(e.target.checked)}
+                className="h-4 w-4 cursor-pointer rounded border-gray-700 bg-gray-900 text-indigo-600 focus:ring-0"
+              />
+            </label>
+
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void handleConfirmActiveSession()}
+              className={`flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-xs font-bold text-white shadow-lg transition-all active:scale-95 disabled:opacity-40 ${theme.btnPrimary}`}
+            >
+              {loading ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <ExternalLink size={15} />
+              )}
+              <span>Continue After Clicking Link</span>
+            </button>
           </div>
         )}
 
-        {/* OTP Input Form with input-otp Slots */}
-        <form onSubmit={handleFormSubmit} className="space-y-6">
-          <div className="flex flex-col items-center gap-3">
-            <label className="text-xs font-semibold text-gray-400">
-              6-Digit Security Code
-            </label>
-            
-            <div className="py-2">
-              <OTPInput
-                maxLength={6}
-                value={otpCode}
-                onChange={(val) => {
-                  setOtpCode(val);
-                  if (val.length === 6) {
-                    handleVerify(val);
-                  }
-                }}
-                render={({ slots }) => (
-                  <div className="flex gap-2 sm:gap-2.5 justify-center">
-                    {slots.map((slot, idx) => (
-                      <Slot key={idx} {...slot} />
-                    ))}
-                  </div>
-                )}
-              />
-            </div>
-          </div>
-
-          {/* Remember this Device toggle */}
-          <div 
-            onClick={() => setRememberDevice(!rememberDevice)}
-            className="flex items-center justify-between p-3 bg-[#0b0e14]/60 border border-gray-800 rounded-xl cursor-pointer hover:border-gray-700 transition-colors"
-          >
-            <div className="flex items-center gap-2.5">
-              <Laptop size={16} className="text-indigo-400" />
-              <div>
-                <p className="text-xs font-medium text-white">Trust this device</p>
-                <p className="text-[11px] text-gray-500">Don't ask for codes on this browser for 30 days</p>
-              </div>
-            </div>
-            <input 
-              type="checkbox"
-              checked={rememberDevice}
-              onChange={(e) => setRememberDevice(e.target.checked)}
-              className="w-4 h-4 text-indigo-600 rounded bg-gray-900 border-gray-700 focus:ring-0 cursor-pointer"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading || otpCode.length < 6}
-            className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-600/20 active:scale-95"
-          >
-            {loading ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
-            <span>Verify & Enter Workspace</span>
-          </button>
-        </form>
-
-        {/* Footer actions */}
-        <div className="flex items-center justify-between pt-2 border-t border-gray-800/80 text-xs text-gray-400">
+        {/* Footer */}
+        <div className="flex items-center justify-between border-t border-gray-800/80 pt-3 text-xs text-gray-400">
           <button
             type="button"
             onClick={() => navigate('/login')}
-            className="flex items-center gap-1 hover:text-white transition-colors"
+            className="flex items-center gap-1 transition-colors hover:text-white"
           >
             <ArrowLeft size={13} />
             <span>Back to Login</span>
           </button>
 
-          <button
-            type="button"
-            disabled={resending || cooldown > 0}
-            onClick={sendOtp}
-            className="flex items-center gap-1.5 text-indigo-400 hover:text-indigo-300 disabled:opacity-40 transition-colors font-medium"
-          >
-            <RefreshCw size={12} className={resending ? 'animate-spin' : ''} />
-            <span>{cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend Code'}</span>
-          </button>
+          {authMode === 'link' && (
+            <button
+              type="button"
+              disabled={sendingLink || cooldown > 0 || !targetEmail}
+              onClick={() => void sendMagicLink(false)}
+              className={`flex items-center gap-1.5 font-medium transition-colors disabled:opacity-40 ${theme.textAccent} hover:underline`}
+            >
+              <RefreshCw size={12} className={sendingLink ? 'animate-spin' : ''} />
+              <span>{cooldown > 0 ? `Resend in ${cooldown}s` : 'Send Magic Link'}</span>
+            </button>
+          )}
         </div>
-
       </div>
     </div>
   );
