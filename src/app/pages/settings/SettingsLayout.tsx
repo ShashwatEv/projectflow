@@ -1,21 +1,30 @@
 import { useState, useRef, useEffect } from 'react';
-import { 
-  User, ShieldCheck, History, Bell, Palette, 
-  CreditCard, Lock, Download, ChevronDown, Check
+import { useLocation, useSearchParams } from 'react-router-dom';
+import {
+  User,
+  ShieldCheck,
+  History,
+  Bell,
+  Palette,
+  CreditCard,
+  Lock,
+  Download,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
 import { useAccentTheme } from '../../../lib/useAccentTheme';
 
 // Settings sub-components
 import ProfileSettings from './ProfileSettings';
 import VerificationSettings from './VerificationSettings';
-import AuditLogSettings from './AuditLogSettings';
+import AuditTrailSettings from './AuditLogSettings';
 import NotificationsSettings from './NotificationsSettings';
 import AppearanceSettings from './AppearanceSettings';
 import BillingSettings from './BillingSettings';
 import SecuritySettings from './SecuritySettings';
 import DataPortabilitySettings from './DataPortabilitySettings';
 
-type SettingsTab = 
+type SettingsTab =
   | 'profile'
   | 'verification'
   | 'audit'
@@ -25,11 +34,51 @@ type SettingsTab =
   | 'security'
   | 'data';
 
+const VALID_TABS: SettingsTab[] = [
+  'profile',
+  'verification',
+  'audit',
+  'notifications',
+  'appearance',
+  'billing',
+  'security',
+  'data',
+];
+
+function isValidTab(value: string | null | undefined): value is SettingsTab {
+  return Boolean(value && VALID_TABS.includes(value as SettingsTab));
+}
+
 export default function SettingsLayout() {
-  const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const stateTab = (location.state as { tab?: string } | null)?.tab;
+  const queryTab = searchParams.get('tab');
+
+  const [activeTab, setActiveTab] = useState<SettingsTab>(() => {
+    if (isValidTab(queryTab)) return queryTab;
+    if (isValidTab(stateTab)) return stateTab;
+    return 'profile';
+  });
+
   const [isMobileDropdownOpen, setIsMobileDropdownOpen] = useState(false);
   const theme = useAccentTheme();
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isValidTab(queryTab) && queryTab !== activeTab) {
+      setActiveTab(queryTab);
+    } else if (isValidTab(stateTab) && stateTab !== activeTab) {
+      setActiveTab(stateTab);
+    }
+  }, [activeTab, queryTab, stateTab]);
+
+  const handleSelectTab = (tabId: SettingsTab) => {
+    setActiveTab(tabId);
+    setIsMobileDropdownOpen(false);
+    setSearchParams({ tab: tabId }, { replace: true });
+  };
 
   const tabs = [
     { id: 'profile', label: 'Profile', icon: <User size={16} /> },
@@ -40,7 +89,7 @@ export default function SettingsLayout() {
     { id: 'billing', label: 'Billing', icon: <CreditCard size={16} /> },
     { id: 'security', label: 'Security', icon: <Lock size={16} /> },
     { id: 'data', label: 'Data Portability', icon: <Download size={16} /> },
-  ];
+  ] as const;
 
   const currentTab = tabs.find((t) => t.id === activeTab) || tabs[0];
 
@@ -65,7 +114,7 @@ export default function SettingsLayout() {
       case 'verification':
         return <VerificationSettings />;
       case 'audit':
-        return <AuditLogSettings />;
+        return <AuditTrailSettings />;
       case 'notifications':
         return <NotificationsSettings />;
       case 'appearance':
@@ -119,13 +168,10 @@ export default function SettingsLayout() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => {
-                    setActiveTab(tab.id as SettingsTab);
-                    setIsMobileDropdownOpen(false);
-                  }}
+                  onClick={() => handleSelectTab(tab.id)}
                   className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
                     isSelected
-                      ? `${theme.bgSubtle}${theme.textAccent} font-bold`
+                      ? `${theme.bgSubtle} ${theme.textAccent} font-bold`
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800/60'
                   }`}
                 >
@@ -153,10 +199,10 @@ export default function SettingsLayout() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id as SettingsTab)}
+                  onClick={() => handleSelectTab(tab.id)}
                   className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition-all ${
                     isActive
-                      ? `${theme.bgSubtle} ${theme.textAccent} font-bold shadow-xs border${theme.borderAccent}/30`
+                      ? `${theme.bgSubtle} ${theme.textAccent} font-bold shadow-xs border ${theme.borderAccent}/30`
                       : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/60'
                   }`}
                 >

@@ -21,39 +21,18 @@ import { supabase } from '../../../lib/supabaseClient';
 import { useAuth } from '../../../context/AuthContext';
 import { recordAuditLog } from '../../../lib/auditLogger';
 import { useAccentTheme } from '../../../lib/useAccentTheme';
+import {
+  PASSCODE_STORAGE_PREFIX,
+  type StoredPasscodeRecord,
+  generateFormattedBackupCode,
+  generateSalt,
+  hashWithSalt,
+  normalizeBackupCode,
+} from '../../../lib/SecurityCrypto';
+import TotpAuthenticatorPanel from '../../components/security/TotpAuthenticatorPanel';
+import ActiveSessionsPanel from '../../components/security/ActiveSessionsPanel';
 
-interface StoredPasscodeRecord {
-  salt: string;
-  hash: string;
-}
-
-const PASSCODE_STORAGE_PREFIX = 'pf_device_passcode_';
 const BACKUP_CODE_COUNT = 8;
-
-function normalizeBackupCode(raw: string): string {
-  return raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-}
-
-async function hashWithSalt(value: string, salt: string): Promise<string> {
-  const bytes = new TextEncoder().encode(`${salt}:${value}`);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-function generateSalt(): string {
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-function generateFormattedBackupCode(): string {
-  const bytes = new Uint8Array(4);
-  crypto.getRandomValues(bytes);
-  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0'))
-    .join('')
-    .toUpperCase();
-  return `${hex.slice(0, 4)}-${hex.slice(4, 8)}`;
-}
 
 export default function SecuritySettings() {
   const theme = useAccentTheme();
@@ -155,10 +134,18 @@ export default function SecuritySettings() {
       return false;
     }
 
+    const was2FaVerified =
+      typeof window !== 'undefined' && sessionStorage.getItem('pf_2fa_verified') === 'true';
+
     const { error } = await supabase.auth.signInWithPassword({
       email: user.email,
       password: passwordToCheck,
     });
+
+    // Preserve verified 2FA state across step-up password checks so route guards don't bounce to /2fa
+    if (was2FaVerified && typeof window !== 'undefined') {
+      sessionStorage.setItem('pf_2fa_verified', 'true');
+    }
 
     if (error) {
       toast.error('Account password is incorrect.');
@@ -227,12 +214,8 @@ export default function SecuritySettings() {
       return;
     }
 
-    if (is2FaEnabled && !twoFactorTarget.trim()) {
-      toast.error(
-        `Please provide a ${
-          twoFactorChannel === 'email' ? 'verification email address' : 'phone number'
-        } for 2FA codes.`
-      );
+    if (is2FaEnabled && twoFactorChannel === 'email' && !twoFactorTarget.trim()) {
+      toast.error('Please provide a verification email address for 2FA links.');
       return;
     }
 
@@ -254,6 +237,10 @@ export default function SecuritySettings() {
 
       if (error) throw error;
 
+      if (is2FaEnabled && typeof window !== 'undefined') {
+        sessionStorage.setItem('pf_2fa_verified', 'true');
+      }
+
       await recordAuditLog(
         is2FaEnabled
           ? 'Enabled Two-Factor Authentication'
@@ -265,7 +252,7 @@ export default function SecuritySettings() {
       setTwoFactorStepUpPassword('');
       toast.success(
         is2FaEnabled
-          ? `2FA enabled! Verification links will be sent to ${twoFactorTarget.trim()}.`
+          ? `2FA enabled! Verification links will be sent to ${twoFactorTarget.trim() || user.email || 'your account'}.`
           : 'Two-Factor Authentication disabled.'
       );
     } catch (err: unknown) {
@@ -306,7 +293,6 @@ export default function SecuritySettings() {
         })
       );
 
-      // Replace prior recovery codes so only the newly issued batch is active
       const { error: deleteError } = await (supabase as any)
         .from('two_factor_backup_codes')
         .delete()
@@ -563,9 +549,20 @@ export default function SecuritySettings() {
               <Shield size={20} />
             </div>
             <div>
-              <h3 className="text-base font-bold tracking-tight text-gray-900 dark:text-white">
-                Two-Factor Authentication (2FA)
-              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-bold tracking-tight text-gray-900 dark:text-white">
+                  Two-Factor Authentication (2FA)
+                </h3>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                    is2FaEnabled
+                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                      : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
+                  }`}
+                >
+                  {is2FaEnabled ? 'Active' : 'Off'}
+                </span>
+              </div>
               <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                 Requires your account password to update 2FA preferences and enforces a verification challenge on sign-in.
               </p>
@@ -577,7 +574,13 @@ export default function SecuritySettings() {
             role="switch"
             aria-checked={is2FaEnabled}
             aria-label="Enable Two-Factor Authentication"
-            onClick={() => setIs2FaEnabled(!is2FaEnabled)}
+            onClick={() => {
+              const nextEnabled = !is2FaEnabled;
+              setIs2FaEnabled(nextEnabled);
+              if (nextEnabled && twoFactorChannel === 'phone') {
+                setTwoFactorChannel('email');
+              }
+            }}
             className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#161b22] ${
               is2FaEnabled
                 ? theme.toggleActive
@@ -612,16 +615,21 @@ export default function SecuritySettings() {
                     name="2fa-channel"
                     value="email"
                     checked={twoFactorChannel === 'email'}
-                    onChange={() => setTwoFactorChannel('email')}
+                    onChange={() => {
+                      setTwoFactorChannel('email');
+                      if (!twoFactorTarget.trim() && user?.email) {
+                        setTwoFactorTarget(user.email);
+                      }
+                    }}
                     className="hidden"
                   />
                   <Mail size={18} className="shrink-0" />
                   <div>
                     <p className="text-xs font-bold text-gray-900 dark:text-white">
-                      Email Verification Link
+                      Email Magic Link
                     </p>
                     <p className="text-[10px] text-gray-500 dark:text-gray-400">
-                      Receive sign-in link in inbox
+                      Free sign-in link sent to your inbox
                     </p>
                   </div>
                 </label>
@@ -643,11 +651,16 @@ export default function SecuritySettings() {
                   />
                   <Smartphone size={18} className="shrink-0" />
                   <div>
-                    <p className="text-xs font-bold text-gray-900 dark:text-white">
-                      Phone / SMS
-                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-xs font-bold text-gray-900 dark:text-white">
+                        Phone / SMS
+                      </p>
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-600 dark:text-amber-400">
+                        No Gateway
+                      </span>
+                    </div>
                     <p className="text-[10px] text-gray-500 dark:text-gray-400">
-                      Optional phone reference
+                      Saved as contact note; use Email or TOTP app below
                     </p>
                   </div>
                 </label>
@@ -657,15 +670,15 @@ export default function SecuritySettings() {
                 <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
                   {twoFactorChannel === 'email'
                     ? 'Verification Email Address *'
-                    : 'Phone Number (with Country Code) *'}
+                    : 'Recovery Phone Reference (Optional)'}
                 </label>
                 <input
                   type={twoFactorChannel === 'email' ? 'email' : 'tel'}
-                  required={is2FaEnabled}
+                  required={is2FaEnabled && twoFactorChannel === 'email'}
                   placeholder={
                     twoFactorChannel === 'email'
                       ? 'security@company.com'
-                      : '+1 555 123 4567'
+                      : '+91 98765 43210'
                   }
                   value={twoFactorTarget}
                   onChange={(e) => setTwoFactorTarget(e.target.value)}
@@ -705,7 +718,7 @@ export default function SecuritySettings() {
               disabled={
                 saving2Fa ||
                 !twoFactorStepUpPassword.trim() ||
-                (is2FaEnabled && !twoFactorTarget.trim())
+                (is2FaEnabled && twoFactorChannel === 'email' && !twoFactorTarget.trim())
               }
               className={`flex items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-bold text-white shadow-md transition-all active:scale-95 disabled:opacity-50 ${theme.btnPrimary}`}
             >
@@ -715,6 +728,9 @@ export default function SecuritySettings() {
           </div>
         </form>
       </section>
+
+      {/* 2b. TOTP Authenticator App MFA */}
+      <TotpAuthenticatorPanel />
 
       {/* 3. Cross-Device Single-Use Backup Recovery Codes Card */}
       <section className="space-y-5 rounded-3xl border border-gray-200/90 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-[#161b22] dark:shadow-xl md:p-8">
@@ -909,6 +925,9 @@ export default function SecuritySettings() {
           </div>
         </form>
       </section>
+
+      {/* 5. Active Sessions & Device Trust */}
+      <ActiveSessionsPanel />
     </div>
   );
 }

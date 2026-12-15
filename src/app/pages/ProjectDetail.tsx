@@ -1,13 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft, FolderKanban, Calendar, Plus,
   Loader2, Clock, Trash2, Edit3, ChevronRight, LayoutGrid, List,
-  ArrowRight, Flag, Activity
+  ArrowRight, Flag, Activity, MessageSquare, X
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { toast } from 'sonner';
+import RealtimeBoardSync from '../components/RealtimeBoardSync';
+import RoleGuard from '../components/RoleGuard';
+import TaskCommentsWithMentions from '../components/TaskCommentsWithMentions';
 
 interface Project {
   id: string;
@@ -67,6 +71,9 @@ export default function ProjectDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user: currentUser } = useAuth();
+  const { themeMode } = useTheme();
+  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
+  const isAquaDark = themeMode === 'aqua-dark';
 
   const [project, setProject] = useState<Project | null>(null);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
@@ -77,6 +84,7 @@ export default function ProjectDetail() {
   // Modal States
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isEditProjectOpen, setIsEditProjectOpen] = useState(false);
+  const [activeCommentTask, setActiveCommentTask] = useState<TaskItem | null>(null);
 
   // New Task Form State
   const [newTaskTitle, setNewTaskTitle] = useState('');
@@ -99,13 +107,6 @@ export default function ProjectDetail() {
   const [milestoneDueDate, setMilestoneDueDate] = useState('');
   const [savingMilestone, setSavingMilestone] = useState(false);
 
-  useEffect(() => {
-    if (id) {
-      fetchProjectData();
-      fetchTeamMembers();
-    }
-  }, [id]);
-
   const normalizeTaskStatus = (status?: string | null): TaskItem['status'] =>
     (['todo', 'inProgress', 'review', 'done'].includes(status || '')
       ? status
@@ -121,37 +122,40 @@ export default function ProjectDetail() {
       ? status
       : 'planned') as ProjectMilestone['status'];
 
-  const mapTaskRow = (row: {
-    id: string;
-    title: string;
-    description: string | null;
-    status: string | null;
-    priority: string | null;
-    due_date: string | null;
-    created_at: string | null;
-    project_id: string | null;
-    assigned_to: string | null;
-    user?: { id: string; name: string | null; avatar: string | null } | null;
-  }): TaskItem => ({
-    id: row.id,
-    title: row.title,
-    description: row.description ?? undefined,
-    status: normalizeTaskStatus(row.status),
-    priority: normalizeTaskPriority(row.priority),
-    due_date: row.due_date ?? undefined,
-    created_at: row.created_at ?? undefined,
-    project_id: row.project_id ?? undefined,
-    assigned_to: row.assigned_to ?? undefined,
-    user: row.user
-      ? {
-          id: row.user.id,
-          name: row.user.name || 'User',
-          avatar: row.user.avatar || '/pfp.jpg',
-        }
-      : undefined,
-  });
+  const mapTaskRow = useCallback(
+    (row: {
+      id: string;
+      title: string;
+      description: string | null;
+      status: string | null;
+      priority: string | null;
+      due_date: string | null;
+      created_at: string | null;
+      project_id: string | null;
+      assigned_to: string | null;
+      user?: { id: string; name: string | null; avatar: string | null } | null;
+    }): TaskItem => ({
+      id: row.id,
+      title: row.title,
+      description: row.description ?? undefined,
+      status: normalizeTaskStatus(row.status),
+      priority: normalizeTaskPriority(row.priority),
+      due_date: row.due_date ?? undefined,
+      created_at: row.created_at ?? undefined,
+      project_id: row.project_id ?? undefined,
+      assigned_to: row.assigned_to ?? undefined,
+      user: row.user
+        ? {
+            id: row.user.id,
+            name: row.user.name || 'User',
+            avatar: row.user.avatar || '/pfp.jpg',
+          }
+        : undefined,
+    }),
+    []
+  );
 
-  const fetchProjectData = async () => {
+  const fetchProjectData = useCallback(async () => {
     if (!id) return;
 
     try {
@@ -271,9 +275,9 @@ export default function ProjectDetail() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, mapTaskRow, navigate]);
 
-  const fetchTeamMembers = async () => {
+  const fetchTeamMembers = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('user_profiles')
@@ -293,7 +297,72 @@ export default function ProjectDetail() {
     } catch (err) {
       console.error('Error fetching team members:', err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (id) {
+      void fetchProjectData();
+      void fetchTeamMembers();
+    }
+  }, [fetchProjectData, fetchTeamMembers, id]);
+
+  useEffect(() => {
+    if (!activeCommentTask) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveCommentTask(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeCommentTask]);
+
+  // Apply live postgres_changes updates for this project's tasks
+  const handleRealtimeTaskChange = useCallback(
+    (payload: {
+      eventType: 'INSERT' | 'UPDATE' | 'DELETE';
+      newRow: Record<string, unknown> | null;
+      oldRow: Record<string, unknown> | null;
+    }) => {
+      const { eventType, newRow, oldRow } = payload;
+
+      if (eventType === 'DELETE') {
+        const deletedId = typeof oldRow?.id === 'string' ? oldRow.id : null;
+        if (deletedId) {
+          setTasks((prev) => prev.filter((t) => t.id !== deletedId));
+        }
+        return;
+      }
+
+      if (!newRow || typeof newRow.id !== 'string') return;
+      if (id && newRow.project_id && String(newRow.project_id) !== id) return;
+
+      const mapped = mapTaskRow({
+        id: String(newRow.id),
+        title: typeof newRow.title === 'string' ? newRow.title : 'Untitled Task',
+        description: typeof newRow.description === 'string' ? newRow.description : null,
+        status: typeof newRow.status === 'string' ? newRow.status : 'todo',
+        priority: typeof newRow.priority === 'string' ? newRow.priority : 'medium',
+        due_date: typeof newRow.due_date === 'string' ? newRow.due_date : null,
+        created_at: typeof newRow.created_at === 'string' ? newRow.created_at : null,
+        project_id: typeof newRow.project_id === 'string' ? newRow.project_id : id || null,
+        assigned_to: typeof newRow.assigned_to === 'string' ? newRow.assigned_to : null,
+      });
+
+      setTasks((prev) => {
+        const exists = prev.some((t) => t.id === mapped.id);
+        if (eventType === 'INSERT') {
+          if (exists) return prev;
+          return [mapped, ...prev];
+        }
+        if (!exists) return [mapped, ...prev];
+        return prev.map((t) =>
+          t.id === mapped.id ? { ...t, ...mapped, user: t.user ?? mapped.user } : t
+        );
+      });
+    },
+    [id, mapTaskRow]
+  );
 
   const totalTasks = tasks.length;
   const completedTasks = tasks.filter((t) => t.status === 'done').length;
@@ -312,7 +381,7 @@ export default function ProjectDetail() {
       toast.success(`Task moved to ${COLUMNS.find((c) => c.id === newStatus)?.label}`);
     } catch {
       toast.error('Failed to update task status');
-      fetchProjectData();
+      void fetchProjectData();
     }
   };
 
@@ -322,10 +391,13 @@ export default function ProjectDetail() {
       setTasks((prev) => prev.filter((t) => t.id !== taskId));
       const { error } = await supabase.from('tasks').delete().eq('id', taskId);
       if (error) throw error;
+      if (activeCommentTask?.id === taskId) {
+        setActiveCommentTask(null);
+      }
       toast.success('Task deleted');
     } catch {
       toast.error('Failed to delete task');
-      fetchProjectData();
+      void fetchProjectData();
     }
   };
 
@@ -354,9 +426,11 @@ export default function ProjectDetail() {
       if (error) throw error;
 
       if (data) {
-        setTasks((prev) => [mapTaskRow(data), ...prev]);
+        setTasks((prev) =>
+          prev.some((t) => t.id === data.id) ? prev : [mapTaskRow(data), ...prev]
+        );
       } else {
-        fetchProjectData();
+        void fetchProjectData();
       }
 
       toast.success('Task created successfully!');
@@ -452,7 +526,7 @@ export default function ProjectDetail() {
       setProject(prev => prev ? { ...prev, ...updates } : null);
       toast.success('Project updated successfully');
       setIsEditProjectOpen(false);
-    } catch (err: any) {
+    } catch {
       toast.error('Failed to update project');
     } finally {
       setSavingProject(false);
@@ -468,7 +542,7 @@ export default function ProjectDetail() {
       if (error) throw error;
       toast.success('Project deleted');
       navigate('/projects');
-    } catch (err: any) {
+    } catch {
       toast.error('Failed to delete project');
     }
   };
@@ -537,28 +611,34 @@ export default function ProjectDetail() {
           <span className="font-semibold text-gray-900 dark:text-white truncate max-w-xs">{project.name}</span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => setIsEditProjectOpen(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700/60 border border-gray-200 dark:border-gray-700 rounded-xl transition-colors shadow-sm"
           >
             <Edit3 size={15} /> Edit
           </button>
-          <button
-            onClick={handleDeleteProject}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-red-600 dark:text-red-400 bg-white dark:bg-gray-800 hover:bg-red-50 dark:hover:bg-red-950/20 border border-gray-200 dark:border-gray-700 rounded-xl transition-colors shadow-sm"
-          >
-            <Trash2 size={15} /> Delete
-          </button>
-          <button
-            onClick={() => {
-              setNewTaskStatus('todo');
-              setIsTaskModalOpen(true);
-            }}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl shadow-md shadow-indigo-500/20 transition-all active:scale-95"
-          >
-            <Plus size={16} /> Add Task
-          </button>
+
+          <RoleGuard permission="delete_project">
+            <button
+              onClick={handleDeleteProject}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-red-600 dark:text-red-400 bg-white dark:bg-gray-800 hover:bg-red-50 dark:hover:bg-red-950/20 border border-gray-200 dark:border-gray-700 rounded-xl transition-colors shadow-sm"
+            >
+              <Trash2 size={15} /> Delete
+            </button>
+          </RoleGuard>
+
+          <RoleGuard permission="create_task">
+            <button
+              onClick={() => {
+                setNewTaskStatus('todo');
+                setIsTaskModalOpen(true);
+              }}
+              className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl shadow-md shadow-indigo-500/20 transition-all active:scale-95"
+            >
+              <Plus size={16} /> Add Task
+            </button>
+          </RoleGuard>
         </div>
       </div>
 
@@ -590,8 +670,8 @@ export default function ProjectDetail() {
               <div className="flex items-center gap-3 mt-1">
                 <span className="text-2xl font-bold text-gray-900 dark:text-white">{progressPercent}%</span>
                 <div className="w-24 h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-indigo-600 rounded-full transition-all duration-500" 
+                  <div
+                    className="h-full bg-indigo-600 rounded-full transition-all duration-500"
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>
@@ -728,8 +808,8 @@ export default function ProjectDetail() {
         </div>
       </section>
 
-      {/* View Switcher & Toolbar */}
-      <div className="flex justify-between items-center bg-white dark:bg-gray-800 p-2 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+      {/* View Switcher, Live Presence & Sync Toolbar */}
+      <div className="flex flex-wrap justify-between items-center gap-3 bg-white dark:bg-gray-800 p-2.5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
         <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-900/60 p-1 rounded-lg">
           <button
             onClick={() => setViewMode('board')}
@@ -753,8 +833,14 @@ export default function ProjectDetail() {
           </button>
         </div>
 
-        <div className="text-xs font-medium text-gray-500 dark:text-gray-400">
-          Showing <span className="font-bold text-gray-900 dark:text-white">{tasks.length}</span> project tasks
+        <div className="flex flex-wrap items-center gap-3">
+          <RealtimeBoardSync
+            projectId={project.id}
+            onTaskChange={handleRealtimeTaskChange}
+          />
+          <div className="text-xs font-medium text-gray-500 dark:text-gray-400">
+            Showing <span className="font-bold text-gray-900 dark:text-white">{tasks.length}</span> project tasks
+          </div>
         </div>
       </div>
 
@@ -768,113 +854,129 @@ export default function ProjectDetail() {
         >
           <div className="grid w-max grid-flow-col auto-cols-[minmax(16rem,85vw)] items-start gap-5 md:w-auto md:grid-flow-row md:auto-cols-auto md:grid-cols-2 xl:grid-cols-4">
             {COLUMNS.map(col => {
-            const colTasks = tasks.filter(t => t.status === col.id);
+              const colTasks = tasks.filter(t => t.status === col.id);
 
-            return (
-              <div 
-                key={col.id} 
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.dataTransfer.dropEffect = 'move';
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const taskId = e.dataTransfer.getData('text/plain');
-                  if (taskId) {
-                    handleUpdateTaskStatus(taskId, col.id);
-                  }
-                }}
-                className="bg-gray-50/80 dark:bg-gray-800/40 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 p-4 flex flex-col min-h-[500px] transition-colors hover:border-indigo-500/40"
-              >
-                <div className="flex items-center justify-between mb-4 pb-2 border-b border-gray-200 dark:border-gray-700">
-                  <div className="flex items-center gap-2">
-                    <span className={`w-2.5 h-2.5 rounded-full ${col.dot}`} />
-                    <h3 className={`font-bold text-sm ${col.color}`}>{col.label}</h3>
-                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
-                      {colTasks.length}
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setNewTaskStatus(col.id);
-                      setIsTaskModalOpen(true);
-                    }}
-                    className="p-1 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded hover:bg-white dark:hover:bg-gray-700 transition-colors"
-                    title={`Add task to ${col.label}`}
-                  >
-                    <Plus size={16} />
-                  </button>
-                </div>
-
-                <div className="space-y-3 flex-1 overflow-y-auto pr-1">
-                  {colTasks.map(task => {
-                    const nextStatus = getNextStatus(task.status);
-
-                    return (
-                      <div
-                        key={task.id}
-                        draggable
-                        onDragStart={(e) => {
-                          e.dataTransfer.setData('text/plain', task.id);
-                          e.dataTransfer.effectAllowed = 'move';
-                        }}
-                        className="group bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700 hover:border-indigo-400 dark:hover:border-indigo-500/50 shadow-sm hover:shadow-md transition-all duration-200 cursor-grab active:cursor-grabbing hover:-translate-y-0.5"
-                      >
-                        <div className="flex items-start justify-between gap-2 mb-2">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${getPriorityBadge(task.priority)}`}>
-                            {task.priority}
-                          </span>
-                          <button
-                            onClick={() => handleDeleteTask(task.id)}
-                            className="text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-0.5"
-                            title="Delete task"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-
-                        <h4 className="font-semibold text-sm text-gray-900 dark:text-white leading-snug mb-1.5">
-                          {task.title}
-                        </h4>
-
-                        {task.description && (
-                          <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mb-3 leading-relaxed">
-                            {task.description}
-                          </p>
-                        )}
-
-                        <div className="pt-2 border-t border-gray-100 dark:border-gray-700/60 flex items-center justify-between text-xs">
-                          {task.due_date ? (
-                            <span className="flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400">
-                              <Clock size={12} />
-                              {new Date(task.due_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                            </span>
-                          ) : (
-                            <span className="text-[11px] text-gray-400">No deadline</span>
-                          )}
-
-                          {nextStatus && (
-                            <button
-                              onClick={() => handleUpdateTaskStatus(task.id, nextStatus)}
-                              className="flex items-center gap-1 text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 hover:underline"
-                              title={`Advance to ${COLUMNS.find(c => c.id === nextStatus)?.label}`}
-                            >
-                              Advance <ArrowRight size={11} />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                  {colTasks.length === 0 && (
-                    <div className="py-8 text-center text-xs text-gray-400 border border-dashed border-gray-200 dark:border-gray-700 rounded-xl">
-                      Drop tasks here
+              return (
+                <div
+                  key={col.id}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const taskId = e.dataTransfer.getData('text/plain');
+                    if (taskId) {
+                      void handleUpdateTaskStatus(taskId, col.id);
+                    }
+                  }}
+                  className="bg-gray-50/80 dark:bg-gray-800/40 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 p-4 flex flex-col min-h-[500px] transition-colors hover:border-indigo-500/40"
+                >
+                  <div className="flex items-center justify-between mb-4 pb-2 border-b border-gray-200 dark:border-gray-700">
+                    <div className="flex items-center gap-2">
+                      <span className={`w-2.5 h-2.5 rounded-full ${col.dot}`} />
+                      <h3 className={`font-bold text-sm ${col.color}`}>{col.label}</h3>
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
+                        {colTasks.length}
+                      </span>
                     </div>
-                  )}
+                    <RoleGuard permission="create_task">
+                      <button
+                        onClick={() => {
+                          setNewTaskStatus(col.id);
+                          setIsTaskModalOpen(true);
+                        }}
+                        className="p-1 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded hover:bg-white dark:hover:bg-gray-700 transition-colors"
+                        title={`Add task to ${col.label}`}
+                      >
+                        <Plus size={16} />
+                      </button>
+                    </RoleGuard>
+                  </div>
+
+                  <div className="space-y-3 flex-1 overflow-y-auto pr-1">
+                    {colTasks.map(task => {
+                      const nextStatus = getNextStatus(task.status);
+
+                      return (
+                        <div
+                          key={task.id}
+                          draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData('text/plain', task.id);
+                            e.dataTransfer.effectAllowed = 'move';
+                          }}
+                          className="group bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700 hover:border-indigo-400 dark:hover:border-indigo-500/50 shadow-sm hover:shadow-md transition-all duration-200 cursor-grab active:cursor-grabbing hover:-translate-y-0.5"
+                        >
+                          <div className="flex items-start justify-between gap-2 mb-2">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${getPriorityBadge(task.priority)}`}>
+                              {task.priority}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setActiveCommentTask(task)}
+                                className="text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors p-0.5 rounded"
+                                title="Task comments & @mentions"
+                              >
+                                <MessageSquare size={13} />
+                              </button>
+                              <RoleGuard permission="delete_any_task">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteTask(task.id)}
+                                  className="text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded"
+                                  title="Delete task"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </RoleGuard>
+                            </div>
+                          </div>
+
+                          <h4 className="font-semibold text-sm text-gray-900 dark:text-white leading-snug mb-1.5">
+                            {task.title}
+                          </h4>
+
+                          {task.description && (
+                            <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mb-3 leading-relaxed">
+                              {task.description}
+                            </p>
+                          )}
+
+                          <div className="pt-2 border-t border-gray-100 dark:border-gray-700/60 flex items-center justify-between text-xs">
+                            {task.due_date ? (
+                              <span className="flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400">
+                                <Clock size={12} />
+                                {new Date(task.due_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                              </span>
+                            ) : (
+                              <span className="text-[11px] text-gray-400">No deadline</span>
+                            )}
+
+                            {nextStatus && (
+                              <button
+                                type="button"
+                                onClick={() => void handleUpdateTaskStatus(task.id, nextStatus)}
+                                className="flex items-center gap-1 text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 hover:underline"
+                                title={`Advance to ${COLUMNS.find(c => c.id === nextStatus)?.label}`}
+                              >
+                                Advance <ArrowRight size={11} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {colTasks.length === 0 && (
+                      <div className="py-8 text-center text-xs text-gray-400 border border-dashed border-gray-200 dark:border-gray-700 rounded-xl">
+                        Drop tasks here
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
+              );
             })}
           </div>
         </div>
@@ -903,7 +1005,7 @@ export default function ProjectDetail() {
                   <td className="px-6 py-4">
                     <select
                       value={task.status}
-                      onChange={(e) => handleUpdateTaskStatus(task.id, e.target.value as TaskItem['status'])}
+                      onChange={(e) => void handleUpdateTaskStatus(task.id, e.target.value as TaskItem['status'])}
                       className="text-xs font-medium bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg px-2.5 py-1 text-gray-800 dark:text-gray-200 outline-none"
                     >
                       {COLUMNS.map(col => (
@@ -920,13 +1022,26 @@ export default function ProjectDetail() {
                     {task.due_date ? new Date(task.due_date).toLocaleDateString() : '—'}
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <button
-                      onClick={() => handleDeleteTask(task.id)}
-                      className="text-gray-400 hover:text-red-600 p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                      title="Delete task"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setActiveCommentTask(task)}
+                        className="text-gray-400 hover:text-indigo-600 p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                        title="Task comments & @mentions"
+                      >
+                        <MessageSquare size={15} />
+                      </button>
+                      <RoleGuard permission="delete_any_task">
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteTask(task.id)}
+                          className="text-gray-400 hover:text-red-600 p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                          title="Delete task"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </RoleGuard>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -940,6 +1055,101 @@ export default function ProjectDetail() {
               )}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Task Comments & @Mentions Centered Pop-Up Modal (Theme & Liquid Glass Compatible) */}
+      {activeCommentTask && (
+        <div
+          onClick={() => setActiveCommentTask(null)}
+          style={
+            isAquaTheme
+              ? {
+                  backgroundColor: 'rgba(15, 23, 42, 0.26)',
+                  backdropFilter: 'blur(6px)',
+                  WebkitBackdropFilter: 'blur(6px)',
+                }
+              : undefined
+          }
+          className={`fixed inset-0 z-50 flex items-center justify-center p-4 animate-in fade-in duration-150 ${
+            isAquaTheme ? '' : 'bg-black/50 backdrop-blur-sm'
+          }`}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Comments for ${activeCommentTask.title}`}
+            data-aqua-surface={isAquaTheme ? '' : undefined}
+            onClick={(e) => e.stopPropagation()}
+            style={
+              isAquaTheme
+                ? {
+                    backgroundColor: isAquaDark
+                      ? 'rgba(15, 23, 42, 0.42)'
+                      : 'rgba(255, 255, 255, 0.24)',
+                    backdropFilter: 'blur(28px) saturate(175%)',
+                    WebkitBackdropFilter: 'blur(28px) saturate(175%)',
+                    borderColor: isAquaDark
+                      ? 'rgba(255, 255, 255, 0.18)'
+                      : 'rgba(255, 255, 255, 0.6)',
+                  }
+                : undefined
+            }
+            className={`w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden rounded-2xl border shadow-2xl animate-in zoom-in-95 duration-150 ${
+              isAquaTheme
+                ? ''
+                : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
+            }`}
+          >
+            {/* Modal Header */}
+            <div
+              style={
+                isAquaTheme
+                  ? {
+                      backgroundColor: isAquaDark
+                        ? 'rgba(255, 255, 255, 0.04)'
+                        : 'rgba(255, 255, 255, 0.2)',
+                      borderColor: isAquaDark
+                        ? 'rgba(255, 255, 255, 0.12)'
+                        : 'rgba(255, 255, 255, 0.45)',
+                    }
+                  : undefined
+              }
+              className={`flex items-center justify-between gap-3 border-b px-6 py-4 ${
+                isAquaTheme
+                  ? ''
+                  : 'border-gray-100 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/50'
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                  Task Thread
+                </p>
+                <h3 className="truncate text-base font-bold text-gray-900 dark:text-white">
+                  {activeCommentTask.title}
+                </h3>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setActiveCommentTask(null)}
+                aria-label="Close task comments"
+                className="rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-white/40 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="overflow-y-auto p-5">
+              <TaskCommentsWithMentions
+                taskId={activeCommentTask.id}
+                taskTitle={activeCommentTask.title}
+                projectId={project.id}
+                linkPath={`/projects/${project.id}`}
+              />
+            </div>
+          </div>
         </div>
       )}
 

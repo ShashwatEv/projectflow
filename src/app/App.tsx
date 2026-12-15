@@ -209,7 +209,7 @@ function Layout() {
           </div>
           <button
             type="button"
-            onClick={() => navigate('/settings')}
+            onClick={() => navigate('/settings?tab=verification')}
             className="ml-4 flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 font-bold underline transition-colors hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-200"
           >
             <span>Verify Email</span>
