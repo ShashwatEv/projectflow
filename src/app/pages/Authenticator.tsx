@@ -27,7 +27,6 @@ function parseScannedPayload(raw: string): { token: string; code: string } {
     const code = url.searchParams.get('code') || '';
     if (token) return { token, code };
   } catch {
-    // Not a full URL; check query-string style or raw token
     const tokenMatch = /(?:^|[?&])token=([^&\s]+)/i.exec(trimmed);
     const codeMatch = /(?:^|[?&])code=([^&\s]+)/i.exec(trimmed);
     if (tokenMatch?.[1]) {
@@ -105,49 +104,29 @@ export default function Authenticator() {
     setApprovedSuccess(false);
 
     try {
-      // Primary flow: Edge Function mints a one-time sign-in handoff & approves the QR row
       const { data: fnData, error: fnError } = await supabase.functions.invoke(
         'qr-login-handoff',
         {
           body: {
             sessionToken: cleanToken,
             challengeCode: cleanCode || undefined,
-            redirectTo: `${window.location.origin}/dashboard`,
           },
         }
       );
 
-      if (!fnError && fnData?.ok) {
-        setApprovedSuccess(true);
-        toast.success('Desktop login approved! Your desktop browser is signing in.');
-        return;
+      if (fnError) {
+        throw new Error(fnError.message || 'Edge function qr-login-handoff failed.');
       }
 
-      // If Edge Function returned a domain validation error (expired/invalid code), surface it
-      if (fnData && typeof fnData === 'object' && 'error' in fnData && fnData.error) {
-        throw new Error(String(fnData.error));
-      }
-
-      // Fallback when Edge Function is not deployed yet: mark session approved via RPC
-      const { data: rpcData, error: rpcError } = await supabase.rpc(
-        'approve_qr_login_session',
-        {
-          p_session_token: cleanToken,
-          p_challenge_code: cleanCode || null,
-          p_auth_handoff: null,
-        }
-      );
-
-      if (rpcError) throw rpcError;
-      const updated = Array.isArray(rpcData) ? rpcData[0] : rpcData;
-      if (!updated) {
-        throw new Error('QR code is invalid, already used, or expired.');
+      if (!fnData?.ok) {
+        throw new Error(
+          (fnData as { error?: string } | null)?.error ||
+            'QR code is invalid, already used, or expired.'
+        );
       }
 
       setApprovedSuccess(true);
-      toast.info(
-        'QR approved! Deploy the qr-login-handoff Edge Function to open the desktop session automatically.'
-      );
+      toast.success('Desktop login approved! Signing in on desktop...');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not approve desktop login.');
     } finally {
@@ -331,7 +310,8 @@ export default function Authenticator() {
                 <div className="space-y-0.5">
                   <p className="text-xs font-bold">Desktop Session Authorized</p>
                   <p className="text-[11px] leading-relaxed opacity-90">
-                    Your desktop browser has been unlocked as <span className="font-semibold">{accountEmail}</span>.
+                    Your desktop browser has been unlocked as{' '}
+                    <span className="font-semibold">{accountEmail}</span>.
                   </p>
                 </div>
               </div>
