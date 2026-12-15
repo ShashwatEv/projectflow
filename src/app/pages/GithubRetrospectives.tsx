@@ -152,7 +152,7 @@ function renderMarkdownPreview(markdown: string): string {
 
   // Fenced code blocks
   const codeBlocks: string[] = [];
-  let text = escaped.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_match, lang: string, code: string) => {
+  const text = escaped.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_match, lang: string, code: string) => {
     const idx = codeBlocks.length;
     codeBlocks.push(
       `<pre class="my-3 overflow-x-auto rounded-xl border border-gray-200 bg-gray-950 p-3.5 text-xs leading-relaxed text-gray-100 dark:border-gray-800"><code data-lang="${lang}">${code.trimEnd()}</code></pre>`
@@ -407,12 +407,10 @@ export default function GitHubRetrospectives() {
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Cmd/Ctrl + K for search focus
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
         window.dispatchEvent(new CustomEvent('open-command-palette'));
       }
-      // Escape to close modals
       if (e.key === 'Escape') {
         setShowTokenInput(false);
         setEditingNoteId(null);
@@ -489,28 +487,33 @@ export default function GitHubRetrospectives() {
 
   // Filter and sort PRs
   const filteredPulls = useMemo(() => {
-    let result = [...pulls];
-    
-    if (filterAuthor) {
-      result = result.filter(pr => 
-        pr.user?.login?.toLowerCase().includes(filterAuthor.toLowerCase()) ||
-        pr.title.toLowerCase().includes(filterAuthor.toLowerCase())
-      );
-    }
-    
+    const result = [...pulls];
+
+    const filtered = filterAuthor
+      ? result.filter(
+          (pr) =>
+            pr.user?.login?.toLowerCase().includes(filterAuthor.toLowerCase()) ||
+            pr.title.toLowerCase().includes(filterAuthor.toLowerCase())
+        )
+      : result;
+
     switch (sortBy) {
       case 'date':
-        result.sort((a, b) => new Date(b.merged_at || b.created_at).getTime() - new Date(a.merged_at || a.created_at).getTime());
+        filtered.sort(
+          (a, b) =>
+            new Date(b.merged_at || b.created_at).getTime() -
+            new Date(a.merged_at || a.created_at).getTime()
+        );
         break;
       case 'author':
-        result.sort((a, b) => (a.user?.login || '').localeCompare(b.user?.login || ''));
+        filtered.sort((a, b) => (a.user?.login || '').localeCompare(b.user?.login || ''));
         break;
       case 'title':
-        result.sort((a, b) => a.title.localeCompare(b.title));
+        filtered.sort((a, b) => a.title.localeCompare(b.title));
         break;
     }
-    
-    return result;
+
+    return filtered;
   }, [pulls, filterAuthor, sortBy]);
 
   // Fetch README.md from GitHub repo
@@ -601,7 +604,7 @@ export default function GitHubRetrospectives() {
     }
   };
 
-  // Computed GitHub Metrics (use filtered pulls for displayed metrics)
+  // Computed GitHub Metrics
   const mergedPulls = useMemo(() => filteredPulls.filter((pr) => Boolean(pr.merged_at)), [filteredPulls]);
 
   const avgMergeHours = useMemo(() => {
@@ -640,8 +643,8 @@ export default function GitHubRetrospectives() {
     return Array.from(map.values()).sort((a, b) => b.count - a.count);
   }, [commits, mergedPulls]);
 
-  const addRetroNote = (bucket: RetroBucket, text: string, sourceUrl?: string, sourceLabel?: string) => {
-    const clean = text.trim();
+  const addRetroNote = (bucket: RetroBucket, noteText: string, sourceUrl?: string, sourceLabel?: string) => {
+    const clean = noteText.trim();
     if (!clean) return;
     const item: RetroNoteItem = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -669,9 +672,7 @@ export default function GitHubRetrospectives() {
   const handleSaveEditNote = (noteId: string) => {
     const clean = editingNoteText.trim();
     if (!clean) return;
-    const updated = notes.map((n) =>
-      n.id === noteId ? { ...n, text: clean } : n
-    );
+    const updated = notes.map((n) => (n.id === noteId ? { ...n, text: clean } : n));
     persistNotes(updated);
     setEditingNoteId(null);
     setEditingNoteText('');
