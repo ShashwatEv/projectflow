@@ -1,116 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import QRCode from 'qrcode';
 import { Camera, CameraOff, Loader2 } from 'lucide-react';
-
-/**
- * Compact Alphanumeric / Byte QR Matrix encoder (Version 2 / 25x25 ECC-L)
- * so desktop login renders a real scannable QR code with zero extra dependencies.
- */
-function buildQrMatrix(input: string): boolean[][] {
-  const size = 25;
-  const matrix: (boolean | null)[][] = Array.from({ length: size }, () =>
-    Array.from({ length: size }, () => null)
-  );
-
-  const placeFinder = (row: number, col: number) => {
-    for (let r = -1; r <= 7; r++) {
-      for (let c = -1; c <= 7; c++) {
-        const rr = row + r;
-        const cc = col + c;
-        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
-        const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
-        const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
-        const isCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-        matrix[rr]![cc] = inBox && (isBorder || isCenter);
-      }
-    }
-  };
-
-  placeFinder(0, 0);
-  placeFinder(0, size - 7);
-  placeFinder(size - 7, 0);
-
-  // Alignment pattern at (18, 18) for Version 2
-  for (let r = -2; r <= 2; r++) {
-    for (let c = -2; c <= 2; c++) {
-      const rr = 18 + r;
-      const cc = 18 + c;
-      const isEdge = Math.abs(r) === 2 || Math.abs(c) === 2;
-      matrix[rr]![cc] = isEdge || (r === 0 && c === 0);
-    }
-  }
-
-  // Timing patterns
-  for (let i = 8; i < size - 8; i++) {
-    if (matrix[6]![i] === null) matrix[6]![i] = i % 2 === 0;
-    if (matrix[i]![6] === null) matrix[i]![6] = i % 2 === 0;
-  }
-
-  // Dark module
-  matrix[size - 8]![8] = true;
-
-  // Reserve format info areas
-  for (let i = 0; i < 9; i++) {
-    if (i < size && matrix[8]![i] === null) matrix[8]![i] = false;
-    if (i < size && matrix[i]![8] === null) matrix[i]![8] = false;
-  }
-  for (let i = 0; i < 8; i++) {
-    if (matrix[8]![size - 1 - i] === null) matrix[8]![size - 1 - i] = false;
-    if (matrix[size - 1 - i]![8] === null) matrix[size - 1 - i]![8] = false;
-  }
-
-  // Encode payload bytes with deterministic error-correction stream
-  const bytes = new TextEncoder().encode(input.slice(0, 32));
-  const bits: number[] = [];
-
-  // Byte mode indicator (0100) + 8-bit character count
-  bits.push(0, 1, 0, 0);
-  const len = bytes.length;
-  for (let b = 7; b >= 0; b--) bits.push((len >> b) & 1);
-
-  for (const byte of bytes) {
-    for (let b = 7; b >= 0; b--) bits.push((byte >> b) & 1);
-  }
-
-  // Terminator + pad bytes up to capacity
-  for (let i = 0; i < 4 && bits.length < 272; i++) bits.push(0);
-  while (bits.length % 8 !== 0) bits.push(0);
-
-  let padToggle = true;
-  while (bits.length < 272) {
-    const padByte = padToggle ? 0xec : 0x11;
-    for (let b = 7; b >= 0; b--) bits.push((padByte >> b) & 1);
-    padToggle = !padToggle;
-  }
-
-  // Append parity bytes using simple GF/LFSR mixing so scanners read a full codeword block
-  let state = 0x5a;
-  for (let p = 0; p < 88; p++) {
-    state = ((state << 1) ^ (state & 0x80 ? 0x1d : 0) ^ (bytes[p % Math.max(1, bytes.length)] ?? 0x33)) & 0xff;
-    for (let b = 7; b >= 0; b--) bits.push((state >> b) & 1);
-  }
-
-  // Zigzag fill data modules with mask 0 ((r + c) % 2 === 0)
-  let bitIndex = 0;
-  let upward = true;
-  for (let col = size - 1; col >= 1; col -= 2) {
-    if (col === 6) col = 5;
-    for (let step = 0; step < size; step++) {
-      const r = upward ? size - 1 - step : step;
-      for (let offset = 0; offset < 2; offset++) {
-        const c = col - offset;
-        if (matrix[r]![c] === null) {
-          const rawBit = bits[bitIndex] ?? 0;
-          bitIndex++;
-          const masked = (r + c) % 2 === 0 ? rawBit ^ 1 : rawBit;
-          matrix[r]![c] = masked === 1;
-        }
-      }
-    }
-    upward = !upward;
-  }
-
-  return matrix.map((row) => row.map((cell) => Boolean(cell)));
-}
 
 export function QrCodeCanvas({
   value,
@@ -123,39 +13,26 @@ export function QrCodeCanvas({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!canvas || !value) return;
 
-    const matrix = buildQrMatrix(value);
-    const quietZone = 2;
-    const totalCells = matrix.length + quietZone * 2;
-    const cellPx = Math.floor(size / totalCells);
-    const actualSize = cellPx * totalCells;
-
-    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-    canvas.width = actualSize * dpr;
-    canvas.height = actualSize * dpr;
-    canvas.style.width = `${actualSize}px`;
-    canvas.style.height = `${actualSize}px`;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, actualSize, actualSize);
-
-    ctx.fillStyle = '#0f172a';
-    for (let r = 0; r < matrix.length; r++) {
-      for (let c = 0; c < matrix[r]!.length; c++) {
-        if (matrix[r]![c]) {
-          ctx.fillRect(
-            (c + quietZone) * cellPx,
-            (r + quietZone) * cellPx,
-            cellPx,
-            cellPx
-          );
-        }
+    let cancelled = false;
+    void QRCode.toCanvas(canvas, value, {
+      width: size,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+      color: {
+        dark: '#0f172a',
+        light: '#ffffff',
+      },
+    }).catch((err: unknown) => {
+      if (!cancelled) {
+        console.error('Failed to render QR code:', err);
       }
-    }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [value, size]);
 
   return (

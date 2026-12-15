@@ -10,19 +10,79 @@ import AuthPageFrame from '../components/AuthPageFrame';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import { DesktopQrLoginBox } from '../components/auth/DesktopQrLoginBox';
 
+interface ApprovedQrSession {
+  session_token: string;
+  auth_handoff?: string | null;
+}
+
 async function consumeQrLoginSession(sessionToken: string) {
-  const rpc = supabase.rpc as unknown as (
-    fn: string,
-    args?: Record<string, unknown>
-  ) => Promise<{ error: { message?: string } | null }>;
+  try {
+    const { error } = await (
+      supabase.rpc as unknown as (
+        fn: string,
+        args?: Record<string, unknown>
+      ) => Promise<{ error: { message?: string } | null }>
+    )('consume_qr_login_session', {
+      p_session_token: sessionToken,
+    });
 
-  const { error } = await rpc('consume_qr_login_session', {
-    p_session_token: sessionToken,
-  });
-
-  if (error) {
-    console.warn('Could not mark QR session as consumed:', error.message);
+    if (error) {
+      console.warn('Could not mark QR session as consumed:', error.message);
+    }
+  } catch (err) {
+    console.warn('Failed to call consume_qr_login_session:', err);
   }
+}
+
+async function completeDesktopQrAuth(qrSession: ApprovedQrSession, fallbackPath: string) {
+  const handoff = qrSession.auth_handoff?.trim();
+
+  if (handoff) {
+    // Support full action/magic link URLs returned by a server handoff function
+    if (/^https?:\/\//i.test(handoff)) {
+      await consumeQrLoginSession(qrSession.session_token);
+      window.location.assign(handoff);
+      return;
+    }
+
+    // Support JSON or "email|token_hash" one-time OTP handoff payloads
+    try {
+      const parsed = JSON.parse(handoff) as {
+        email?: string;
+        token_hash?: string;
+        token?: string;
+        type?: 'magiclink' | 'email';
+      };
+      if (parsed.token_hash) {
+        const { error } = await supabase.auth.verifyOtp({
+          token_hash: parsed.token_hash,
+          type: parsed.type || 'magiclink',
+        });
+        if (error) throw error;
+      } else if (parsed.email && parsed.token) {
+        const { error } = await supabase.auth.verifyOtp({
+          email: parsed.email,
+          token: parsed.token,
+          type: 'email',
+        });
+        if (error) throw error;
+      }
+    } catch (err) {
+      console.warn('QR auth handoff verification failed:', err);
+    }
+  }
+
+  await consumeQrLoginSession(qrSession.session_token);
+
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  if (session) {
+    return fallbackPath;
+  }
+
+  return null;
 }
 
 export default function Login() {
@@ -57,7 +117,6 @@ export default function Login() {
     try {
       const cleanEmail = email.trim();
 
-      // 1. Authenticate credentials via Supabase
       const { data, error } = await supabase.auth.signInWithPassword({
         email: cleanEmail,
         password,
@@ -66,19 +125,16 @@ export default function Login() {
       if (error) throw error;
 
       if (data.user) {
-        // 2. Query 2FA status for this account
         const { data: userProfile } = await supabase
           .from('users')
           .select('id, is_2fa_enabled, two_factor_channel, two_factor_target')
           .eq('id', data.user.id)
           .maybeSingle();
 
-        // If 2FA is active, challenge user with 6-digit OTP
         if (userProfile?.is_2fa_enabled) {
           const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
           const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
-          // Store temporary verification challenge in users row
           await supabase
             .from('users')
             .update({
@@ -87,7 +143,6 @@ export default function Login() {
             })
             .eq('id', data.user.id);
 
-          // Dispatch authentication token
           await supabase.auth.signInWithOtp({
             email: cleanEmail,
           });
@@ -105,7 +160,6 @@ export default function Login() {
 
           toast.info(`Two-Factor Authentication required. Code sent to your ${channel}.`);
 
-          // Redirect to 2FA challenge page
           navigate('/2fa', {
             state: {
               userId: data.user.id,
@@ -120,7 +174,6 @@ export default function Login() {
           return;
         }
 
-        // Standard login without 2FA
         await recordAuditLog('User signed in', 'security');
         toast.success('Welcome back!');
         navigate(returnTo, { replace: true });
@@ -135,7 +188,6 @@ export default function Login() {
   return (
     <>
       <AuthPageFrame showKoi>
-        {/* Header Logo & Title */}
         <div className="flex flex-col items-center space-y-2 text-center">
           <div className="mb-1 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-gray-200 bg-white p-2 shadow-lg shadow-black/10 dark:border-gray-700/60">
             <img
@@ -152,7 +204,6 @@ export default function Login() {
           </p>
         </div>
 
-        {/* Login Form */}
         <form onSubmit={handleLogin} className="space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="login-email" className="text-xs font-semibold text-gray-700 dark:text-gray-300">
@@ -228,7 +279,6 @@ export default function Login() {
         <div className="space-y-2.5">
           <GoogleSignInButton />
 
-          {/* Desktop-only option below Google Sign-In that opens the QR pop-up */}
           <button
             type="button"
             onClick={() => setIsQrModalOpen(true)}
@@ -239,7 +289,6 @@ export default function Login() {
           </button>
         </div>
 
-        {/* Footer Link */}
         <div className="border-t border-gray-100 pt-2 text-center dark:border-gray-800/80">
           <p className="text-xs text-gray-500 dark:text-gray-400">
             Don't have an account?{' '}
@@ -254,7 +303,6 @@ export default function Login() {
         </div>
       </AuthPageFrame>
 
-      {/* Desktop QR Pop-Up Modal */}
       {isQrModalOpen && (
         <div
           className="fixed inset-0 z-50 hidden md:flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-md animate-in fade-in duration-150"
@@ -281,10 +329,20 @@ export default function Login() {
             <DesktopQrLoginBox
               className="!flex !border-0 !bg-transparent !p-6 dark:!bg-transparent"
               onApproved={async (qrSession) => {
-                await consumeQrLoginSession(qrSession.session_token);
+                const targetPath = await completeDesktopQrAuth(
+                  qrSession as ApprovedQrSession,
+                  returnTo
+                );
                 await recordAuditLog('Desktop QR login approved via mobile Authenticator', 'security');
-                toast.success('Approved via Mobile Authenticator! Completing sign-in...');
                 setIsQrModalOpen(false);
+                if (targetPath) {
+                  toast.success('Signed in via Mobile Authenticator!');
+                  navigate(targetPath, { replace: true });
+                } else {
+                  toast.info(
+                    'Approved on mobile. Connect a server OTP/magic-link handoff to open a desktop session automatically.'
+                  );
+                }
               }}
             />
           </div>
