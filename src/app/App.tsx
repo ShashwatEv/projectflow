@@ -29,6 +29,7 @@ import Signup from './pages/Signup';
 import ForgotPassword from './pages/ForgotPassword';
 import TwoFactorVerify from './pages/TwoFactorVerify';
 import SettingsLayout from './pages/settings/SettingsLayout';
+import GitHubRetrospectives from './pages/GithubRetrospectives';
 
 // Feature pages (lazy-loaded to trim the initial bundle)
 const Projects = lazy(() => import('./pages/Projects'));
@@ -52,6 +53,7 @@ const MobileProjectsOverview = lazy(() => import('./pages/MobileProjectsOverview
 const MobileUnifiedInbox = lazy(() => import('./pages/MobileUnifiedInbox'));
 const MobilePeopleDirectory = lazy(() => import('./pages/MobilePeopleDirectory'));
 const AvatarStudio = lazy(() => import('./pages/AvatarStudio'));
+const Authenticator = lazy(() => import('./pages/Authenticator'));
 
 // Mobile-specific and meetings/downloads workflow pages (lazy-loaded)
 const MobileTriageDeck = lazy(() => import('./pages/MobileTriageDeck'));
@@ -360,6 +362,10 @@ export default function App() {
                               element={<TeamVelocity />}
                             />
                             <Route
+                              path="/retrospectives/github"
+                              element={<GitHubRetrospectives />}
+                            />
+                            <Route
                               path="/calendar"
                               element={<Calendar />}
                             />
@@ -374,6 +380,14 @@ export default function App() {
                             />
 
                             {/* Dedicated mobile experiences guarded against desktop screen widths */}
+                            <Route
+                              path="/authenticator"
+                              element={
+                                <MobileOnlyGuard>
+                                  <Authenticator />
+                                </MobileOnlyGuard>
+                              }
+                            />
                             <Route
                               path="/triage"
                               element={

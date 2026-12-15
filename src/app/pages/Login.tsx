@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, QrCode, X } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { recordAuditLog } from '../../lib/auditLogger';
 import { useAccentTheme } from '../../lib/useAccentTheme';
@@ -8,6 +8,22 @@ import { toast } from 'sonner';
 import { getSafeReturnPath } from '../../lib/authRedirect';
 import AuthPageFrame from '../components/AuthPageFrame';
 import GoogleSignInButton from '../components/GoogleSignInButton';
+import { DesktopQrLoginBox } from '../components/auth/DesktopQrLoginBox';
+
+async function consumeQrLoginSession(sessionToken: string) {
+  const rpc = supabase.rpc as unknown as (
+    fn: string,
+    args?: Record<string, unknown>
+  ) => Promise<{ error: { message?: string } | null }>;
+
+  const { error } = await rpc('consume_qr_login_session', {
+    p_session_token: sessionToken,
+  });
+
+  if (error) {
+    console.warn('Could not mark QR session as consumed:', error.message);
+  }
+}
 
 export default function Login() {
   const navigate = useNavigate();
@@ -19,6 +35,18 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isQrModalOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsQrModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isQrModalOpen]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,18 +133,18 @@ export default function Login() {
   };
 
   return (
-    <AuthPageFrame showKoi>
-        
+    <>
+      <AuthPageFrame showKoi>
         {/* Header Logo & Title */}
-        <div className="flex flex-col items-center text-center space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-white p-2 shadow-lg shadow-black/10 border border-gray-200 dark:border-gray-700/60 flex items-center justify-center mb-1 overflow-hidden">
-            <img 
-              src="/favicon.ico" 
-              alt="ProjectFlow Logo" 
-              className="w-full h-full object-contain"
+        <div className="flex flex-col items-center space-y-2 text-center">
+          <div className="mb-1 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-gray-200 bg-white p-2 shadow-lg shadow-black/10 dark:border-gray-700/60">
+            <img
+              src="/favicon.ico"
+              alt="ProjectFlow Logo"
+              className="h-full w-full object-contain"
             />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
             Welcome Back
           </h1>
           <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -138,7 +166,7 @@ export default function Login() {
               required
               autoComplete="email"
               placeholder="name@company.com"
-              className={`w-full px-4 py-3 bg-gray-50/70 dark:bg-[#0d1117] border border-gray-200 dark:border-gray-800 rounded-xl text-sm text-gray-900 dark:text-white outline-none ${theme.ringAccent} transition-colors`}
+              className={`w-full rounded-xl border border-gray-200 bg-gray-50/70 px-4 py-3 text-sm text-gray-900 outline-none dark:border-gray-800 dark:bg-[#0d1117] dark:text-white ${theme.ringAccent} transition-colors`}
             />
           </div>
 
@@ -164,7 +192,7 @@ export default function Login() {
                 required
                 autoComplete="current-password"
                 placeholder="••••••••••••"
-                className={`w-full px-4 py-3 pr-11 bg-gray-50/70 dark:bg-[#0d1117] border border-gray-200 dark:border-gray-800 rounded-xl text-sm text-gray-900 dark:text-white outline-none ${theme.ringAccent} transition-colors font-mono`}
+                className={`w-full rounded-xl border border-gray-200 bg-gray-50/70 px-4 py-3 pr-11 text-sm text-gray-900 outline-none dark:border-gray-800 dark:bg-[#0d1117] dark:text-white ${theme.ringAccent} font-mono transition-colors`}
               />
               <button
                 type="button"
@@ -180,7 +208,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            className={`auth-motion flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold shadow-md transition-all disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${theme.ringAccent} dark:focus-visible:ring-offset-[#161b22] ${theme.btnPrimary}`}
+            className={`auth-motion flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${theme.ringAccent} dark:focus-visible:ring-offset-[#161b22] ${theme.btnPrimary}`}
           >
             {loading ? <Loader2 size={18} className="animate-spin" /> : 'Sign In'}
           </button>
@@ -196,10 +224,23 @@ export default function Login() {
             </span>
           </div>
         </div>
-        <GoogleSignInButton />
+
+        <div className="space-y-2.5">
+          <GoogleSignInButton />
+
+          {/* Desktop-only option below Google Sign-In that opens the QR pop-up */}
+          <button
+            type="button"
+            onClick={() => setIsQrModalOpen(true)}
+            className="hidden md:flex w-full items-center justify-center gap-2.5 rounded-xl border border-gray-300 bg-white/80 px-4 py-3 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-gray-700 dark:bg-[#0d1117]/90 dark:text-gray-100 dark:hover:bg-gray-800"
+          >
+            <QrCode size={18} className={theme.textAccent} />
+            <span>Sign in with QR Code</span>
+          </button>
+        </div>
 
         {/* Footer Link */}
-        <div className="text-center pt-2 border-t border-gray-100 dark:border-gray-800/80">
+        <div className="border-t border-gray-100 pt-2 text-center dark:border-gray-800/80">
           <p className="text-xs text-gray-500 dark:text-gray-400">
             Don't have an account?{' '}
             <Link
@@ -211,7 +252,44 @@ export default function Login() {
             </Link>
           </p>
         </div>
+      </AuthPageFrame>
 
-    </AuthPageFrame>
+      {/* Desktop QR Pop-Up Modal */}
+      {isQrModalOpen && (
+        <div
+          className="fixed inset-0 z-50 hidden md:flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-md animate-in fade-in duration-150"
+          onClick={() => setIsQrModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Desktop QR Code Sign-In"
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-[400px] overflow-hidden rounded-3xl border border-white/80 bg-white/95 shadow-2xl shadow-black/30 ring-1 ring-black/5 dark:border-gray-800 dark:bg-[#161b22]/95 dark:ring-white/5 animate-in zoom-in-95 duration-200"
+          >
+            <div className={`h-1.5 w-full ${theme.progressBar}`} />
+
+            <button
+              type="button"
+              onClick={() => setIsQrModalOpen(false)}
+              aria-label="Close QR sign-in pop-up"
+              className="absolute right-4 top-4 z-10 rounded-full border border-gray-200/80 bg-gray-100/90 p-2 text-gray-600 transition hover:bg-gray-200 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800/90 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white"
+            >
+              <X size={15} />
+            </button>
+
+            <DesktopQrLoginBox
+              className="!flex !border-0 !bg-transparent !p-6 dark:!bg-transparent"
+              onApproved={async (qrSession) => {
+                await consumeQrLoginSession(qrSession.session_token);
+                await recordAuditLog('Desktop QR login approved via mobile Authenticator', 'security');
+                toast.success('Approved via Mobile Authenticator! Completing sign-in...');
+                setIsQrModalOpen(false);
+              }}
+            />
+          </div>
+        </div>
+      )}
+    </>
   );
 }

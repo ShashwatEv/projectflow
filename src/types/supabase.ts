@@ -1148,6 +1148,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      qr_login_sessions: {
+        Row: {
+          id: string;
+          session_token: string;
+          challenge_code: string;
+          status: 'pending' | 'approved' | 'consumed' | 'expired';
+          approved_by: string | null;
+          expires_at: string;
+        };
+        Insert: {
+          id?: string;
+          session_token: string;
+          challenge_code: string;
+          status?: 'pending' | 'approved' | 'consumed' | 'expired';
+          approved_by?: string | null;
+          expires_at: string;
+        };
+        Update: {
+          id?: string;
+          session_token?: string;
+          challenge_code?: string;
+          status?: 'pending' | 'approved' | 'consumed' | 'expired';
+          approved_by?: string | null;
+          expires_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       user_profiles: {
@@ -1292,6 +1319,14 @@ export type Database = {
           room_id: string;
           unread_count: number;
         }[];
+      };
+      approve_qr_login_session: {
+        Args: {
+          p_session_token: string;
+          p_challenge_code: string | null;
+          p_auth_handoff: Json | null;
+        };
+        Returns: Json;
       };
     };
     Enums: Record<string, never>;
