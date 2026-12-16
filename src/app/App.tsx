@@ -32,6 +32,8 @@ import SettingsLayout from './pages/settings/SettingsLayout';
 import GitHubRetrospectives from './pages/GithubRetrospectives';
 
 // Feature pages (lazy-loaded to trim the initial bundle)
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const AccountRecoverySupport = lazy(() => import('./pages/AccountRecoverySupport'));
 const Projects = lazy(() => import('./pages/Projects'));
 const MyTasks = lazy(() => import('./pages/MyTasks'));
 const Team = lazy(() => import('./pages/Team'));
@@ -285,6 +287,8 @@ export default function App() {
                         <Route path="/login" element={<Login />} />
                         <Route path="/signup" element={<Signup />} />
                         <Route path="/forgot-password" element={<ForgotPassword />} />
+                        <Route path="/reset-password" element={<ResetPassword />} />
+                        <Route path="/account-recovery-support" element={<AccountRecoverySupport />} />
                         <Route path="/2fa" element={<TwoFactorVerify />} />
 
                         {/* Protected workspace routes */}
