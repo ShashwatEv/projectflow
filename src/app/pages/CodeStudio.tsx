@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, type CSSProperties } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Editor, { OnMount } from '@monaco-editor/react';
 import { ensureMonacoConfigured } from '../../lib/monacoConfig';
@@ -32,12 +32,17 @@ import {
   WandSparkles,
   Search,
   ChevronDown,
+  ChevronRight,
+  Folder,
+  FolderOpen,
   GripVertical,
   FilePlus2,
   FolderPlus,
   Trash2,
   RotateCcw,
   CheckSquare,
+  Eye,
+  MoreHorizontal,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { askGeminiCodeAssistant, generateCodeEdits, type ProposedCodeEdit } from '../../lib/geminiClient';
@@ -48,6 +53,11 @@ import MonacoDiffModal from '../components/MonacoDiffModal';
 import CodeEditReviewModal from '../components/CodeEditReviewModal';
 import StudioTerminal from '../components/StudioTerminal';
 import ProjectWorkflowCanvas from '../components/ProjectWorkflowCanvas';
+import CodeLivePreview, {
+  LIVE_PREVIEW_CHANNEL,
+  LIVE_PREVIEW_STORAGE_KEY,
+  type LivePreviewPayload,
+} from './CodeLivePreview';
 import { useStudioPresence } from '../../lib/useStudioPresence';
 import { dispatchAutomation } from '../../lib/automationTrigger';
 import { useAccentTheme } from '../../lib/useAccentTheme';
@@ -157,7 +167,12 @@ export default function CodeStudio() {
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useAccentTheme();
-  const { theme: colorMode } = useTheme();
+  const { themeMode, theme: colorMode } = useTheme();
+  const isAquaLight = themeMode === 'aqua-light';
+  const isAquaDark = themeMode === 'aqua-dark';
+  const isAquaTheme = isAquaLight || isAquaDark;
+  const isDark = colorMode === 'dark' || isAquaDark;
+
   const { user, session } = useAuth();
   const workflowQuery = new URLSearchParams(location.search);
   const requestedWorkflowProject = workflowQuery.get('workflowProject');
@@ -208,6 +223,8 @@ export default function CodeStudio() {
     localStorage.getItem('pf_github_token') || ''
   );
   const [showTokenInput, setShowTokenInput] = useState<boolean>(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState<boolean>(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
 
   // Dynamic Repository Owner Avatar
   const [repoOwnerAvatar, setRepoOwnerAvatar] = useState<string>('');
@@ -224,8 +241,10 @@ export default function CodeStudio() {
   const [openTabs, setOpenTabs] = useState<OpenTab[]>([]);
   const [activeFile, setActiveFile] = useState<string>('');
 
-  // File tree states
+  // File tree states + search & folder collapse
   const [files, setFiles] = useState<FileTreeItem[]>([]);
+  const [fileFilter, setFileFilter] = useState<string>('');
+  const [collapsedFolders, setCollapsedFolders] = useState<Record<string, boolean>>({});
   const [loadingFiles, setLoadingFiles] = useState<boolean>(false);
   const [loadingContent, setLoadingContent] = useState<boolean>(false);
   const [savingFile, setSavingFile] = useState<boolean>(false);
@@ -236,16 +255,23 @@ export default function CodeStudio() {
   const [pendingCreateTarget, setPendingCreateTarget] = useState<string | null>(null);
   const [isPushingDeletes, setIsPushingDeletes] = useState(false);
 
-  // Diff Modal & Terminal States
+  // Diff Modal, Terminal & Resizable Live Preview States
   const [isDiffModalOpen, setIsDiffModalOpen] = useState<boolean>(false);
   const [isTerminalOpen, setIsTerminalOpen] = useState<boolean>(true);
+  const [isSplitPreviewOpen, setIsSplitPreviewOpen] = useState<boolean>(false);
+  const [previewPaneWidth, setPreviewPaneWidth] = useState(() => {
+    if (typeof window === 'undefined') return 440;
+    const saved = Number(window.localStorage.getItem('codestudio-preview-width'));
+    return Number.isFinite(saved) && saved >= 300 ? Math.min(saved, 760) : 440;
+  });
+  const [isResizingPreview, setIsResizingPreview] = useState(false);
 
   // AI Assistant States
   const [showAiDrawer, setShowAiDrawer] = useState<boolean>(false);
   const [assistantWidth, setAssistantWidth] = useState(() => {
-    if (typeof window === 'undefined') return 440;
+    if (typeof window === 'undefined') return 420;
     const savedWidth = Number(window.localStorage.getItem('codestudio-assistant-width'));
-    return Number.isFinite(savedWidth) && savedWidth >= 320 ? Math.min(savedWidth, 720) : 440;
+    return Number.isFinite(savedWidth) && savedWidth >= 320 ? Math.min(savedWidth, 720) : 420;
   });
   const [isResizingAssistant, setIsResizingAssistant] = useState(false);
   const [aiPrompt, setAiPrompt] = useState<string>('');
@@ -264,6 +290,74 @@ export default function CodeStudio() {
   } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const chatBottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isMoreMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMoreMenuOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isMoreMenuOpen]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const incomingCode = params.get('code');
+    if (!incomingCode) return;
+
+    const incomingFile = params.get('file')?.trim() || 'scratchpad.html';
+    const shouldOpenPreview = params.get('preview') === '1';
+
+    setStudioMode('editor');
+    setOpenTabs((prev) => {
+      const existingIdx = prev.findIndex((t) => t.path === incomingFile);
+      if (existingIdx >= 0) {
+        const next = [...prev];
+        const current = next[existingIdx];
+        if (current) {
+          next[existingIdx] = {
+            ...current,
+            content: incomingCode,
+            isDirty: incomingCode !== current.originalContent,
+          };
+        }
+        return next;
+      }
+      return [
+        ...prev,
+        {
+          path: incomingFile,
+          sha: '',
+          content: incomingCode,
+          originalContent: '',
+          isDirty: true,
+        },
+      ];
+    });
+    setActiveFile(incomingFile);
+    if (shouldOpenPreview) {
+      setIsSplitPreviewOpen(true);
+    }
+
+    const nextUrl = new URL(window.location.href);
+    nextUrl.searchParams.delete('code');
+    nextUrl.searchParams.delete('file');
+    nextUrl.searchParams.delete('preview');
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`
+    );
+  }, [location.search]);
 
   useEffect(() => {
     if (!hasTeamChatAssistantHandoff || !user?.id) return;
@@ -301,17 +395,74 @@ export default function CodeStudio() {
     window.localStorage.setItem('codestudio-assistant-width', String(assistantWidth));
   }, [assistantWidth]);
 
-  // Real-time team presence & Cursors
+  useEffect(() => {
+    if (!isResizingPreview) return;
+    const onMove = (event: PointerEvent) => {
+      const maxWidth = Math.max(300, Math.min(760, window.innerWidth * 0.65));
+      setPreviewPaneWidth(Math.min(maxWidth, Math.max(300, window.innerWidth - event.clientX)));
+    };
+    const onUp = () => setIsResizingPreview(false);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp, { once: true });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }, [isResizingPreview]);
+
+  useEffect(() => {
+    window.localStorage.setItem('codestudio-preview-width', String(previewPaneWidth));
+  }, [previewPaneWidth]);
+
   const activePeers = useStudioPresence(selectedProjectId, activeFile);
   const editorRef = useRef<any>(null);
   const decorationsRef = useRef<string[]>([]);
   const [peerCursors, setPeerCursors] = useState<Record<string, PeerCursor>>({});
 
-  // Active tab convenience lookup
   const activeTab = openTabs.find((t) => t.path === activeFile);
   const activeFileContent = activeTab ? activeTab.content : '// Select a file from the explorer on the left';
   const originalShaContent = activeTab ? activeTab.originalContent : '';
   const activeFileSha = activeTab ? activeTab.sha : '';
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const payload: LivePreviewPayload = {
+      filePath: activeFile || 'index.html',
+      code: activeFileContent,
+      repo: repoInput,
+      branch: selectedBranch,
+      updatedAt: Date.now(),
+    };
+    try {
+      localStorage.setItem(LIVE_PREVIEW_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota errors
+    }
+    if ('BroadcastChannel' in window) {
+      const channel = new BroadcastChannel(LIVE_PREVIEW_CHANNEL);
+      channel.postMessage(payload);
+      channel.close();
+    }
+  }, [activeFile, activeFileContent, repoInput, selectedBranch]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        if (studioMode === 'editor' && activeFile) {
+          e.preventDefault();
+          if (activeFile.match(/\.(html|css|jsx|tsx)$/i)) {
+            setIsSplitPreviewOpen(true);
+            toast.success(`Synced ${activeFile.split('/').pop()} to Live Preview`);
+          } else {
+            toast.info('Buffer saved in workspace. Click Push to commit to GitHub.');
+          }
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeFile, studioMode]);
+
   const filteredContextFiles = files
     .filter((file) => !isAssistantExcludedPath(file.path))
     .filter((file) => file.path.toLowerCase().includes(contextSearch.trim().toLowerCase()))
@@ -321,11 +472,35 @@ export default function CodeStudio() {
     return segments.slice(0, -1).map((_, index) => segments.slice(0, index + 1).join('/'));
   }))].sort();
 
+  const groupedExplorer = useMemo(() => {
+    const q = fileFilter.trim().toLowerCase();
+    const visibleFiles = q
+      ? files.filter((f) => f.path.toLowerCase().includes(q))
+      : files;
+
+    const rootFiles: FileTreeItem[] = [];
+    const folderMap = new Map<string, FileTreeItem[]>();
+
+    for (const item of visibleFiles) {
+      const lastSlash = item.path.lastIndexOf('/');
+      if (lastSlash === -1) {
+        rootFiles.push(item);
+      } else {
+        const folderPath = item.path.slice(0, lastSlash);
+        const list = folderMap.get(folderPath) || [];
+        list.push(item);
+        folderMap.set(folderPath, list);
+      }
+    }
+
+    const sortedFolders = [...folderMap.entries()].sort(([a], [b]) => a.localeCompare(b));
+    return { rootFiles, sortedFolders };
+  }, [fileFilter, files]);
+
   useEffect(() => {
     if (activeFile && !contextPaths.length) setContextPaths([activeFile]);
   }, [activeFile, contextPaths.length]);
 
-  // Resolve Repository Owner GitHub Avatar dynamically
   useEffect(() => {
     if (repoInput && repoInput.includes('/')) {
       const owner = repoInput.split('/')[0]?.trim();
@@ -339,14 +514,12 @@ export default function CodeStudio() {
     }
   }, [repoInput]);
 
-  // Auto-scroll chat transcript to bottom
   useEffect(() => {
     if (showAiDrawer) {
       chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, showAiDrawer]);
 
-  // 1. Fetch available projects
   useEffect(() => {
     async function loadProjects() {
       const { data, error } = await supabase
@@ -381,7 +554,6 @@ export default function CodeStudio() {
     void loadProjects();
   }, [requestedWorkflowProject, linkedTask?.projectId]);
 
-  // 2. Real-time Cursor Broadcast Listener
   useEffect(() => {
     if (!selectedProjectId) return;
 
@@ -403,7 +575,6 @@ export default function CodeStudio() {
     };
   }, [selectedProjectId, user?.id]);
 
-  // Render Monaco Remote Cursor Annotations
   useEffect(() => {
     if (!editorRef.current || !activeFile) return;
 
@@ -450,7 +621,6 @@ export default function CodeStudio() {
     });
   };
 
-  // 3. Fetch branches when repo updates
   const loadBranches = async () => {
     if (!repoInput.includes('/')) return;
     try {
@@ -475,7 +645,6 @@ export default function CodeStudio() {
     void loadBranches();
   }, [repoInput, githubToken]);
 
-  // 4. Fetch Repository Tree with defensive headers
   const fetchRepoFiles = async (repoName: string, branchName: string) => {
     if (!repoName.includes('/') || !branchName) return;
     setLoadingFiles(true);
@@ -491,7 +660,6 @@ export default function CodeStudio() {
         { headers }
       );
 
-      // Fallback check (main -> master)
       if (res.status === 404 && branchName === 'main') {
         const fallbackRes = await fetch(
           `https://api.github.com/repos/${owner}/${repo}/git/trees/master?recursive=1`,
@@ -526,7 +694,6 @@ export default function CodeStudio() {
     }
   }, [repoInput, selectedBranch, githubToken]);
 
-  // 5. Open / Load File Content into Multi-Tab System
   const loadFileContent = async (item: FileTreeItem) => {
     const existing = openTabs.find((t) => t.path === item.path);
     if (existing) {
@@ -566,6 +733,18 @@ export default function CodeStudio() {
     } finally {
       setLoadingContent(false);
     }
+  };
+
+  const handleRevertActiveTab = () => {
+    if (!activeTab || !activeTab.isDirty) return;
+    setOpenTabs((prev) =>
+      prev.map((t) =>
+        t.path === activeTab.path
+          ? { ...t, content: t.originalContent, isDirty: false }
+          : t
+      )
+    );
+    toast.success(`Reverted ${activeTab.path.split('/').pop()}`);
   };
 
   const handleCreateWorkspacePath = (event: React.FormEvent) => {
@@ -741,7 +920,6 @@ export default function CodeStudio() {
     if (!remaining.length) setPendingDeleteTarget(null);
   };
 
-  // Update content for currently active tab
   const handleContentChange = (newVal: string) => {
     setOpenTabs((prev) =>
       prev.map((t) => {
@@ -757,7 +935,6 @@ export default function CodeStudio() {
     );
   };
 
-  // Close Tab Handler
   const handleCloseTab = (e: React.MouseEvent, path: string) => {
     e.stopPropagation();
     const tabToClose = openTabs.find((t) => t.path === path);
@@ -773,7 +950,6 @@ export default function CodeStudio() {
     }
   };
 
-  // Branch Creation Directly on GitHub
   const handleCreateBranch = async (e: React.FormEvent) => {
     e.preventDefault();
     const branchClean = newBranchName.trim().replace(/\s+/g, '-');
@@ -852,7 +1028,6 @@ export default function CodeStudio() {
     toast.info('Opening desktop VS Code...');
   };
 
-  // Toggle File Lease Lock
   const handleToggleFileLock = async () => {
     if (!selectedProjectId || !activeFile) return;
 
@@ -883,7 +1058,6 @@ export default function CodeStudio() {
     }
   };
 
-  // Commit & Push
   const handleCommitAndPush = async () => {
     if (activeTab && !activeTab.sha && pendingCreateTarget !== `${repoInput}@${selectedBranch}`) {
       toast.error('Switch back to the repository and branch where this new file was created.');
@@ -970,7 +1144,6 @@ export default function CodeStudio() {
     }
   };
 
-  // AI Assistant Chat Handler
   const handleAskAi = async (
     e?: React.FormEvent,
     customQuery?: string,
@@ -1062,7 +1235,6 @@ export default function CodeStudio() {
       setAiLoading(false);
     }
   };
-
   const handleApplyAiEdits = (edits: ProposedCodeEdit[]): boolean => {
     if (edits.some((edit) => isAssistantExcludedPath(edit.path))) {
       toast.error('The assistant cannot edit environment files.');
@@ -1118,7 +1290,6 @@ export default function CodeStudio() {
     return true;
   };
 
-  // Apply snippet directly into Monaco Editor buffer
   const handleApplySnippetToEditor = (rawSnippet: string) => {
     if (isAssistantExcludedPath(activeFile)) {
       toast.error('The assistant cannot edit environment files.');
@@ -1178,6 +1349,9 @@ export default function CodeStudio() {
     if (filePath.endsWith('.json')) return 'json';
     if (filePath.endsWith('.py')) return 'python';
     if (filePath.endsWith('.rs')) return 'rust';
+    if (filePath.endsWith('.go')) return 'go';
+    if (filePath.endsWith('.c') || filePath.endsWith('.h')) return 'c';
+    if (filePath.endsWith('.cpp') || filePath.endsWith('.cc') || filePath.endsWith('.cxx') || filePath.endsWith('.hpp')) return 'cpp';
     if (filePath.endsWith('.md')) return 'markdown';
     return 'plaintext';
   };
@@ -1187,15 +1361,124 @@ export default function CodeStudio() {
     activeProject?.locked_by !== user?.id &&
     !isSuperAdmin;
 
-  return (
-    <div className="code-studio-page flex flex-col h-[calc(100vh-4rem)] max-h-[calc(100vh-4rem)] bg-[#0d1117] text-gray-200 overflow-hidden" data-theme={colorMode}>
-      {/* Top Studio Bar */}
-      <div className="code-studio-topbar h-14 border-b border-gray-800 bg-[#161b22] px-4 flex items-center justify-between gap-3 shrink-0 z-10">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Code2 className="text-indigo-400 shrink-0" size={20} />
-          <h2 className="font-bold text-sm text-white hidden md:block shrink-0">Code Studio</h2>
+  const liquidGlassStyle: CSSProperties | undefined = isAquaTheme
+    ? {
+        backgroundColor: isAquaDark ? 'rgba(13, 21, 36, 0.56)' : 'rgba(255, 255, 255, 0.36)',
+        backdropFilter: 'blur(22px) saturate(175%)',
+        WebkitBackdropFilter: 'blur(22px) saturate(175%)',
+        borderColor: isAquaDark ? 'rgba(125, 211, 252, 0.2)' : 'rgba(255, 255, 255, 0.72)',
+      }
+    : undefined;
 
-          {/* Project Selector */}
+  const liquidPillStyle: CSSProperties | undefined = isAquaTheme
+    ? {
+        backgroundColor: isAquaDark ? 'rgba(15, 23, 42, 0.48)' : 'rgba(255, 255, 255, 0.48)',
+        backdropFilter: 'blur(14px) saturate(160%)',
+        WebkitBackdropFilter: 'blur(14px) saturate(160%)',
+        borderColor: isAquaDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.76)',
+      }
+    : undefined;
+
+  const liquidMenuStyle: CSSProperties | undefined = isAquaTheme
+    ? {
+        backgroundColor: isAquaDark ? 'rgba(15, 23, 42, 0.94)' : 'rgba(255, 255, 255, 0.94)',
+        backdropFilter: 'blur(24px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+        borderColor: isAquaDark ? 'rgba(125, 211, 252, 0.28)' : 'rgba(148, 163, 184, 0.45)',
+      }
+    : undefined;
+
+  const surfaceBarClass = isAquaTheme
+    ? ''
+    : isDark
+      ? 'border-gray-800 bg-[#161b22]'
+      : 'border-gray-200 bg-white';
+
+  const controlInputClass = isAquaTheme
+    ? isAquaDark
+      ? 'border-white/15 bg-slate-950/45 text-gray-100 focus:border-cyan-400'
+      : 'border-white/75 bg-white/55 text-gray-900 focus:border-cyan-600'
+    : isDark
+      ? 'border-gray-700 bg-[#0d1117] text-gray-200 focus:border-indigo-500'
+      : 'border-gray-200 bg-gray-50 text-gray-900 focus:border-indigo-500';
+
+  const renderFileRow = (file: FileTreeItem, labelOverride?: string) => {
+    const isPendingDelete = pendingDeletes.includes(file.path);
+    const isSelected = activeFile === file.path;
+    const displayName = labelOverride || file.path;
+
+    return (
+      <div key={`${file.path}-${file.sha}`} className="group flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => !isPendingDelete && void loadFileContent(file)}
+          disabled={isPendingDelete}
+          style={isAquaTheme && !isSelected ? liquidPillStyle : undefined}
+          className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left truncate transition-all ${
+            isPendingDelete
+              ? 'text-rose-500/80 line-through'
+              : isSelected
+                ? `${theme.bgSubtle} ${theme.textAccent} font-semibold border border-current/20`
+                : isAquaTheme
+                  ? isAquaDark
+                    ? 'border text-gray-200 hover:brightness-110'
+                    : 'border text-gray-800 hover:bg-white/65'
+                  : isDark
+                    ? 'text-gray-300 hover:bg-gray-800/60 hover:text-white'
+                    : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
+          }`}
+        >
+          <FileCode
+            size={13}
+            className={`shrink-0 ${
+              isPendingDelete
+                ? 'text-rose-400/70'
+                : isSelected
+                  ? theme.textAccent
+                  : isDark
+                    ? 'text-gray-400'
+                    : 'text-gray-500'
+            }`}
+          />
+          <span className="truncate font-mono text-[11px]">{displayName}</span>
+        </button>
+        {isPendingDelete && (
+          <button
+            type="button"
+            onClick={() => handleUndoStagedDelete(file.path)}
+            className="rounded p-1 text-gray-400 hover:text-current"
+            title={`Undo deletion of ${file.path}`}
+            aria-label={`Undo deletion of ${file.path}`}
+          >
+            <RotateCcw size={12} />
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div
+      className={`code-studio-page flex flex-col h-[calc(100vh-4rem)] max-h-[calc(100vh-4rem)] overflow-hidden ${
+        isAquaTheme
+          ? 'bg-transparent text-gray-900 dark:text-gray-100'
+          : isDark
+            ? 'bg-[#0d1117] text-gray-200'
+            : 'bg-gray-50 text-gray-900'
+      }`}
+      data-theme={colorMode}
+    >
+      {/* Clean Top Studio Bar */}
+      <div
+        style={liquidGlassStyle}
+        className={`code-studio-topbar h-13 border-b px-3.5 flex items-center justify-between gap-3 shrink-0 z-30 ${surfaceBarClass}`}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <Code2 className={`${theme.textAccent} shrink-0`} size={18} />
+          <h2 className="font-bold text-sm hidden xl:block shrink-0 whitespace-nowrap">
+            Code Studio
+          </h2>
+
           <select
             value={selectedProjectId}
             onChange={(e) => {
@@ -1210,7 +1493,8 @@ export default function CodeStudio() {
                 localStorage.setItem('pf_active_repo', proj.github_repo);
               }
             }}
-            className="bg-[#0d1117] text-xs font-semibold text-gray-300 border border-gray-700 rounded-lg px-2.5 py-1.5 outline-none focus:border-indigo-500"
+            style={liquidPillStyle}
+            className={`text-xs font-semibold border rounded-lg px-2 py-1 outline-none max-w-[135px] shrink-0 ${controlInputClass}`}
           >
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
@@ -1219,12 +1503,21 @@ export default function CodeStudio() {
             ))}
           </select>
 
-          <div className="flex items-center rounded-lg border border-gray-700 bg-[#0d1117] p-0.5 shrink-0">
+          <div
+            style={liquidPillStyle}
+            className={`flex items-center rounded-lg border p-0.5 shrink-0 ${
+              isDark ? 'border-gray-700 bg-[#0d1117]' : 'border-gray-200 bg-gray-100'
+            }`}
+          >
             <button
               type="button"
               onClick={() => setStudioMode('editor')}
-              className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
-                studioMode === 'editor' ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white'
+              className={`rounded-md px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                studioMode === 'editor'
+                  ? `${theme.btnPrimary} text-white shadow-xs`
+                  : isDark
+                    ? 'text-gray-400 hover:text-white'
+                    : 'text-gray-600 hover:text-gray-900'
               }`}
             >
               Code
@@ -1232,16 +1525,22 @@ export default function CodeStudio() {
             <button
               type="button"
               onClick={() => setStudioMode('workflow')}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
-                studioMode === 'workflow' ? 'bg-indigo-600 text-white' : 'text-gray-400 hover:text-white'
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                studioMode === 'workflow'
+                  ? `${theme.btnPrimary} text-white shadow-xs`
+                  : isDark
+                    ? 'text-gray-400 hover:text-white'
+                    : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              <Workflow size={12} /> Workflow
+              <Workflow size={11} /> Flow
             </button>
           </div>
 
-          {/* Repo Input */}
-          <div className="flex items-center gap-1.5 bg-[#0d1117] border border-gray-700 rounded-lg px-2 py-1">
+          <div
+            style={liquidPillStyle}
+            className={`hidden md:flex items-center border rounded-lg px-2 py-1 shrink-0 ${controlInputClass}`}
+          >
             <input
               type="text"
               value={repoInput}
@@ -1250,20 +1549,22 @@ export default function CodeStudio() {
                 localStorage.setItem('pf_active_repo', e.target.value);
               }}
               placeholder="owner/repo"
-              className="bg-transparent text-xs text-white outline-none w-32 sm:w-40 font-mono"
+              className="bg-transparent text-xs outline-none w-32 lg:w-36 font-mono"
             />
           </div>
 
-          {/* Branch Selector Dropdown & New Branch Trigger */}
-          <div className="flex items-center gap-1 bg-[#0d1117] border border-gray-700 rounded-lg px-2 py-1">
-            <GitBranch size={13} className="text-indigo-400" />
+          <div
+            style={liquidPillStyle}
+            className={`flex items-center gap-1 border rounded-lg px-2 py-1 shrink-0 ${controlInputClass}`}
+          >
+            <GitBranch size={12} className={`${theme.textAccent} shrink-0`} />
             <select
               value={selectedBranch}
               onChange={(e) => setSelectedBranch(e.target.value)}
-              className="bg-transparent text-xs text-gray-300 outline-none font-mono cursor-pointer"
+              className="bg-transparent text-xs outline-none font-mono cursor-pointer max-w-[95px]"
             >
               {branches.map((b) => (
-                <option key={b} value={b} className="bg-[#161b22] text-white">
+                <option key={b} value={b} className={isDark ? 'bg-[#161b22] text-white' : 'bg-white text-gray-900'}>
                   {b}
                 </option>
               ))}
@@ -1274,22 +1575,21 @@ export default function CodeStudio() {
                 if (linkedTask?.branch) setNewBranchName(linkedTask.branch);
                 setShowNewBranchModal(true);
               }}
-              title="Create new branch from current base"
-              className="p-1 hover:text-white text-gray-400 hover:bg-gray-800 rounded transition-colors"
+              title="Create new branch"
+              className="p-0.5 rounded hover:opacity-80 shrink-0"
             >
               <Plus size={12} />
             </button>
           </div>
 
-          {/* Active Repository Owner Avatar & Collaborator Presence */}
-          <div className="flex items-center gap-2 pl-2.5 border-l border-gray-700/80 shrink-0">
+          <div className="hidden sm:flex items-center gap-1.5 pl-1 shrink-0">
             {repoOwnerAvatar ? (
               <a
                 href={`https://github.com/${repoInput.split('/')[0]}`}
                 target="_blank"
                 rel="noreferrer"
                 title={`Repository Owner: ${repoInput.split('/')[0]}`}
-                className="relative group block"
+                className="relative block shrink-0"
               >
                 <img
                   src={repoOwnerAvatar}
@@ -1297,29 +1597,23 @@ export default function CodeStudio() {
                   onError={(e) => {
                     e.currentTarget.src = user?.avatar || '/pfp.jpg';
                   }}
-                  className="w-6 h-6 rounded-full border border-gray-700 object-cover ring-1 ring-emerald-500/40 hover:ring-emerald-400 transition-all shadow-xs"
+                  className="w-6 h-6 rounded-full object-cover ring-1 ring-emerald-500/50"
                 />
-                <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-1 ring-[#161b22]" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-1 ring-white dark:ring-[#161b22]" />
               </a>
-            ) : (
-              <img
-                src={user?.avatar || '/pfp.jpg'}
-                alt="Profile"
-                className="w-6 h-6 rounded-full border border-gray-700 object-cover"
-              />
-            )}
+            ) : null}
 
             {activePeers.length > 0 && (
-              <div className="hidden xl:flex items-center gap-1.5 pl-1.5 border-l border-gray-700/60">
-                <Users size={13} className="text-emerald-400" />
+              <div className={`hidden 2xl:flex items-center gap-1 ${isDark ? 'border-gray-700/60' : 'border-gray-200'}`}>
+                <Users size={12} className="text-emerald-500" />
                 <div className="flex -space-x-1.5">
-                  {activePeers.slice(0, 3).map((peer: any, i: number) => (
+                  {activePeers.slice(0, 2).map((peer: any, i: number) => (
                     <img
                       key={i}
                       src={peer.avatar || '/pfp.jpg'}
                       alt={peer.name}
                       title={`${peer.name} viewing ${peer.activeFile || 'project'}`}
-                      className="w-5 h-5 rounded-full border border-gray-800 object-cover"
+                      className="w-5 h-5 rounded-full border border-white dark:border-gray-800 object-cover"
                     />
                   ))}
                 </div>
@@ -1328,118 +1622,195 @@ export default function CodeStudio() {
           </div>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-2 shrink-0">
-          {activeFile && (
-            <button
-              type="button"
-              onClick={() => void handleToggleFileLock()}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-all active:scale-95 ${
-                activeProject?.locked_file === activeFile
-                  ? 'bg-amber-950/40 border-amber-800 text-amber-400'
-                  : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-white'
-              }`}
-              title={activeProject?.locked_file === activeFile ? 'Release file review lock' : 'Acquire lock lease for review'}
-            >
-              {activeProject?.locked_file === activeFile ? <Lock size={13} /> : <Unlock size={13} />}
-              <span className="hidden sm:inline">
-                {activeProject?.locked_file === activeFile ? 'Locked' : 'Lock Lease'}
-              </span>
-            </button>
-          )}
-
+        {/* Right: Primary Actions + High-Opacity Dropdown Menu */}
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setIsDiffModalOpen(true)}
-            disabled={!activeFile}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-purple-400 border border-gray-700 text-xs font-semibold transition-all active:scale-95 disabled:opacity-50"
-            title="Inspect Monaco Diff against remote base"
+            onClick={() => setIsSplitPreviewOpen((prev) => !prev)}
+            style={isAquaTheme && !isSplitPreviewOpen ? liquidPillStyle : undefined}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 transition-all active:scale-95 ${
+              isSplitPreviewOpen
+                ? 'bg-emerald-600 text-white border-emerald-500 shadow-xs'
+                : isDark
+                  ? 'bg-gray-800 border-gray-700 text-gray-200 hover:text-white'
+                  : 'bg-gray-100 border-gray-200 text-gray-700 hover:bg-gray-200/70'
+            }`}
+            title="Toggle split-screen Live Preview"
           >
-            <FileDiff size={13} />
-            <span className="hidden sm:inline">Review Diff</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (!isVerified) {
-                toast.error('Identity Verification Required', {
-                  description: 'Please verify your email address to open pull requests.',
-                  action: { label: 'Verify Now', onClick: () => navigate('/settings') },
-                });
-                return;
-              }
-              setIsPrModalOpen(true);
-            }}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 text-xs font-semibold transition-all active:scale-95"
-            title="Create Pull Request"
-          >
-            <GitPullRequest size={13} className="text-indigo-400" />
-            <span className="hidden sm:inline">Open PR</span>
-            {!isVerified && <Lock size={11} className="opacity-70 ml-0.5" />}
+            <Eye size={13} className={isSplitPreviewOpen ? 'text-white' : 'text-emerald-500'} />
+            <span>Preview</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowAiDrawer(!showAiDrawer)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all active:scale-95 ${
+            style={isAquaTheme && !showAiDrawer ? liquidPillStyle : undefined}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 transition-all active:scale-95 ${
               showAiDrawer
-                ? 'bg-purple-600/30 border-purple-500 text-purple-300 shadow-sm shadow-purple-900/40'
-                : 'bg-purple-950/30 border-purple-800/80 text-purple-400 hover:bg-purple-900/30'
+                ? 'bg-purple-600 text-white border-purple-500 shadow-xs'
+                : isDark
+                  ? 'bg-purple-950/35 border-purple-800/80 text-purple-300 hover:bg-purple-900/35'
+                  : 'bg-purple-50 border-purple-200 text-purple-700 hover:bg-purple-100/80'
             }`}
           >
-            <Sparkles size={14} />
-            <span className="hidden sm:inline">AI Assist</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={openInLocalVSCode}
-            title="Open repository in desktop VS Code"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/30 text-xs font-semibold transition-all active:scale-95"
-          >
-            <Laptop size={14} />
-            <span className="hidden lg:inline">VS Code</span>
+            <Sparkles size={13} />
+            <span>AI</span>
           </button>
 
           <button
             type="button"
             onClick={() => void handleCommitAndPush()}
             disabled={savingFile || !activeFile || isFileLockedByOther}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-sm disabled:opacity-50 active:scale-95"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap shrink-0 transition-all shadow-xs disabled:opacity-50 active:scale-95"
             title={!isVerified ? 'Verification required to commit & push changes' : 'Commit & push file'}
           >
             {savingFile ? (
-              <Loader2 size={14} className="animate-spin" />
+              <Loader2 size={13} className="animate-spin" />
             ) : !isVerified ? (
-              <Lock size={13} />
+              <Lock size={12} />
             ) : (
-              <Save size={14} />
+              <Save size={13} />
             )}
             <span>Push</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setShowTokenInput(!showTokenInput)}
-            title="Configure GitHub Personal Access Token"
-            className={`p-1.5 rounded-lg border text-xs transition-colors ${
-              githubToken
-                ? 'bg-emerald-950/40 border-emerald-800 text-emerald-400'
-                : 'bg-amber-950/40 border-amber-800 text-amber-400 animate-pulse'
-            }`}
-          >
-            <Key size={15} />
-          </button>
+          <div ref={moreMenuRef} className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsMoreMenuOpen((prev) => !prev)}
+              aria-expanded={isMoreMenuOpen}
+              aria-haspopup="menu"
+              aria-label="More studio actions"
+              style={liquidPillStyle}
+              className={`flex items-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-all ${
+                isDark
+                  ? 'bg-gray-800 border-gray-700 text-gray-200 hover:text-white'
+                  : 'bg-gray-100 border-gray-200 text-gray-700 hover:bg-gray-200/70'
+              }`}
+            >
+              <MoreHorizontal size={14} />
+              {!githubToken && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />}
+            </button>
+
+            {isMoreMenuOpen && (
+              <div
+                role="menu"
+                style={liquidMenuStyle}
+                className={`absolute right-0 mt-1.5 w-52 rounded-xl border p-1.5 shadow-2xl z-[100] text-xs space-y-0.5 animate-in fade-in zoom-in-95 duration-100 ${
+                  isAquaTheme
+                    ? ''
+                    : isDark
+                      ? 'bg-[#161b22] border-gray-700 text-gray-200'
+                      : 'bg-white border-gray-200 text-gray-800'
+                }`}
+              >
+                {activeFile && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      void handleToggleFileLock();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left hover:bg-black/5 dark:hover:bg-white/10"
+                  >
+                    {activeProject?.locked_file === activeFile ? (
+                      <Lock size={13} className="text-amber-500" />
+                    ) : (
+                      <Unlock size={13} className="text-gray-400" />
+                    )}
+                    <span>
+                      {activeProject?.locked_file === activeFile ? 'Release File Lock' : 'Lock File Lease'}
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!activeFile}
+                  onClick={() => {
+                    setIsMoreMenuOpen(false);
+                    setIsDiffModalOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40"
+                >
+                  <FileDiff size={13} className="text-purple-500" />
+                  <span>Review Diff</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsMoreMenuOpen(false);
+                    if (!isVerified) {
+                      toast.error('Identity Verification Required', {
+                        description: 'Please verify your email address to open pull requests.',
+                        action: { label: 'Verify Now', onClick: () => navigate('/settings') },
+                      });
+                      return;
+                    }
+                    setIsPrModalOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left hover:bg-black/5 dark:hover:bg-white/10"
+                >
+                  <GitPullRequest size={13} className={theme.textAccent} />
+                  <span>Open Pull Request</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsMoreMenuOpen(false);
+                    openInLocalVSCode();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left hover:bg-black/5 dark:hover:bg-white/10"
+                >
+                  <Laptop size={13} className="text-blue-500" />
+                  <span>Open in VS Code</span>
+                </button>
+
+                <div className={`my-1 border-t ${isDark ? 'border-gray-800' : 'border-gray-200'}`} />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsMoreMenuOpen(false);
+                    setShowTokenInput((prev) => !prev);
+                  }}
+                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-black/5 dark:hover:bg-white/10"
+                >
+                  <span className="flex items-center gap-2">
+                    <Key size={13} className={githubToken ? 'text-emerald-500' : 'text-amber-500'} />
+                    <span>GitHub Token</span>
+                  </span>
+                  <span className={`text-[10px] font-semibold ${githubToken ? 'text-emerald-500' : 'text-amber-500'}`}>
+                    {githubToken ? 'Set' : 'Missing'}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Linked Task Context Bar (from Task Card -> Open in Code Studio) */}
       {linkedTask && (
-        <div className="bg-indigo-950/35 border-b border-indigo-500/25 px-4 py-1.5 flex items-center justify-between gap-3 text-xs shrink-0">
+        <div
+          style={liquidGlassStyle}
+          className={`border-b px-4 py-1.5 flex items-center justify-between gap-3 text-xs shrink-0 ${
+            isAquaTheme
+              ? ''
+              : isDark
+                ? 'bg-indigo-950/35 border-indigo-500/25 text-indigo-200'
+                : 'bg-indigo-50 border-indigo-200 text-indigo-900'
+          }`}
+        >
           <div className="flex items-center gap-2.5 min-w-0">
-            <CheckSquare size={14} className="text-indigo-400 shrink-0" />
-            <span className="font-semibold text-indigo-200 truncate">
+            <CheckSquare size={14} className={`${theme.textAccent} shrink-0`} />
+            <span className="font-semibold truncate">
               {linkedTask.title || `Task ${linkedTask.id}`}
             </span>
             {linkedTask.branch && (
@@ -1449,7 +1820,7 @@ export default function CodeStudio() {
                   void navigator.clipboard.writeText(linkedTask.branch!);
                   toast.success('Copied suggested task branch');
                 }}
-                className="hidden sm:inline-flex items-center gap-1 rounded-md bg-indigo-500/15 border border-indigo-400/25 px-2 py-0.5 font-mono text-[11px] text-indigo-300 hover:bg-indigo-500/25 transition-colors"
+                className="hidden sm:inline-flex items-center gap-1 rounded-md bg-indigo-500/15 border border-indigo-400/25 px-2 py-0.5 font-mono text-[11px] hover:bg-indigo-500/25 transition-colors"
                 title="Copy suggested task branch"
               >
                 <GitBranch size={11} />
@@ -1467,7 +1838,7 @@ export default function CodeStudio() {
                   setNewBranchName(linkedTask.branch!);
                   setShowNewBranchModal(true);
                 }}
-                className="rounded-md bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400/30 px-2 py-0.5 text-[11px] font-semibold text-indigo-200 transition-colors"
+                className={`rounded-md px-2 py-0.5 text-[11px] font-semibold text-white transition-colors ${theme.btnPrimary}`}
               >
                 Use Branch
               </button>
@@ -1476,7 +1847,7 @@ export default function CodeStudio() {
               type="button"
               onClick={handleDismissLinkedTask}
               aria-label="Dismiss linked task context"
-              className="rounded-md p-1 text-indigo-300/70 hover:bg-indigo-900/40 hover:text-white transition-colors"
+              className="rounded-md p-1 opacity-70 hover:opacity-100 transition-opacity"
             >
               <X size={13} />
             </button>
@@ -1484,54 +1855,66 @@ export default function CodeStudio() {
         </div>
       )}
 
-      {/* GitHub Token Config Dropdown */}
       {showTokenInput && (
-        <div className="bg-[#1f242c] border-b border-gray-700 px-4 py-3 flex items-center justify-between gap-4 text-xs shrink-0">
+        <div
+          style={liquidGlassStyle}
+          className={`border-b px-4 py-2.5 flex items-center justify-between gap-4 text-xs shrink-0 ${
+            isAquaTheme ? '' : isDark ? 'bg-[#1f242c] border-gray-700' : 'bg-gray-100 border-gray-200'
+          }`}
+        >
           <div className="flex items-center gap-2">
-            <Key size={15} className="text-amber-400" />
-            <span className="text-gray-300">GitHub Personal Access Token:</span>
+            <Key size={14} className="text-amber-500" />
+            <span className="font-medium">GitHub Token:</span>
             <input
               type="password"
               placeholder="ghp_xxxxxxxxxxxx"
               value={githubToken}
               onChange={(e) => setGithubToken(e.target.value)}
-              className="bg-[#0d1117] border border-gray-700 rounded-lg px-2.5 py-1 text-white font-mono w-64 outline-none focus:border-indigo-500"
+              className={`border rounded-lg px-2.5 py-1 font-mono w-64 outline-none ${controlInputClass}`}
             />
             <button
               type="button"
               onClick={() => handleSaveToken(githubToken)}
-              className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg"
+              className={`px-3 py-1 font-bold rounded-lg text-white ${theme.btnPrimary}`}
             >
               Save
             </button>
           </div>
-          <span className="text-[11px] text-gray-400 hidden lg:inline">
-            Required for pushing commits, creating branches, and higher API rate limits.
-          </span>
+          <button
+            type="button"
+            onClick={() => setShowTokenInput(false)}
+            aria-label="Close GitHub token bar"
+            className="text-gray-400 hover:text-current"
+          >
+            <X size={14} />
+          </button>
         </div>
       )}
 
-      {/* New Branch Modal */}
       {showNewBranchModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#161b22] border border-gray-800 rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl animate-in zoom-in-95">
-            <div className="flex items-center justify-between pb-2 border-b border-gray-800">
-              <div className="flex items-center gap-2 text-indigo-400 font-bold text-sm">
+          <div
+            className={`border rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl animate-in zoom-in-95 ${
+              isDark ? 'bg-[#161b22] border-gray-800 text-gray-100' : 'bg-white border-gray-200 text-gray-900'
+            }`}
+          >
+            <div className={`flex items-center justify-between pb-2 border-b ${isDark ? 'border-gray-800' : 'border-gray-200'}`}>
+              <div className={`flex items-center gap-2 font-bold text-sm ${theme.textAccent}`}>
                 <GitFork size={16} />
                 <span>Create New Branch</span>
               </div>
-              <button type="button" onClick={() => setShowNewBranchModal(false)} className="text-gray-400 hover:text-white">
+              <button type="button" onClick={() => setShowNewBranchModal(false)} className="text-gray-400 hover:text-gray-200">
                 <X size={16} />
               </button>
             </div>
 
-            <p className="text-xs text-gray-400">
-              Branching from <strong className="text-white font-mono">{selectedBranch}</strong> in <strong className="text-white font-mono">{repoInput}</strong>.
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Branching from <strong className="font-mono">{selectedBranch}</strong> in <strong className="font-mono">{repoInput}</strong>.
             </p>
 
             <form onSubmit={(e) => void handleCreateBranch(e)} className="space-y-4 text-xs">
               <div>
-                <label className="block text-gray-300 font-semibold mb-1">Branch Name</label>
+                <label className="block font-semibold mb-1">Branch Name</label>
                 <input
                   type="text"
                   required
@@ -1539,7 +1922,7 @@ export default function CodeStudio() {
                   placeholder="feature/auth-pipeline"
                   value={newBranchName}
                   onChange={(e) => setNewBranchName(e.target.value)}
-                  className="w-full bg-[#0d1117] border border-gray-700 rounded-xl px-3 py-2 text-white font-mono outline-none focus:border-indigo-500"
+                  className={`w-full border rounded-xl px-3 py-2 font-mono outline-none ${controlInputClass}`}
                 />
               </div>
 
@@ -1547,7 +1930,7 @@ export default function CodeStudio() {
                 <button
                   type="button"
                   onClick={() => setShowNewBranchModal(false)}
-                  className="px-4 py-2 text-gray-400 hover:text-white rounded-xl"
+                  className="px-4 py-2 text-gray-500 hover:text-gray-800 dark:hover:text-white rounded-xl"
                 >
                   Cancel
                 </button>
@@ -1565,9 +1948,8 @@ export default function CodeStudio() {
         </div>
       )}
 
-      {/* Lock Lease Warning Ribbon */}
       {isFileLockedByOther && (
-        <div className="bg-amber-950/60 border-b border-amber-800/80 px-4 py-2 flex items-center justify-between text-xs text-amber-300 font-medium">
+        <div className="bg-amber-500/15 border-b border-amber-500/35 px-4 py-2 flex items-center justify-between text-xs text-amber-800 dark:text-amber-300 font-medium shrink-0">
           <div className="flex items-center gap-2">
             <Lock size={14} className="shrink-0" />
             <span>This file is currently checked out with a review lock. Buffer is in read-only mode.</span>
@@ -1575,7 +1957,6 @@ export default function CodeStudio() {
         </div>
       )}
 
-      {/* Main Studio Area */}
       {studioMode === 'workflow' ? (
         <ProjectWorkflowCanvas
           projectId={selectedProjectId || null}
@@ -1586,572 +1967,671 @@ export default function CodeStudio() {
           forceReadOnly={isWorkflowViewLink}
         />
       ) : (
-      <div className="code-studio-workspace flex flex-1 min-h-0 overflow-hidden" data-theme={colorMode}>
-        {fileAction && (
-          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="studio-file-action-title"
-              className="w-full max-w-md rounded-2xl border border-gray-700 bg-[#161b22] p-5 shadow-2xl"
-            >
-              <div className="mb-4 flex items-start justify-between gap-3">
-                <div>
-                  <h2 id="studio-file-action-title" className="text-sm font-bold text-white">
-                    {fileAction === 'new-file' ? 'Create file' : fileAction === 'new-folder' ? 'Create folder' : 'Delete file or folder'}
-                  </h2>
-                  <p className="mt-1 text-[11px] leading-relaxed text-gray-400">
-                    {fileAction === 'new-file'
-                      ? 'New files open as local buffers. Use Push to create them on the selected branch.'
-                      : fileAction === 'new-folder'
-                        ? 'GitHub stores files, not empty folders. A .gitkeep placeholder will be created for this folder.'
-                        : 'This only stages the deletion locally. Push staged deletions to create one GitHub commit.'}
-                  </p>
+        <div className="code-studio-workspace flex flex-1 min-h-0 overflow-hidden bg-transparent" data-theme={colorMode}>
+          {fileAction && (
+            <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+              <section
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="studio-file-action-title"
+                className={`w-full max-w-md rounded-2xl border p-5 shadow-2xl ${
+                  isDark ? 'border-gray-700 bg-[#161b22] text-gray-100' : 'border-gray-200 bg-white text-gray-900'
+                }`}
+              >
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <div>
+                    <h2 id="studio-file-action-title" className="text-sm font-bold">
+                      {fileAction === 'new-file' ? 'Create file' : fileAction === 'new-folder' ? 'Create folder' : 'Delete file or folder'}
+                    </h2>
+                    <p className="mt-1 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
+                      {fileAction === 'new-file'
+                        ? 'New files open as local buffers. Use Push to create them on the selected branch.'
+                        : fileAction === 'new-folder'
+                          ? 'GitHub stores files, not empty folders. A .gitkeep placeholder will be created for this folder.'
+                          : 'This only stages the deletion locally. Push staged deletions to create one GitHub commit.'}
+                    </p>
+                  </div>
+                  <button type="button" onClick={() => setFileAction(null)} aria-label="Close file actions" className="rounded-lg p-1 text-gray-400 hover:bg-gray-800/40">
+                    <X size={15} />
+                  </button>
                 </div>
-                <button type="button" onClick={() => setFileAction(null)} aria-label="Close file actions" className="rounded-lg p-1 text-gray-400 hover:bg-gray-800 hover:text-white">
-                  <X size={15} />
+
+                <form onSubmit={fileAction === 'delete' ? handleStageDelete : handleCreateWorkspacePath} className="space-y-4">
+                  {fileAction === 'delete' ? (
+                    <label className="block space-y-1.5">
+                      <span className="text-[11px] font-semibold">Tracked path</span>
+                      <select
+                        value={fileActionPath}
+                        onChange={(event) => setFileActionPath(event.target.value)}
+                        required
+                        className={`w-full rounded-lg border px-3 py-2 text-xs outline-none ${controlInputClass}`}
+                      >
+                        <option value="">Choose file or folder…</option>
+                        {files.filter((file) => !pendingDeletes.includes(file.path)).map((file) => (
+                          <option key={`file:${file.path}`} value={`file:${file.path}`}>File: {file.path}</option>
+                        ))}
+                        {repositoryFolders.map((folder) => {
+                          const count = files.filter((file) => file.path.startsWith(`${folder}/`) && !pendingDeletes.includes(file.path)).length;
+                          if (!count) return null;
+                          return <option key={`folder:${folder}`} value={`folder:${folder}`}>Folder: {folder} ({count} files)</option>;
+                        })}
+                      </select>
+                    </label>
+                  ) : (
+                    <label className="block space-y-1.5">
+                      <span className="text-[11px] font-semibold">{fileAction === 'new-file' ? 'File path' : 'Folder path'}</span>
+                      <input
+                        autoFocus
+                        value={fileActionPath}
+                        onChange={(event) => setFileActionPath(event.target.value)}
+                        placeholder={fileAction === 'new-file' ? 'src/components/NewComponent.tsx' : 'src/components/new-folder'}
+                        required
+                        className={`w-full rounded-lg border px-3 py-2 font-mono text-xs outline-none ${controlInputClass}`}
+                      />
+                      <span className="block text-[10px] text-gray-500">Path is relative to the repository root on branch {selectedBranch || '—'}.</span>
+                    </label>
+                  )}
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => setFileAction(null)} className="rounded-lg border border-gray-300 dark:border-gray-700 px-3 py-2 text-xs font-semibold">
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={fileAction === 'delete' ? !fileActionPath : !fileActionPath.trim()}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-white disabled:opacity-40 ${
+                        fileAction === 'delete' ? 'bg-rose-700 hover:bg-rose-600' : theme.btnPrimary
+                      }`}
+                    >
+                      {fileAction === 'new-file' ? <FilePlus2 size={13} /> : fileAction === 'new-folder' ? <FolderPlus size={13} /> : <Trash2 size={13} />}
+                      {fileAction === 'delete' ? 'Stage deletion' : 'Create'}
+                    </button>
+                  </div>
+                </form>
+              </section>
+            </div>
+          )}
+
+          {/* File Explorer Sidebar */}
+          <div
+            style={liquidGlassStyle}
+            className={`w-56 md:w-64 border-r flex flex-col shrink-0 min-h-0 ${surfaceBarClass}`}
+          >
+            <div className={`border-b p-2.5 space-y-2 shrink-0 ${isAquaTheme ? 'border-white/25 dark:border-white/10' : isDark ? 'border-gray-800' : 'border-gray-200'}`}>
+              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400">
+                <span>Files ({files.length})</span>
+                <button type="button" onClick={() => void fetchRepoFiles(repoInput, selectedBranch)} className="hover:opacity-80" title="Refresh tree">
+                  <RefreshCw size={12} className={loadingFiles ? 'animate-spin' : ''} />
                 </button>
               </div>
 
-              <form onSubmit={fileAction === 'delete' ? handleStageDelete : handleCreateWorkspacePath} className="space-y-4">
-                {fileAction === 'delete' ? (
-                  <label className="block space-y-1.5">
-                    <span className="text-[11px] font-semibold text-gray-300">Tracked path</span>
-                    <select
-                      value={fileActionPath}
-                      onChange={(event) => setFileActionPath(event.target.value)}
-                      required
-                      className="w-full rounded-lg border border-gray-700 bg-[#0d1117] px-3 py-2 text-xs text-gray-200 outline-none focus:border-rose-500"
-                    >
-                      <option value="">Choose file or folder…</option>
-                      {files.filter((file) => !pendingDeletes.includes(file.path)).map((file) => (
-                        <option key={`file:${file.path}`} value={`file:${file.path}`}>File: {file.path}</option>
-                      ))}
-                      {repositoryFolders.map((folder) => {
-                        const count = files.filter((file) => file.path.startsWith(`${folder}/`) && !pendingDeletes.includes(file.path)).length;
-                        if (!count) return null;
-                        return <option key={`folder:${folder}`} value={`folder:${folder}`}>Folder: {folder} ({count} files)</option>;
-                      })}
-                    </select>
-                    <span className="block text-[10px] text-rose-300/80">
-                      Deleting a folder stages all {fileActionPath.startsWith('folder:')
-                        ? files.filter((file) => file.path.startsWith(`${fileActionPath.slice(7)}/`) && !pendingDeletes.includes(file.path)).length
-                        : 'tracked'} file(s) inside it.
-                    </span>
-                  </label>
-                ) : (
-                  <label className="block space-y-1.5">
-                    <span className="text-[11px] font-semibold text-gray-300">{fileAction === 'new-file' ? 'File path' : 'Folder path'}</span>
-                    <input
-                      autoFocus
-                      value={fileActionPath}
-                      onChange={(event) => setFileActionPath(event.target.value)}
-                      placeholder={fileAction === 'new-file' ? 'src/components/NewComponent.tsx' : 'src/components/new-folder'}
-                      required
-                      className="w-full rounded-lg border border-gray-700 bg-[#0d1117] px-3 py-2 font-mono text-xs text-gray-200 outline-none focus:border-indigo-500"
-                    />
-                    <span className="block text-[10px] text-gray-500">Path is relative to the repository root on branch {selectedBranch || '—'}.</span>
-                  </label>
+              <div style={liquidPillStyle} className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 ${controlInputClass}`}>
+                <Search size={11} className="text-gray-500 shrink-0" />
+                <input
+                  type="search"
+                  value={fileFilter}
+                  onChange={(e) => setFileFilter(e.target.value)}
+                  placeholder="Filter files..."
+                  aria-label="Filter repository files"
+                  className="w-full bg-transparent text-[11px] outline-none"
+                />
+                {fileFilter && (
+                  <button type="button" onClick={() => setFileFilter('')} aria-label="Clear file filter" className="text-gray-400 hover:text-current">
+                    <X size={11} />
+                  </button>
                 )}
-                <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => setFileAction(null)} className="rounded-lg border border-gray-700 px-3 py-2 text-xs font-semibold text-gray-300 hover:bg-gray-800">
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={fileAction === 'delete' ? !fileActionPath : !fileActionPath.trim()}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-white disabled:opacity-40 ${
-                      fileAction === 'delete' ? 'bg-rose-700 hover:bg-rose-600' : 'bg-indigo-600 hover:bg-indigo-500'
-                    }`}
-                  >
-                    {fileAction === 'new-file' ? <FilePlus2 size={13} /> : fileAction === 'new-folder' ? <FolderPlus size={13} /> : <Trash2 size={13} />}
-                    {fileAction === 'delete' ? 'Stage deletion' : 'Create'}
-                  </button>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => { setFileAction('new-file'); setFileActionPath(''); }}
+                  disabled={!selectedBranch}
+                  style={liquidPillStyle}
+                  className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-semibold disabled:opacity-40 ${
+                    isAquaTheme
+                      ? 'text-gray-800 dark:text-gray-200 hover:brightness-105'
+                      : isDark ? 'border-gray-700 text-gray-300 hover:bg-gray-800' : 'border-gray-200 text-gray-700 hover:bg-gray-100'
+                  }`}
+                  title="Create a file"
+                >
+                  <FilePlus2 size={11} /> File
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setFileAction('new-folder'); setFileActionPath(''); }}
+                  disabled={!selectedBranch}
+                  style={liquidPillStyle}
+                  className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-semibold disabled:opacity-40 ${
+                    isAquaTheme
+                      ? 'text-gray-800 dark:text-gray-200 hover:brightness-105'
+                      : isDark ? 'border-gray-700 text-gray-300 hover:bg-gray-800' : 'border-gray-200 text-gray-700 hover:bg-gray-100'
+                  }`}
+                  title="Create a folder"
+                >
+                  <FolderPlus size={11} /> Folder
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFileAction('delete');
+                    setFileActionPath(activeFile ? `file:${activeFile}` : '');
+                  }}
+                  disabled={!files.length}
+                  style={liquidPillStyle}
+                  className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-semibold disabled:opacity-40 ${
+                    isAquaTheme
+                      ? 'text-gray-800 dark:text-gray-200 hover:text-rose-600'
+                      : isDark ? 'border-gray-700 text-gray-300 hover:border-rose-800 hover:text-rose-300' : 'border-gray-200 text-gray-700 hover:border-rose-300 hover:text-rose-700'
+                  }`}
+                  title="Delete a file or folder"
+                >
+                  <Trash2 size={11} /> Delete
+                </button>
+              </div>
+
+              {pendingDeletes.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void handlePushStagedDeletes()}
+                  disabled={isPushingDeletes}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-md bg-rose-700 px-2 py-1.5 text-[10px] font-bold text-white hover:bg-rose-600 disabled:opacity-50"
+                >
+                  {isPushingDeletes ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
+                  Push {pendingDeletes.length} staged deletion{pendingDeletes.length === 1 ? '' : 's'}
+                </button>
+              )}
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-2 space-y-1 custom-scrollbar text-xs min-h-0">
+              {loadingFiles ? (
+                <div className="p-8 text-center text-gray-400">
+                  <Loader2 className={`animate-spin mx-auto mb-2 ${theme.textAccent}`} size={20} />
+                  <span>Loading tree...</span>
                 </div>
-              </form>
-            </section>
-          </div>
-        )}
+              ) : files.length === 0 ? (
+                <div className="p-4 text-center text-gray-500 text-xs">
+                  {selectedBranch ? `No files found on branch ${selectedBranch}.` : 'Select a branch to explore files.'}
+                </div>
+              ) : (
+                <>
+                  {groupedExplorer.rootFiles.map((file) => renderFileRow(file))}
 
-        {/* File Explorer Sidebar */}
-        <div className="w-56 md:w-64 bg-[#161b22] border-r border-gray-800 flex flex-col shrink-0 min-h-0">
-          <div className="border-b border-gray-800 p-2.5 shrink-0">
-            <div className="mb-2 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-gray-400">
-              <span>Files ({files.length})</span>
-              <button type="button" onClick={() => void fetchRepoFiles(repoInput, selectedBranch)} className="hover:text-white" title="Refresh tree">
-                <RefreshCw size={13} className={loadingFiles ? 'animate-spin' : ''} />
-              </button>
+                  {groupedExplorer.sortedFolders.map(([folderPath, folderItems]) => {
+                    const isCollapsed = Boolean(collapsedFolders[folderPath]) && !fileFilter.trim();
+                    return (
+                      <div key={folderPath} className="space-y-0.5 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCollapsedFolders((prev) => ({ ...prev, [folderPath]: !prev[folderPath] }))
+                          }
+                          className={`flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left font-mono text-[11px] font-semibold transition-colors ${
+                            isDark ? 'text-gray-400 hover:bg-gray-800/60 hover:text-gray-200' : 'text-gray-700 hover:bg-white/50 hover:text-gray-900'
+                          }`}
+                        >
+                          {isCollapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+                          {isCollapsed ? <Folder size={12} className="text-amber-500 shrink-0" /> : <FolderOpen size={12} className="text-amber-500 shrink-0" />}
+                          <span className="truncate">{folderPath}</span>
+                          <span className="ml-auto text-[10px] opacity-50">{folderItems.length}</span>
+                        </button>
+                        {!isCollapsed && (
+                          <div className={`ml-2.5 pl-1.5 border-l space-y-0.5 ${isAquaTheme ? 'border-white/40 dark:border-white/15' : isDark ? 'border-gray-800' : 'border-gray-200'}`}>
+                            {folderItems.map((file) =>
+                              renderFileRow(file, file.path.split('/').pop() || file.path)
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </>
+              )}
             </div>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => { setFileAction('new-file'); setFileActionPath(''); }}
-                disabled={!selectedBranch}
-                className="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md border border-gray-700 px-1.5 py-1.5 text-[10px] font-semibold text-gray-300 hover:border-indigo-500/60 hover:bg-indigo-950/30 hover:text-indigo-200 disabled:opacity-40"
-                title="Create a file"
-              >
-                <FilePlus2 size={12} /> File
-              </button>
-              <button
-                type="button"
-                onClick={() => { setFileAction('new-folder'); setFileActionPath(''); }}
-                disabled={!selectedBranch}
-                className="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md border border-gray-700 px-1.5 py-1.5 text-[10px] font-semibold text-gray-300 hover:border-indigo-500/60 hover:bg-indigo-950/30 hover:text-indigo-200 disabled:opacity-40"
-                title="Create a folder"
-              >
-                <FolderPlus size={12} /> Folder
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setFileAction('delete');
-                  setFileActionPath(activeFile ? `file:${activeFile}` : '');
-                }}
-                disabled={!files.length}
-                className="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md border border-gray-700 px-1.5 py-1.5 text-[10px] font-semibold text-gray-300 hover:border-rose-800 hover:bg-rose-950/30 hover:text-rose-300 disabled:opacity-40"
-                title="Delete a file or folder"
-              >
-                <Trash2 size={12} /> Delete
-              </button>
-            </div>
-            {pendingDeletes.length > 0 && (
-              <button
-                type="button"
-                onClick={() => void handlePushStagedDeletes()}
-                disabled={isPushingDeletes}
-                className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-md bg-rose-700/80 px-2 py-1.5 text-[10px] font-bold text-white hover:bg-rose-600 disabled:opacity-50"
-              >
-                {isPushingDeletes ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
-                Push {pendingDeletes.length} staged deletion{pendingDeletes.length === 1 ? '' : 's'}
-              </button>
-            )}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-2 space-y-0.5 custom-scrollbar text-xs min-h-0">
-            {loadingFiles ? (
-              <div className="p-8 text-center text-gray-400">
-                <Loader2 className="animate-spin mx-auto mb-2 text-indigo-400" size={20} />
-                <span>Loading tree...</span>
-              </div>
-            ) : files.length === 0 ? (
-              <div className="p-4 text-center text-gray-400 text-xs">
-                {selectedBranch ? `No files found on branch ${selectedBranch}.` : 'Select a branch to explore files.'}
-              </div>
-            ) : (
-              files.map((file) => {
-                const isPendingDelete = pendingDeletes.includes(file.path);
-                return (
-                  <div key={`${file.path}-${file.sha}`} className="group flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => !isPendingDelete && void loadFileContent(file)}
-                      disabled={isPendingDelete}
-                      className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left truncate transition-colors ${
-                        isPendingDelete
-                          ? 'text-rose-300/70 line-through'
-                          : activeFile === file.path
-                            ? `${theme.bgSubtle} ${theme.textAccent} font-semibold border${theme.borderAccent}/30`
-                            : 'text-gray-300 hover:bg-gray-800/60 hover:text-white'
-                      }`}
-                    >
-                      <FileCode size={14} className={`shrink-0 ${isPendingDelete ? 'text-rose-400/70' : activeFile === file.path ? theme.textAccent : 'text-gray-500'}`} />
-                      <span className="truncate">{file.path}</span>
-                    </button>
-                    {isPendingDelete && (
-                      <button
-                        type="button"
-                        onClick={() => handleUndoStagedDelete(file.path)}
-                        className="rounded p-1 text-gray-500 hover:bg-gray-800 hover:text-white"
-                        title={`Undo deletion of ${file.path}`}
-                        aria-label={`Undo deletion of ${file.path}`}
+          {/* Editor + Multi-Tab Strip + Terminal Workspace */}
+          <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-transparent">
+            <div
+              style={liquidGlassStyle}
+              className={`h-9 border-b flex items-center justify-between px-2 gap-2 overflow-x-auto custom-scrollbar select-none shrink-0 ${surfaceBarClass}`}
+            >
+              <div className="flex items-center gap-1 min-w-0">
+                {openTabs.length === 0 ? (
+                  <span className="text-[11px] text-gray-500 italic px-2">No files open in buffer</span>
+                ) : (
+                  openTabs.map((tab) => {
+                    const isActive = tab.path === activeFile;
+                    const fileName = tab.path.split('/').pop() || tab.path;
+
+                    return (
+                      <div
+                        key={tab.path}
+                        onClick={() => setActiveFile(tab.path)}
+                        style={isAquaTheme && isActive ? liquidPillStyle : undefined}
+                        className={`flex items-center gap-2 px-3 py-1 rounded-t-lg text-xs font-mono cursor-pointer transition-all border-b-2 shrink-0 ${
+                          isActive
+                            ? isAquaTheme
+                              ? 'text-gray-950 dark:text-white border-cyan-500 font-semibold'
+                              : isDark
+                                ? 'bg-[#0d1117] text-white border-indigo-500'
+                                : 'bg-gray-100 text-gray-900 border-indigo-600'
+                            : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 border-transparent'
+                        }`}
                       >
-                        <RotateCcw size={12} />
-                      </button>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-
-        {/* Editor + Multi-Tab Strip + Terminal Workspace */}
-        <div className="flex-1 flex flex-col min-w-0 min-h-0">
-
-          {/* Multi-File Tab Bar */}
-          <div className="h-9 bg-[#161b22] border-b border-gray-800 flex items-center px-2 gap-1 overflow-x-auto custom-scrollbar select-none shrink-0">
-            {openTabs.length === 0 ? (
-              <span className="text-[11px] text-gray-500 italic px-2">No files open in buffer</span>
-            ) : (
-              openTabs.map((tab) => {
-                const isActive = tab.path === activeFile;
-                const fileName = tab.path.split('/').pop() || tab.path;
-
-                return (
-                  <div
-                    key={tab.path}
-                    onClick={() => setActiveFile(tab.path)}
-                    className={`flex items-center gap-2 px-3 py-1 rounded-t-lg text-xs font-mono cursor-pointer transition-all border-b-2 ${
-                      isActive
-                        ? 'bg-[#0d1117] text-white border-indigo-500'
-                        : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/50 border-transparent'
-                    }`}
-                  >
-                    <span>{fileName}</span>
-                    {tab.isDirty && (
-                      <span className="w-2 h-2 rounded-full bg-amber-400" title="Unsaved changes" />
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => handleCloseTab(e, tab.path)}
-                      className="p-0.5 rounded hover:bg-gray-700/60 text-gray-500 hover:text-white"
-                      title="Close tab"
-                    >
-                      <X size={11} />
-                    </button>
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          <div className="flex-1 min-h-0 relative">
-            {loadingContent ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0d1117] z-10 space-y-2">
-                <Loader2 size={24} className={`animate-spin ${theme.textAccent}`} />
-                <span className="text-xs text-gray-400">Reading remote blob...</span>
+                        <span>{fileName}</span>
+                        {tab.isDirty && (
+                          <span className="w-2 h-2 rounded-full bg-amber-400" title="Unsaved changes" />
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => handleCloseTab(e, tab.path)}
+                          className="p-0.5 rounded hover:bg-gray-700/30 text-gray-400 hover:text-current"
+                          title="Close tab"
+                        >
+                          <X size={11} />
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
               </div>
-            ) : null}
 
-            <Editor
-              height="100%"
-              theme={colorMode === 'dark' ? 'vs-dark' : 'light'}
-              language={getLanguageFromPath(activeFile)}
-              value={activeFileContent}
-              onMount={handleEditorDidMount}
-              onChange={(val) => handleContentChange(val || '')}
-              options={{
-                fontSize: 13,
-                minimap: { enabled: true },
-                scrollBeyondLastLine: false,
-                automaticLayout: true,
-                readOnly: isFileLockedByOther || !activeFile,
-                tabSize: 2,
-              }}
+              {activeTab?.isDirty && (
+                <button
+                  type="button"
+                  onClick={handleRevertActiveTab}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/15 shrink-0"
+                  title="Revert unsaved edits to original content"
+                >
+                  <RotateCcw size={11} />
+                  <span>Revert</span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex-1 min-h-0 relative">
+              {loadingContent ? (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-xs z-10 space-y-2">
+                  <Loader2 size={24} className={`animate-spin ${theme.textAccent}`} />
+                  <span className="text-xs text-gray-200">Reading remote blob...</span>
+                </div>
+              ) : null}
+
+              <Editor
+                height="100%"
+                theme={isDark ? 'vs-dark' : 'light'}
+                language={getLanguageFromPath(activeFile)}
+                value={activeFileContent}
+                onMount={handleEditorDidMount}
+                onChange={(val) => handleContentChange(val || '')}
+                options={{
+                  fontSize: 13,
+                  minimap: { enabled: true },
+                  scrollBeyondLastLine: false,
+                  automaticLayout: true,
+                  readOnly: isFileLockedByOther || !activeFile,
+                  tabSize: 2,
+                }}
+              />
+            </div>
+
+            <StudioTerminal
+              isOpen={isTerminalOpen}
+              onToggle={() => setIsTerminalOpen(!isTerminalOpen)}
+              activeCode={activeFileContent}
+              activeFilePath={activeFile}
+              openFiles={openTabs.map((t) => ({
+                path: t.path,
+                content: t.content,
+                isDirty: t.isDirty,
+              }))}
+              repo={repoInput}
+              branch={selectedBranch}
+              onRunPreview={() => setIsSplitPreviewOpen(true)}
+              onPushFile={handleCommitAndPush}
             />
           </div>
 
-          {/* Interactive Sandboxed Terminal CLI */}
-          <StudioTerminal
-            isOpen={isTerminalOpen}
-            onToggle={() => setIsTerminalOpen(!isTerminalOpen)}
-            activeCode={activeFileContent}
-            activeFilePath={activeFile}
-          />
-        </div>
-
-        {/* AI Assistant Side Drawer */}
-        {showAiDrawer && (
-          <>
-          <div
-            role="separator"
-            aria-label="Resize code assistant"
-            aria-orientation="vertical"
-            aria-valuemin={320}
-            aria-valuemax={720}
-            aria-valuenow={assistantWidth}
-            tabIndex={0}
-            onPointerDown={(event) => {
-              event.preventDefault();
-              setIsResizingAssistant(true);
-            }}
-            onKeyDown={(event) => {
-              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-              event.preventDefault();
-              setAssistantWidth((width) => Math.min(720, Math.max(320, width + (event.key === 'ArrowLeft' ? -24 : 24))));
-            }}
-            className="group flex w-2 shrink-0 cursor-col-resize items-center justify-center border-l border-gray-800 bg-[#161b22] text-gray-600 hover:text-purple-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-            title="Drag to resize. Use arrow keys for precise resizing."
-          >
-            <GripVertical size={14} />
-          </div>
-          <div
-            style={{ width: `${assistantWidth}px`, maxWidth: '70vw' }}
-            className={`flex shrink-0 flex-col border-l border-gray-800 bg-[#161b22] shadow-2xl min-h-0 ${isResizingAssistant ? 'select-none' : 'animate-in slide-in-from-right-10 duration-200'}`}
-          >
-            <div className="p-3.5 border-b border-gray-800 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2 text-purple-400 text-xs font-bold">
-                <Bot size={16} />
-                <span>Code Assistant</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="hidden text-[9px] text-gray-500 sm:inline">{assistantWidth}px</span>
-                <button type="button" onClick={() => setShowAiDrawer(false)} aria-label="Close code assistant" className="text-gray-400 hover:text-white">
-                  <X size={16} />
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-1 border-b border-gray-800 p-2">
-              <button
-                type="button"
-                onClick={() => setAiEditMode(false)}
-                aria-pressed={!aiEditMode}
-                className={`rounded-lg px-2 py-2 text-[11px] font-semibold ${!aiEditMode ? 'bg-gray-700 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200'}`}
+          {isSplitPreviewOpen && (
+            <>
+              <div
+                role="separator"
+                aria-label="Resize live preview pane"
+                aria-orientation="vertical"
+                aria-valuemin={300}
+                aria-valuemax={760}
+                aria-valuenow={previewPaneWidth}
+                tabIndex={0}
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  setIsResizingPreview(true);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+                  event.preventDefault();
+                  setPreviewPaneWidth((w) =>
+                    Math.min(760, Math.max(300, w + (event.key === 'ArrowLeft' ? 24 : -24)))
+                  );
+                }}
+                className={`group flex w-2 shrink-0 cursor-col-resize items-center justify-center border-l focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                  isDark ? 'border-gray-800 bg-[#161b22] text-gray-600 hover:text-emerald-300' : 'border-white/50 bg-white/30 text-gray-400 hover:text-emerald-600'
+                }`}
+                title="Drag to resize Live Preview. Use left/right arrow keys for fine control."
               >
-                Ask questions
-              </button>
-              <button
-                type="button"
-                onClick={() => setAiEditMode(true)}
-                aria-pressed={aiEditMode}
-                className={`flex items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-semibold ${aiEditMode ? 'bg-purple-600/30 text-purple-200' : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200'}`}
+                <GripVertical size={14} />
+              </div>
+              <div
+                style={{ width: `${previewPaneWidth}px`, maxWidth: '58vw' }}
+                className={`flex shrink-0 flex-col min-h-0 bg-transparent ${isResizingPreview ? 'select-none' : ''}`}
               >
-                <WandSparkles size={13} /> Edit files
-              </button>
-            </div>
+                <CodeLivePreview
+                  embedded
+                  filePath={activeFile}
+                  code={activeFileContent}
+                  openFiles={openTabs.map((t) => ({ path: t.path, content: t.content }))}
+                  repo={repoInput}
+                  branch={selectedBranch}
+                  onCloseEmbedded={() => setIsSplitPreviewOpen(false)}
+                />
+              </div>
+            </>
+          )}
 
-            {aiEditMode && (
-              <section className="border-b border-gray-800 bg-[#11161e]">
-                <div className="flex items-center justify-between gap-2 px-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-bold text-gray-200">Edit context <span className="ml-1 font-normal text-gray-500">{contextPaths.length}/5 files</span></p>
-                    <p className="mt-0.5 truncate text-[9px] text-gray-500">
-                      {contextPaths.length ? contextPaths.join(', ') : 'Select tracked files to give the assistant context'}
-                    </p>
+          {showAiDrawer && (
+            <>
+              <div
+                role="separator"
+                aria-label="Resize code assistant"
+                aria-orientation="vertical"
+                aria-valuemin={320}
+                aria-valuemax={720}
+                aria-valuenow={assistantWidth}
+                tabIndex={0}
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  setIsResizingAssistant(true);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+                  event.preventDefault();
+                  setAssistantWidth((width) => Math.min(720, Math.max(320, width + (event.key === 'ArrowLeft' ? -24 : 24))));
+                }}
+                className={`group flex w-2 shrink-0 cursor-col-resize items-center justify-center border-l focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
+                  isDark ? 'border-gray-800 bg-[#161b22] text-gray-600 hover:text-purple-300' : 'border-gray-200 bg-gray-100 text-gray-400 hover:text-purple-600'
+                }`}
+                title="Drag to resize. Use arrow keys for precise resizing."
+              >
+                <GripVertical size={14} />
+              </div>
+              <div
+                style={{ width: `${assistantWidth}px`, maxWidth: '60vw', ...(liquidGlassStyle || {}) }}
+                className={`flex shrink-0 flex-col border-l shadow-2xl min-h-0 ${
+                  isAquaTheme ? '' : isDark ? 'border-gray-800 bg-[#161b22]' : 'border-gray-200 bg-white'
+                } ${isResizingAssistant ? 'select-none' : 'animate-in slide-in-from-right-10 duration-200'}`}
+              >
+                <div className={`p-3 border-b flex items-center justify-between shrink-0 ${isDark ? 'border-gray-800' : 'border-gray-200/70'}`}>
+                  <div className="flex items-center gap-2 text-purple-600 dark:text-purple-400 text-xs font-bold">
+                    <Bot size={15} />
+                    <span>Code Assistant</span>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {activeFile && !contextPaths.includes(activeFile) && !isAssistantExcludedPath(activeFile) && (
-                      <button
-                        type="button"
-                        disabled={contextPaths.length >= 5}
-                        onClick={() => setContextPaths((current) => [...current, activeFile])}
-                        className="rounded-md px-2 py-1 text-[9px] font-semibold text-purple-300 hover:bg-purple-950/40 disabled:opacity-40"
-                      >
-                        + Current file
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      aria-expanded={isContextPickerOpen}
-                      aria-label={isContextPickerOpen ? 'Collapse edit context picker' : 'Expand edit context picker'}
-                      onClick={() => setIsContextPickerOpen((open) => !open)}
-                      className="rounded-md p-1 text-gray-400 hover:bg-gray-800 hover:text-white"
-                    >
-                      <ChevronDown size={14} className={isContextPickerOpen ? '' : '-rotate-90'} />
+                  <div className="flex items-center gap-2">
+                    <span className="hidden text-[9px] text-gray-400 sm:inline">{assistantWidth}px</span>
+                    <button type="button" onClick={() => setShowAiDrawer(false)} aria-label="Close code assistant" className="text-gray-400 hover:text-current">
+                      <X size={15} />
                     </button>
                   </div>
                 </div>
-                {isContextPickerOpen && (
-                <div className="border-t border-gray-800/80 p-3">
-                <p className="mb-2 text-[10px] leading-relaxed text-gray-500">
-                  Choose tracked files or filter by a folder path. Selected source is sent to the configured AI provider. Approved edits stay local until you push.
-                </p>
-                <label className="relative mb-2 block">
-                  <Search size={12} className="absolute left-2.5 top-2.5 text-gray-500" />
-                  <input
-                    type="search"
-                    value={contextSearch}
-                    onChange={(event) => setContextSearch(event.target.value)}
-                    aria-label="Filter repository files by name or folder"
-                    placeholder="Filter files or folder (src/components/)"
-                    className="w-full rounded-lg border border-gray-700 bg-[#0d1117] py-2 pl-8 pr-2 text-[10px] text-gray-200 outline-none focus:border-purple-500"
-                  />
-                </label>
-                {contextSearch.includes('/') && filteredContextFiles.length > 0 && (
+
+                <div className={`grid grid-cols-2 gap-1 border-b p-2 ${isDark ? 'border-gray-800' : 'border-gray-200/70'}`}>
                   <button
                     type="button"
-                    onClick={() => {
-                      const remaining = Math.max(0, 5 - contextPaths.length);
-                      const additions = filteredContextFiles
-                        .filter((file) => !contextPaths.includes(file.path))
-                        .slice(0, remaining)
-                        .map((file) => file.path);
-                      setContextPaths((current) => [...current, ...additions]);
-                      if (filteredContextFiles.length - additions.length > 0) {
-                        toast.info('Context is limited to five files per edit request.');
-                      }
-                    }}
-                    disabled={contextPaths.length >= 5}
-                    className="mb-2 w-full rounded-lg border border-purple-800/60 bg-purple-950/30 px-2 py-1.5 text-left text-[10px] font-semibold text-purple-300 hover:bg-purple-900/40 disabled:opacity-40"
-                  >
-                    Select matching files in this path
-                  </button>
-                )}
-                <div className="max-h-36 space-y-0.5 overflow-y-auto rounded-lg border border-gray-800 p-1">
-                  {filteredContextFiles.map((file) => (
-                    <label key={`${file.path}-${file.sha}`} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 hover:bg-gray-800">
-                      <input
-                        type="checkbox"
-                        checked={contextPaths.includes(file.path)}
-                        disabled={!contextPaths.includes(file.path) && contextPaths.length >= 5}
-                        onChange={(event) => {
-                          if (event.target.checked) {
-                            if (contextPaths.length >= 5) {
-                              toast.info('Choose at most five files for each edit request.');
-                              return;
-                            }
-                            setContextPaths((current) => [...current, file.path]);
-                          } else {
-                            setContextPaths((current) => current.filter((path) => path !== file.path));
-                          }
-                        }}
-                        className="accent-purple-500"
-                      />
-                      <span className="truncate font-mono text-[10px] text-gray-300">{file.path}</span>
-                    </label>
-                  ))}
-                  {filteredContextFiles.length === 0 && (
-                    <p className="px-2 py-3 text-center text-[10px] text-gray-500">
-                      {loadingFiles ? 'Loading repository files…' : 'No tracked files match this filter.'}
-                    </p>
-                  )}
-                </div>
-                </div>
-                )}
-              </section>
-            )}
-
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar min-h-0 text-xs">
-              {messages.length === 0 ? (
-                <div className="text-center py-12 text-gray-500 space-y-2">
-                  <Sparkles size={28} className="mx-auto text-purple-400/50" />
-                  <p className="text-xs">
-                    {aiEditMode
-                      ? 'Describe what to change. The assistant prepares a multi-file diff for review before it touches your workspace buffers.'
-                      : `Ask the assistant to refactor, write unit tests, or explain ${activeFile || 'your code'}.`}
-                  </p>
-                </div>
-              ) : (
-                messages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`flex items-start gap-2.5 ${
-                      msg.sender === 'user' ? 'justify-end' : 'justify-start'
+                    onClick={() => setAiEditMode(false)}
+                    aria-pressed={!aiEditMode}
+                    className={`rounded-lg px-2 py-1.5 text-[11px] font-semibold ${
+                      !aiEditMode
+                        ? isDark ? 'bg-gray-700 text-white' : 'bg-white/80 text-gray-900 shadow-2xs'
+                        : 'text-gray-600 dark:text-gray-400 hover:text-current'
                     }`}
                   >
-                    {msg.sender === 'assistant' && (
-                      <div className="w-7 h-7 rounded-lg bg-purple-600/20 text-purple-400 border border-purple-500/30 flex items-center justify-center shrink-0 mt-0.5">
-                        <Bot size={14} />
+                    Ask questions
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAiEditMode(true)}
+                    aria-pressed={aiEditMode}
+                    className={`flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold ${
+                      aiEditMode ? 'bg-purple-600/25 text-purple-700 dark:text-purple-200' : 'text-gray-600 dark:text-gray-400 hover:text-current'
+                    }`}
+                  >
+                    <WandSparkles size={12} /> Edit files
+                  </button>
+                </div>
+
+                {aiEditMode && (
+                  <section className={`border-b ${isDark ? 'border-gray-800 bg-[#11161e]' : 'border-gray-200/70 bg-white/25'}`}>
+                    <div className="flex items-center justify-between gap-2 px-3 py-2">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-bold">
+                          Edit context <span className="ml-1 font-normal text-gray-500">{contextPaths.length}/5 files</span>
+                        </p>
+                        <p className="mt-0.5 truncate text-[9px] text-gray-500">
+                          {contextPaths.length ? contextPaths.join(', ') : 'Select tracked files'}
+                        </p>
                       </div>
-                    )}
-
-                    <div
-                      className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
-                        msg.sender === 'user'
-                          ? 'bg-purple-600 text-white shadow-sm'
-                          : 'bg-[#0d1117] border border-gray-800 text-gray-200 shadow-sm'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3 mb-1">
-                        <span className="font-bold text-[10px] opacity-75">
-                          {msg.sender === 'user' ? 'You' : 'Assistant'}
-                        </span>
-                        <div className="flex items-center gap-1">
-                          <span className="text-[9px] opacity-50 font-mono mr-1">{msg.timestamp}</span>
-
-                          {msg.sender === 'assistant' && (
-                            <>
-                              {!aiEditMode && activeFile && !isAssistantExcludedPath(activeFile) && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleApplySnippetToEditor(msg.text)}
-                                  className="px-1.5 py-0.5 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/20 rounded flex items-center gap-1 text-[10px] font-semibold"
-                                  title="Insert or replace active editor buffer"
-                                >
-                                  <ArrowDownToLine size={10} />
-                                  <span>Apply</span>
-                                </button>
-                              )}
-
-                              <button
-                                type="button"
-                                onClick={() => copyMessageText(msg.id, msg.text)}
-                                className="opacity-60 hover:opacity-100 transition-opacity p-0.5"
-                                title="Copy response"
-                              >
-                                {copiedId === msg.id ? (
-                                  <Check size={11} className="text-emerald-400" />
-                                ) : (
-                                  <Copy size={11} />
-                                )}
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="whitespace-pre-wrap font-sans text-[11px] leading-relaxed">
-                        {msg.text}
+                      <div className="flex shrink-0 items-center gap-1">
+                        {activeFile && !contextPaths.includes(activeFile) && !isAssistantExcludedPath(activeFile) && (
+                          <button
+                            type="button"
+                            disabled={contextPaths.length >= 5}
+                            onClick={() => setContextPaths((current) => [...current, activeFile])}
+                            className="rounded-md px-2 py-1 text-[9px] font-semibold text-purple-700 dark:text-purple-300 hover:bg-purple-500/10 disabled:opacity-40"
+                          >
+                            + Current file
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          aria-expanded={isContextPickerOpen}
+                          aria-label={isContextPickerOpen ? 'Collapse edit context picker' : 'Expand edit context picker'}
+                          onClick={() => setIsContextPickerOpen((open) => !open)}
+                          className="rounded-md p-1 text-gray-500 hover:text-current"
+                        >
+                          <ChevronDown size={14} className={isContextPickerOpen ? '' : '-rotate-90'} />
+                        </button>
                       </div>
                     </div>
-
-                    {msg.sender === 'user' && (
-                      <div className="w-7 h-7 rounded-lg bg-gray-800 border border-gray-700 flex items-center justify-center shrink-0 mt-0.5 overflow-hidden">
-                        {user?.avatar ? (
-                          <img src={user.avatar} alt="You" className="w-full h-full object-cover" />
-                        ) : (
-                          <User size={13} className="text-gray-300" />
-                        )}
+                    {isContextPickerOpen && (
+                      <div className={`border-t p-3 ${isDark ? 'border-gray-800/80' : 'border-gray-200/70'}`}>
+                        <label className="relative mb-2 block">
+                          <Search size={12} className="absolute left-2.5 top-2.5 text-gray-400" />
+                          <input
+                            type="search"
+                            value={contextSearch}
+                            onChange={(event) => setContextSearch(event.target.value)}
+                            aria-label="Filter repository files by name or folder"
+                            placeholder="Filter files or folder (src/components/)"
+                            className={`w-full rounded-lg border py-1.5 pl-8 pr-2 text-[10px] outline-none ${controlInputClass}`}
+                          />
+                        </label>
+                        <div className={`max-h-36 space-y-0.5 overflow-y-auto rounded-lg border p-1 ${isDark ? 'border-gray-800' : 'border-white/60'}`}>
+                          {filteredContextFiles.map((file) => (
+                            <label key={`${file.path}-${file.sha}`} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 hover:bg-purple-500/10">
+                              <input
+                                type="checkbox"
+                                checked={contextPaths.includes(file.path)}
+                                disabled={!contextPaths.includes(file.path) && contextPaths.length >= 5}
+                                onChange={(event) => {
+                                  if (event.target.checked) {
+                                    if (contextPaths.length >= 5) {
+                                      toast.info('Choose at most five files for each edit request.');
+                                      return;
+                                    }
+                                    setContextPaths((current) => [...current, file.path]);
+                                  } else {
+                                    setContextPaths((current) => current.filter((path) => path !== file.path));
+                                  }
+                                }}
+                                className="accent-purple-500"
+                              />
+                              <span className="truncate font-mono text-[10px]">{file.path}</span>
+                            </label>
+                          ))}
+                        </div>
                       </div>
                     )}
-                  </div>
-                ))
-              )}
+                  </section>
+                )}
 
-              {aiLoading && (
-                <div className="flex items-center gap-2 text-xs text-purple-400 py-1">
-                  <Loader2 size={14} className="animate-spin" />
-                  <span>Thinking & analyzing context...</span>
+                <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar min-h-0 text-xs">
+                  {messages.length === 0 ? (
+                    <div className="text-center py-12 text-gray-500 space-y-2">
+                      <Sparkles size={26} className="mx-auto text-purple-400/70" />
+                      <p className="text-xs">
+                        {aiEditMode
+                          ? 'Describe changes across selected files for diff review.'
+                          : `Ask about ${activeFile || 'your active file'}.`}
+                      </p>
+                    </div>
+                  ) : (
+                    messages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        className={`flex items-start gap-2.5 ${
+                          msg.sender === 'user' ? 'justify-end' : 'justify-start'
+                        }`}
+                      >
+                        {msg.sender === 'assistant' && (
+                          <div className="w-7 h-7 rounded-lg bg-purple-600/20 text-purple-600 dark:text-purple-400 border border-purple-500/30 flex items-center justify-center shrink-0 mt-0.5">
+                            <Bot size={14} />
+                          </div>
+                        )}
+
+                        <div
+                          style={isAquaTheme && msg.sender === 'assistant' ? liquidPillStyle : undefined}
+                          className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                            msg.sender === 'user'
+                              ? 'bg-purple-600 text-white shadow-xs'
+                              : isAquaTheme
+                                ? 'border text-gray-900 dark:text-gray-100'
+                                : isDark
+                                  ? 'bg-[#0d1117] border border-gray-800 text-gray-200'
+                                  : 'bg-gray-100 border border-gray-200 text-gray-800'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-3 mb-1">
+                            <span className="font-bold text-[10px] opacity-75">
+                              {msg.sender === 'user' ? 'You' : 'Assistant'}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <span className="text-[9px] opacity-50 font-mono mr-1">{msg.timestamp}</span>
+                              {msg.sender === 'assistant' && (
+                                <>
+                                  {!aiEditMode && activeFile && !isAssistantExcludedPath(activeFile) && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleApplySnippetToEditor(msg.text)}
+                                      className="px-1.5 py-0.5 bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-400 border border-indigo-500/25 rounded flex items-center gap-1 text-[10px] font-semibold"
+                                      title="Insert or replace active editor buffer"
+                                    >
+                                      <ArrowDownToLine size={10} />
+                                      <span>Apply</span>
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => copyMessageText(msg.id, msg.text)}
+                                    className="opacity-60 hover:opacity-100 transition-opacity p-0.5"
+                                    title="Copy response"
+                                  >
+                                    {copiedId === msg.id ? (
+                                      <Check size={11} className="text-emerald-500" />
+                                    ) : (
+                                      <Copy size={11} />
+                                    )}
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          <div className="whitespace-pre-wrap font-sans text-[11px] leading-relaxed">
+                            {msg.text}
+                          </div>
+                        </div>
+
+                        {msg.sender === 'user' && (
+                          <div className="w-7 h-7 rounded-lg bg-gray-200 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 flex items-center justify-center shrink-0 mt-0.5 overflow-hidden">
+                            {user?.avatar ? (
+                              <img src={user.avatar} alt="You" className="w-full h-full object-cover" />
+                            ) : (
+                              <User size={13} />
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  )}
+
+                  {aiLoading && (
+                    <div className="flex items-center gap-2 text-xs text-purple-600 dark:text-purple-400 py-1">
+                      <Loader2 size={14} className="animate-spin" />
+                      <span>Thinking & analyzing context...</span>
+                    </div>
+                  )}
+                  <div ref={chatBottomRef} />
                 </div>
-              )}
-              <div ref={chatBottomRef} />
-            </div>
 
-            <form onSubmit={(e) => void handleAskAi(e)} className="space-y-2 border-t border-gray-800 bg-[#0d1117] p-3 shrink-0">
-              <div className="flex flex-wrap gap-1">
-                {(aiEditMode
-                  ? ['Fix bugs in these files', 'Add tests for this code', 'Refactor for readability']
-                  : ['Explain this file', 'Find potential bugs', 'Write unit tests']
-                ).map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    type="button"
-                    onClick={() => setAiPrompt(suggestion)}
-                    className="rounded-full border border-gray-800 px-2 py-1 text-[9px] text-gray-400 transition hover:border-purple-700/70 hover:bg-purple-950/30 hover:text-purple-200"
-                  >
-                    {suggestion}
-                  </button>
-                ))}
-              </div>
-              <div className="relative">
-                <textarea
-                  rows={aiEditMode ? 3 : 2}
-                  value={aiPrompt}
-                  onChange={(e) => setAiPrompt(e.target.value)}
-                  aria-label={aiEditMode ? 'Describe the code changes to make' : 'Ask a coding question'}
-                  placeholder={aiEditMode ? 'Describe the changes you want across the selected files…' : 'Ask a technical question…'}
-                  className="w-full resize-none bg-[#161b22] border border-gray-800 rounded-xl pl-3 pr-10 py-2.5 text-xs text-white outline-none focus:border-purple-500"
-                />
-                <button
-                  type="submit"
-                  disabled={aiLoading || !aiPrompt.trim() || (aiEditMode && contextPaths.length === 0)}
-                  aria-label={aiEditMode ? 'Generate file edits for review' : 'Send question'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-purple-400 hover:text-purple-300 disabled:opacity-40"
+                <form
+                  onSubmit={(e) => void handleAskAi(e)}
+                  style={liquidGlassStyle}
+                  className={`space-y-2 border-t p-3 shrink-0 ${
+                    isAquaTheme ? '' : isDark ? 'border-gray-800 bg-[#0d1117]' : 'border-gray-200 bg-gray-50'
+                  }`}
                 >
-                  {aiLoading ? <Loader2 size={14} className="animate-spin" /> : aiEditMode ? <WandSparkles size={14} /> : <Send size={14} />}
-                </button>
+                  <div className="flex flex-wrap gap-1">
+                    {(aiEditMode
+                      ? ['Fix bugs in these files', 'Add tests for this code', 'Refactor for readability']
+                      : ['Explain this file', 'Find potential bugs', 'Write unit tests']
+                    ).map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        onClick={() => setAiPrompt(suggestion)}
+                        style={liquidPillStyle}
+                        className={`rounded-full border px-2 py-0.5 text-[9px] transition ${
+                          isAquaTheme
+                            ? 'text-gray-800 dark:text-gray-200 hover:brightness-105'
+                            : isDark
+                              ? 'border-gray-800 text-gray-400 hover:border-purple-700/70 hover:text-purple-200'
+                              : 'border-gray-200 bg-white text-gray-600 hover:border-purple-300'
+                        }`}
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="relative">
+                    <textarea
+                      rows={aiEditMode ? 3 : 2}
+                      value={aiPrompt}
+                      onChange={(e) => setAiPrompt(e.target.value)}
+                      aria-label={aiEditMode ? 'Describe the code changes to make' : 'Ask a coding question'}
+                      placeholder={aiEditMode ? 'Describe changes across selected files…' : 'Ask a technical question…'}
+                      className={`w-full resize-none border rounded-xl pl-3 pr-10 py-2 text-xs outline-none ${controlInputClass}`}
+                    />
+                    <button
+                      type="submit"
+                      disabled={aiLoading || !aiPrompt.trim() || (aiEditMode && contextPaths.length === 0)}
+                      aria-label={aiEditMode ? 'Generate file edits for review' : 'Send question'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-purple-600 dark:text-purple-400 hover:opacity-80 disabled:opacity-40"
+                    >
+                      {aiLoading ? <Loader2 size={14} className="animate-spin" /> : aiEditMode ? <WandSparkles size={14} /> : <Send size={14} />}
+                    </button>
+                  </div>
+                </form>
               </div>
-              {aiEditMode && (
-                <p className="text-[9px] text-gray-500">
-                  {contextPaths.length ? 'Review and allow changes per file; nothing is pushed to GitHub automatically.' : 'Select at least one tracked file above.'}
-                </p>
-              )}
-            </form>
-          </div>
-          </>
-        )}
-      </div>
+            </>
+          )}
+        </div>
       )}
 
       {/* Monaco Diff Modal */}

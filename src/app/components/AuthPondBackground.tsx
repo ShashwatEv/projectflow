@@ -50,14 +50,14 @@ export default function AuthPondBackground({ loaderLayout = false }: { loaderLay
     const fish: Koi[] = Array.from({ length: 7 }, (_, index) => ({
       x: loaderLayout
         ? (LOADER_FISH_POSITIONS[index]?.x ?? 0.5)
-        : 0.22 + ((index * 0.19) % 0.6),
+        : 0.18 + ((index * 0.17) % 0.64),
       y: loaderLayout
         ? (LOADER_FISH_POSITIONS[index]?.y ?? 0.5)
-        : 0.38 + ((index * 0.13) % 0.49),
+        : 0.28 + ((index * 0.14) % 0.56),
       angle: index * 1.9,
-      size: index < 3 ? 1 : 0.68,
+      size: index < 4 ? 1.08 : 0.76,
       phase: index * 2.3,
-      speed: 1,
+      speed: 1.05,
       color: KOI_COLORS[index % KOI_COLORS.length] ?? '#df602e',
     }));
 
@@ -84,7 +84,7 @@ export default function AuthPondBackground({ loaderLayout = false }: { loaderLay
     };
 
     const drawFish = (koi: Koi, index: number) => {
-      const depth = 0.87 + Math.sin(time * 0.35 + koi.phase) * 0.1;
+      const depth = 0.88 + Math.sin(time * 0.35 + koi.phase) * 0.1;
       const scale = Math.min(width / 470, 1.35) * koi.size * depth;
 
       context.save();
@@ -99,7 +99,7 @@ export default function AuthPondBackground({ loaderLayout = false }: { loaderLay
         0,
         48,
         13,
-        isDark ? 'rgba(0, 0, 0, 0.72)' : 'rgba(12, 38, 31, 0.52)',
+        isDark ? 'rgba(0, 0, 0, 0.72)' : 'rgba(12, 42, 36, 0.56)',
       );
       context.restore();
 
@@ -119,9 +119,9 @@ export default function AuthPondBackground({ loaderLayout = false }: { loaderLay
       context.quadraticCurveTo(-18, -4, -34, -21);
       context.quadraticCurveTo(-25, 0, -34, 21);
       context.quadraticCurveTo(-16, 5, 5, 0);
-      context.fillStyle = '#e4d9b5b0';
+      context.fillStyle = isDark ? '#e4d9b5b0' : '#f7efd4d9';
       context.fill();
-      context.strokeStyle = '#fff5d057';
+      context.strokeStyle = isDark ? '#fff5d057' : '#355e5466';
       context.lineWidth = 0.8;
       for (let ray = -2; ray <= 2; ray += 1) {
         context.beginPath();
@@ -139,7 +139,7 @@ export default function AuthPondBackground({ loaderLayout = false }: { loaderLay
         context.moveTo(9, 7);
         context.quadraticCurveTo(-5, 34, -21, 24);
         context.quadraticCurveTo(-16, 12, -10, 7);
-        context.fillStyle = '#e8dac08a';
+        context.fillStyle = isDark ? '#e8dac08a' : '#f4ead2b8';
         context.fill();
         context.restore();
       }
@@ -161,7 +161,7 @@ export default function AuthPondBackground({ loaderLayout = false }: { loaderLay
       body.addColorStop(1, '#8e9984');
       traceBody();
       context.save();
-      context.shadowColor = isDark ? 'rgba(0, 0, 0, 0.72)' : 'rgba(12, 38, 31, 0.48)';
+      context.shadowColor = isDark ? 'rgba(0, 0, 0, 0.72)' : 'rgba(12, 38, 31, 0.52)';
       context.shadowBlur = 10 + (1 - depth) * 8;
       context.shadowOffsetX = 3;
       context.shadowOffsetY = 8;
@@ -194,7 +194,7 @@ export default function AuthPondBackground({ loaderLayout = false }: { loaderLay
         ellipse(-22, 6, 5, 7, '#343b35');
       }
 
-      context.strokeStyle = '#766f4224';
+      context.strokeStyle = '#766f4228';
       context.lineWidth = 0.7;
       for (let x = -25; x < 30; x += 6) {
         for (let y = -10; y < 14; y += 6) {
@@ -210,6 +210,14 @@ export default function AuthPondBackground({ loaderLayout = false }: { loaderLay
       context.fillStyle = sheen;
       traceBody();
       context.fill();
+
+      // Subtle rim edge so white/gold koi remain crisp over light glass surfaces
+      if (!isDark) {
+        context.strokeStyle = 'rgba(22, 62, 54, 0.34)';
+        context.lineWidth = 1.1;
+        traceBody();
+        context.stroke();
+      }
       context.restore();
 
       context.beginPath();
@@ -256,9 +264,9 @@ export default function AuthPondBackground({ loaderLayout = false }: { loaderLay
         water.addColorStop(0.42, '#174149');
         water.addColorStop(1, '#0b1c25');
       } else {
-        water.addColorStop(0, '#dce7d8');
-        water.addColorStop(0.37, '#9bbbad');
-        water.addColorStop(1, '#315f58');
+        water.addColorStop(0, '#c6dcd2');
+        water.addColorStop(0.42, '#86b0a6');
+        water.addColorStop(1, '#2b5952');
       }
       context.fillStyle = water;
       context.fillRect(0, 0, width, height);
@@ -266,11 +274,11 @@ export default function AuthPondBackground({ loaderLayout = false }: { loaderLay
       for (let index = 0; index < 100; index += 1) {
         const x = ((Math.sin(index * 35.7) + 1) / 2) * width;
         const y = ((Math.cos(index * 17.3) + 1) / 2) * height;
-        if (y < height * 0.32) continue;
+        if (y < height * 0.26) continue;
         const radius = 4 + (index % 11);
         const stone = context.createRadialGradient(x - 3, y - 4, 1, x, y, radius);
-        stone.addColorStop(0, isDark ? '#bdc4a620' : '#bdc4a64a');
-        stone.addColorStop(1, isDark ? '#294f4938' : '#294f492b');
+        stone.addColorStop(0, isDark ? '#bdc4a620' : '#bdc4a652');
+        stone.addColorStop(1, isDark ? '#294f4938' : '#294f4933');
         context.beginPath();
         context.ellipse(x, y, radius, radius * 0.7, 0, 0, Math.PI * 2);
         context.fillStyle = stone;
@@ -282,14 +290,14 @@ export default function AuthPondBackground({ loaderLayout = false }: { loaderLay
         context.beginPath();
         for (let x = -30; x <= width + 30; x += 8) {
           const y =
-            height * 0.24 +
+            height * 0.22 +
             row * 36 +
             Math.sin(x * 0.019 + time * 0.24 + row) * 18 +
             Math.sin(x * 0.04 - time * 0.2) * 9;
           if (x === -30) context.moveTo(x, y);
           else context.lineTo(x, y);
         }
-        context.strokeStyle = isDark ? '#e6ffdf12' : '#e6ffdf35';
+        context.strokeStyle = isDark ? '#e6ffdf12' : '#f2fff048';
         context.stroke();
       }
 

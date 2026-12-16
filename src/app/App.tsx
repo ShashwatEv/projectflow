@@ -46,6 +46,7 @@ const Timesheets = lazy(() => import('./pages/Timesheets'));
 const Messages = lazy(() => import('./pages/Messages'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
 const CodeStudio = lazy(() => import('./pages/CodeStudio'));
+const CodeLivePreview = lazy(() => import('./pages/CodeLivePreview'));
 const SprintPlanner = lazy(() => import('./pages/SprintPlanner'));
 const ApiDocs = lazy(() => import('./pages/ApiDocs'));
 const Retrospectives = lazy(() => import('./pages/Retrospectives'));
@@ -322,6 +323,14 @@ export default function App() {
                               element={
                                 <DesktopOnlyGuard featureName="Code Studio">
                                   <CodeStudio />
+                                </DesktopOnlyGuard>
+                              }
+                            />
+                            <Route
+                              path="/code/preview"
+                              element={
+                                <DesktopOnlyGuard featureName="Live Preview">
+                                  <CodeLivePreview />
                                 </DesktopOnlyGuard>
                               }
                             />
