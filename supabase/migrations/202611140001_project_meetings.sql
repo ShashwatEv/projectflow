@@ -36,8 +36,6 @@ set search_path = public, pg_temp
 as $function$
   select auth.uid() is not null
     and (
-      public.is_super_admin()
-      or
       exists (
         select 1
         from public.projects p
@@ -66,86 +64,6 @@ as $function$
     where m.id = target_meeting_id
       and public.projectflow_can_access_project(m.project_id)
   );
-$function$;
-
-create or replace function public.projectflow_can_access_meeting_room(p_topic text)
-returns boolean
-language plpgsql
-stable
-security definer
-set search_path = public, pg_temp
-as $function$
-declare
-  meeting_uuid uuid;
-begin
-  if auth.uid() is null
-    or p_topic !~ '^projectflow-meeting:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
-    return false;
-  end if;
-
-  meeting_uuid := split_part(p_topic, ':', 2)::uuid;
-  return exists (
-    select 1
-    from public.project_meetings m
-    join public.project_meeting_participants participant
-      on participant.meeting_id = m.id
-      and participant.user_id = auth.uid()
-      and participant.left_at is null
-    where m.id = meeting_uuid
-      and m.ended_at is null
-      and public.projectflow_can_access_project(m.project_id)
-  );
-end;
-$function$;
-
-create or replace function public.projectflow_can_access_meeting_signal(
-  p_topic text,
-  p_is_sender boolean
-)
-returns boolean
-language plpgsql
-stable
-security definer
-set search_path = public, pg_temp
-as $function$
-declare
-  topic_parts text[];
-  meeting_uuid uuid;
-  sender_uuid uuid;
-  recipient_uuid uuid;
-begin
-  if auth.uid() is null
-    or p_topic !~ '^projectflow-meeting-signal:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
-    return false;
-  end if;
-
-  topic_parts := string_to_array(p_topic, ':');
-  meeting_uuid := topic_parts[2]::uuid;
-  sender_uuid := topic_parts[3]::uuid;
-  recipient_uuid := topic_parts[4]::uuid;
-
-  if sender_uuid = recipient_uuid
-    or (p_is_sender and auth.uid() <> sender_uuid)
-    or (not p_is_sender and auth.uid() not in (sender_uuid, recipient_uuid)) then
-    return false;
-  end if;
-
-  return exists (
-    select 1
-    from public.project_meetings m
-    join public.project_meeting_participants sender
-      on sender.meeting_id = m.id
-      and sender.user_id = sender_uuid
-      and sender.left_at is null
-    join public.project_meeting_participants recipient
-      on recipient.meeting_id = m.id
-      and recipient.user_id = recipient_uuid
-      and recipient.left_at is null
-    where m.id = meeting_uuid
-      and m.ended_at is null
-      and public.projectflow_can_access_project(m.project_id)
-  );
-end;
 $function$;
 
 drop policy if exists projectflow_meetings_project_read on public.project_meetings;
@@ -272,89 +190,16 @@ $function$;
 
 revoke all on function public.projectflow_can_access_project(uuid) from public, anon;
 revoke all on function public.projectflow_can_access_meeting(uuid) from public, anon;
-revoke all on function public.projectflow_can_access_meeting_room(text) from public, anon;
-revoke all on function public.projectflow_can_access_meeting_signal(text, boolean) from public, anon;
 revoke all on function public.create_project_meeting(uuid, text) from public, anon;
 revoke all on function public.join_project_meeting(uuid) from public, anon;
 revoke all on function public.leave_project_meeting(uuid) from public, anon;
 revoke all on function public.end_project_meeting(uuid) from public, anon;
+
 grant execute on function public.projectflow_can_access_project(uuid) to authenticated;
 grant execute on function public.projectflow_can_access_meeting(uuid) to authenticated;
-grant execute on function public.projectflow_can_access_meeting_room(text) to authenticated;
-grant execute on function public.projectflow_can_access_meeting_signal(text, boolean) to authenticated;
 grant execute on function public.create_project_meeting(uuid, text) to authenticated;
 grant execute on function public.join_project_meeting(uuid) to authenticated;
 grant execute on function public.leave_project_meeting(uuid) to authenticated;
 grant execute on function public.end_project_meeting(uuid) to authenticated;
-
-drop policy if exists projectflow_meeting_room_read on realtime.messages;
-create policy projectflow_meeting_room_read
-on realtime.messages
-for select to authenticated
-using (
-  extension in ('broadcast', 'presence')
-  and public.projectflow_can_access_meeting_room(realtime.topic())
-);
-
-drop policy if exists projectflow_meeting_room_send on realtime.messages;
-create policy projectflow_meeting_room_send
-on realtime.messages
-for insert to authenticated
-with check (
-  extension in ('broadcast', 'presence')
-  and public.projectflow_can_access_meeting_room(realtime.topic())
-);
-
-drop policy if exists projectflow_meeting_signal_read on realtime.messages;
-create policy projectflow_meeting_signal_read
-on realtime.messages
-for select to authenticated
-using (
-  extension = 'broadcast'
-  and public.projectflow_can_access_meeting_signal(realtime.topic(), false)
-);
-
-drop policy if exists projectflow_meeting_signal_send on realtime.messages;
-create policy projectflow_meeting_signal_send
-on realtime.messages
-for insert to authenticated
-with check (
-  extension = 'broadcast'
-  and public.projectflow_can_access_meeting_signal(realtime.topic(), true)
-);
-
-drop policy if exists projectflow_meeting_scope_guard on realtime.messages;
-create policy projectflow_meeting_scope_guard
-on realtime.messages
-as restrictive
-for all to authenticated
-using (
-  (
-    realtime.topic() not like 'projectflow-meeting:%'
-    and realtime.topic() not like 'projectflow-meeting-signal:%'
-  )
-  or (
-    extension in ('broadcast', 'presence')
-    and public.projectflow_can_access_meeting_room(realtime.topic())
-  )
-  or (
-    extension = 'broadcast'
-    and public.projectflow_can_access_meeting_signal(realtime.topic(), false)
-  )
-)
-with check (
-  (
-    realtime.topic() not like 'projectflow-meeting:%'
-    and realtime.topic() not like 'projectflow-meeting-signal:%'
-  )
-  or (
-    extension in ('broadcast', 'presence')
-    and public.projectflow_can_access_meeting_room(realtime.topic())
-  )
-  or (
-    extension = 'broadcast'
-    and public.projectflow_can_access_meeting_signal(realtime.topic(), true)
-  )
-);
 
 commit;

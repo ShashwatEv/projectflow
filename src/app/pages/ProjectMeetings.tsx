@@ -454,7 +454,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
   const [chatDraft, setChatDraft] = useState('');
   const [sendingChat, setSendingChat] = useState(false);
 
-  // Stage & Drawer UI Controls
   const [viewMode, setViewMode] = useState<'grid' | 'speaker'>('grid');
   const [pinnedUserId, setPinnedUserId] = useState<string | null>(null);
   const [activeSidebarTab, setActiveSidebarTab] = useState<'chat' | 'people' | 'polls' | 'info' | null>(null);
@@ -464,7 +463,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
   const [copiedCodeFeedback, setCopiedCodeFeedback] = useState(false);
   const [participantSearch, setParticipantSearch] = useState('');
 
-  // Live Poll Composer State
   const [pollQuestion, setPollQuestion] = useState('');
   const [pollOptions, setPollOptions] = useState<string[]>(['', '']);
   const [showPollComposer, setShowPollComposer] = useState(false);
@@ -761,17 +759,14 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
         }
       `}</style>
 
-      {/* ACTIVE CALL STAGE */}
       {activeMeeting ? (
         <div
           ref={meetingContainerRef}
           className={`fixed inset-0 z-50 flex flex-col overflow-hidden select-none font-sans transition-colors duration-200 ${stageSurfaceClass}`}
         >
-          {/* Top Bar */}
           <header
             className={`relative z-20 flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3 backdrop-blur-md transition-colors ${chromeBarClass}`}
           >
-            {/* Left: Miniplayer trigger + Meeting Name & Live indicator */}
             <div className="flex items-center gap-3">
               <Link
                 to="/dashboard"
@@ -800,7 +795,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
               )}
             </div>
 
-            {/* Hand Raised Announcement Banner */}
             {someoneRaisedHand && (
               <div className="hidden animate-pulse items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300 md:flex">
                 <Hand size={14} />
@@ -808,7 +802,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
               </div>
             )}
 
-            {/* Right: Stage Zoom, View Mode & Fullscreen Controls */}
             <div className="flex items-center gap-2">
               <div className={`flex items-center rounded-xl border p-0.5 text-xs ${utilityPillClass}`}>
                 <button
@@ -878,7 +871,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
             </div>
           </header>
 
-          {/* Central Call Stage (Video Grid & Sidebars) */}
           <div className="relative flex flex-1 overflow-hidden">
             {floatingReactions.map((reaction) => (
               <div
@@ -994,8 +986,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
                   className={`grid w-full max-w-6xl items-center justify-center gap-4 ${
                     participants.length <= 1
                       ? 'max-w-3xl grid-cols-1'
-                      : participants.length === 2
-                      ? 'grid-cols-1 sm:grid-cols-2'
                       : participants.length <= 4
                       ? 'grid-cols-1 sm:grid-cols-2'
                       : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
@@ -1043,7 +1033,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
               )}
             </main>
 
-            {/* SIDEBAR DRAWER (People | Chat | Polls | Details) */}
             {activeSidebarTab && (
               <aside
                 className={`z-40 flex w-full shrink-0 flex-col border-l shadow-2xl transition-all duration-300 sm:w-96 ${
@@ -1129,7 +1118,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
                   </button>
                 </div>
 
-                {/* TAB 1: PEOPLE */}
                 {activeSidebarTab === 'people' && (
                   <div className="flex flex-1 flex-col overflow-y-auto p-4">
                     <div className="relative mb-3">
@@ -1243,7 +1231,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
                   </div>
                 )}
 
-                {/* TAB 2: IN-CALL CHAT */}
                 {activeSidebarTab === 'chat' && (
                   <div className="flex min-h-0 flex-1 flex-col">
                     <div
@@ -1330,7 +1317,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
                   </div>
                 )}
 
-                {/* TAB 3: LIVE POLLS */}
                 {activeSidebarTab === 'polls' && (
                   <div className="flex flex-1 flex-col space-y-4 overflow-y-auto p-4">
                     <div className="flex items-center justify-between">
@@ -1533,7 +1519,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
                   </div>
                 )}
 
-                {/* TAB 4: MEETING DETAILS & DEVICES */}
                 {activeSidebarTab === 'info' && (
                   <div className="flex-1 space-y-6 overflow-y-auto p-5">
                     <div>
@@ -1578,7 +1563,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
                       </div>
                     </div>
 
-                    {/* Audio & Video Device Switcher */}
                     {(audioInputDevices.length > 0 || videoInputDevices.length > 0) && (
                       <div
                         className={`space-y-3 rounded-2xl border p-4 ${
@@ -1655,11 +1639,9 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
             )}
           </div>
 
-          {/* Bottom Dock */}
           <footer
             className={`relative z-30 flex items-center justify-between border-t px-6 py-4 backdrop-blur-xl transition-colors ${chromeBarClass}`}
           >
-            {/* Left: Meeting Time & Code */}
             <div className="hidden items-center gap-3 sm:flex">
               <div className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300">
                 <Clock size={15} className="text-indigo-500 dark:text-indigo-400" />
@@ -1681,7 +1663,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
               </button>
             </div>
 
-            {/* Center: Main Action Controls */}
             <div className="mx-auto flex items-center gap-2 sm:gap-3">
               <button
                 type="button"
@@ -1793,7 +1774,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
               )}
             </div>
 
-            {/* Right: Drawer Navigation Buttons */}
             <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
@@ -1869,7 +1849,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
           </footer>
         </div>
       ) : (
-        /* LOBBY / PRE-MEETING VIEW */
         <div className="min-h-screen bg-slate-50 p-6 text-slate-900 transition-colors dark:bg-zinc-950 dark:text-zinc-100 md:p-8">
           <div className="mx-auto max-w-5xl space-y-6">
             <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5 dark:border-zinc-800">
@@ -1998,7 +1977,6 @@ export default function ProjectMeetings({ guestMode = false }: ProjectMeetingsPr
         </div>
       )}
 
-      {/* CONSENT MODAL DIALOG */}
       {pendingMeeting && !activeMeeting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
           <section

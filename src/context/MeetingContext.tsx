@@ -170,7 +170,7 @@ function waitForSubscription(channel: RealtimeChannel): Promise<void> {
         resolve();
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         window.clearTimeout(timeout);
-        reject(new Error('Could not connect to meeting signaling. Check the Supabase migration and network.'));
+        reject(new Error('Could not connect to meeting signaling. Check your network or Realtime configuration.'));
       }
     });
   });
@@ -274,8 +274,11 @@ function MiniplayerVideoPreview({
 
 export function MeetingProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const { theme } = useTheme();
-  const isDarkTheme = theme === 'dark';
+  const themeCtx = useTheme() as { theme?: boolean | 'light' | 'dark'; themeMode?: string };
+  const isDarkTheme =
+    typeof themeCtx.theme === 'boolean'
+      ? themeCtx.theme
+      : themeCtx.theme === 'dark' || themeCtx.themeMode === 'aqua-dark';
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -512,18 +515,19 @@ export function MeetingProvider({ children }: { children: ReactNode }) {
       if (!localUser?.id || !isUserId(remoteUserId) || remoteUserId === localUser.id) return;
       if (peerConnections.current.has(remoteUserId)) return;
 
-      const connection = new RTCPeerConnection({ iceServers: iceServersRef.current });
+      const connection = new RTCPeerConnection({
+        iceServers: iceServersRef.current,
+        iceCandidatePoolSize: 10,
+      });
       const peer: PeerState = {
         connection,
         audioSender: connection.addTransceiver('audio', { direction: 'sendrecv' }).sender,
         videoSender: connection.addTransceiver('video', { direction: 'sendrecv' }).sender,
         inboundChannel: supabase.channel(
-          getMeetingSignalTopic(meetingId, remoteUserId, localUser.id),
-          { config: { private: true } }
+          getMeetingSignalTopic(meetingId, remoteUserId, localUser.id)
         ),
         outboundChannel: supabase.channel(
-          getMeetingSignalTopic(meetingId, localUser.id, remoteUserId),
-          { config: { private: true } }
+          getMeetingSignalTopic(meetingId, localUser.id, remoteUserId)
         ),
         remoteStream: new MediaStream(),
         pendingCandidates: [],
@@ -565,6 +569,7 @@ export function MeetingProvider({ children }: { children: ReactNode }) {
 
       connection.onconnectionstatechange = () => {
         const state = connection.connectionState;
+        console.debug(`[WebRTC:${remoteUserId}] connectionState ->`, state);
         if (state === 'connected') {
           if (peer.iceRestartTimer !== null) {
             window.clearTimeout(peer.iceRestartTimer);
@@ -578,6 +583,7 @@ export function MeetingProvider({ children }: { children: ReactNode }) {
 
       connection.oniceconnectionstatechange = () => {
         const iceState = connection.iceConnectionState;
+        console.debug(`[WebRTC:${remoteUserId}] iceConnectionState ->`, iceState);
         if (iceState === 'connected' || iceState === 'completed') {
           markReconnecting(remoteUserId, false);
         } else if (iceState === 'disconnected' || iceState === 'failed') {
@@ -743,7 +749,6 @@ export function MeetingProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Active Speaker Detection via Web Audio API AnalyserNode
   useEffect(() => {
     if (!activeMeeting) {
       setSpeakingUserIds([]);
@@ -878,8 +883,8 @@ export function MeetingProvider({ children }: { children: ReactNode }) {
     if (errors.length) {
       toast.info(
         errors.length === 2
-          ? 'Joined as a listener; microphone and camera are unavailable.'
-          : `Joined with ${errors[0]} unavailable.`
+          ? 'Joined as a listener; you can still request mic or camera access anytime.'
+          : `Joined with ${errors[0]} initially unavailable; you can retry when toggling.`
       );
     }
     return stream;
@@ -917,13 +922,14 @@ export function MeetingProvider({ children }: { children: ReactNode }) {
         void refreshMediaDevices();
 
         const room = supabase.channel(getMeetingRoomTopic(meeting.id), {
-          config: { private: true, presence: { key: user.id } },
+          config: { presence: { key: user.id } },
         });
 
         room.on('presence', { event: 'sync' }, () => {
           const state = room.presenceState<ParticipantPresence>();
           const members = new Map<string, ParticipantPresence>();
           for (const entries of Object.values(state)) {
+            if (!Array.isArray(entries)) continue;
             for (const entry of entries) {
               if (isUserId(entry.userId)) members.set(entry.userId, entry);
             }
@@ -1177,23 +1183,59 @@ export function MeetingProvider({ children }: { children: ReactNode }) {
   );
 
   const toggleAudio = useCallback(async () => {
-    const track = localStreamRef.current?.getAudioTracks()[0];
+    let track = localStreamRef.current?.getAudioTracks()[0];
     if (!track) {
-      toast.error('No microphone is available. Leave and rejoin after connecting one.');
-      return;
+      if (!navigator.mediaDevices?.getUserMedia) {
+        toast.error('Microphone access is not supported on this device.');
+        return;
+      }
+      try {
+        const captured = await navigator.mediaDevices.getUserMedia({ audio: true });
+        track = captured.getAudioTracks()[0];
+        if (!track) {
+          toast.error('No microphone track was returned.');
+          return;
+        }
+        const stream = localStreamRef.current || new MediaStream();
+        stream.addTrack(track);
+        localStreamRef.current = stream;
+        setLocalStream(new MediaStream(stream.getTracks()));
+        void refreshMediaDevices();
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Could not access microphone.');
+        return;
+      }
     }
     const enabled = !audioEnabled;
     track.enabled = enabled;
     setAudioEnabled(enabled);
     await syncTrackToPeers('audio', enabled ? track : null);
     await updatePresence({ audioEnabled: enabled });
-  }, [audioEnabled, syncTrackToPeers, updatePresence]);
+  }, [audioEnabled, refreshMediaDevices, syncTrackToPeers, updatePresence]);
 
   const toggleVideo = useCallback(async () => {
-    const track = localStreamRef.current?.getVideoTracks()[0];
+    let track = localStreamRef.current?.getVideoTracks()[0];
     if (!track) {
-      toast.error('No camera is available. Leave and rejoin after connecting one.');
-      return;
+      if (!navigator.mediaDevices?.getUserMedia) {
+        toast.error('Camera access is not supported on this device.');
+        return;
+      }
+      try {
+        const captured = await navigator.mediaDevices.getUserMedia({ video: true });
+        track = captured.getVideoTracks()[0];
+        if (!track) {
+          toast.error('No camera track was returned.');
+          return;
+        }
+        const stream = localStreamRef.current || new MediaStream();
+        stream.addTrack(track);
+        localStreamRef.current = stream;
+        setLocalStream(new MediaStream(stream.getTracks()));
+        void refreshMediaDevices();
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Could not access camera.');
+        return;
+      }
     }
     const enabled = !videoEnabled;
     track.enabled = enabled;
@@ -1202,7 +1244,7 @@ export function MeetingProvider({ children }: { children: ReactNode }) {
       await syncTrackToPeers('video', enabled ? track : null);
     }
     await updatePresence({ videoEnabled: enabled });
-  }, [syncTrackToPeers, updatePresence, videoEnabled]);
+  }, [refreshMediaDevices, syncTrackToPeers, updatePresence, videoEnabled]);
 
   const stopScreenShare = useCallback(async () => {
     const stream = screenStreamRef.current;
@@ -1526,7 +1568,6 @@ export function MeetingProvider({ children }: { children: ReactNode }) {
     >
       {children}
 
-      {/* DRAGGABLE COMPACT MINIPLAYER */}
       {showMiniplayer && activeMeeting && (
         <aside
           ref={miniplayerRef}
