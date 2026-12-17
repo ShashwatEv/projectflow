@@ -70,7 +70,7 @@ describe('meeting configuration and signaling', () => {
 
   it('resolves invite origins across desktop, configured override, and browser contexts', () => {
     expect(getMeetingInviteOrigin('https://custom.example.com/', true, 'http://localhost:5173')).toBe(
-      'https://custom.example.com'
+      'https://custom.example.com/'
     );
     expect(getMeetingInviteOrigin('', true, 'http://localhost:5173')).toBe(
       'https://projectflow-d9dk.onrender.com'
