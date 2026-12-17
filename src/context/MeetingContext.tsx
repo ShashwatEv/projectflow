@@ -163,14 +163,25 @@ const MeetingContext = createContext<MeetingContextValue | null>(null);
 
 function waitForSubscription(channel: RealtimeChannel): Promise<void> {
   return new Promise((resolve, reject) => {
-    const timeout = window.setTimeout(() => reject(new Error('Realtime connection timed out.')), 15000);
+    const timeout = window.setTimeout(
+      () => reject(new Error('Realtime connection timed out.')),
+      15000
+    );
     channel.subscribe((status) => {
       if (status === 'SUBSCRIBED') {
         window.clearTimeout(timeout);
         resolve();
-      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+      } else if (
+        status === 'CHANNEL_ERROR' ||
+        status === 'TIMED_OUT' ||
+        status === 'CLOSED'
+      ) {
         window.clearTimeout(timeout);
-        reject(new Error('Could not connect to meeting signaling. Check your network or Realtime configuration.'));
+        reject(
+          new Error(
+            'Could not connect to meeting room. Check your network or Supabase Realtime settings.'
+          )
+        );
       }
     });
   });
@@ -569,7 +580,6 @@ export function MeetingProvider({ children }: { children: ReactNode }) {
 
       connection.onconnectionstatechange = () => {
         const state = connection.connectionState;
-        console.debug(`[WebRTC:${remoteUserId}] connectionState ->`, state);
         if (state === 'connected') {
           if (peer.iceRestartTimer !== null) {
             window.clearTimeout(peer.iceRestartTimer);
@@ -583,7 +593,6 @@ export function MeetingProvider({ children }: { children: ReactNode }) {
 
       connection.oniceconnectionstatechange = () => {
         const iceState = connection.iceConnectionState;
-        console.debug(`[WebRTC:${remoteUserId}] iceConnectionState ->`, iceState);
         if (iceState === 'connected' || iceState === 'completed') {
           markReconnecting(remoteUserId, false);
         } else if (iceState === 'disconnected' || iceState === 'failed') {
@@ -604,9 +613,11 @@ export function MeetingProvider({ children }: { children: ReactNode }) {
 
       connection.onicecandidate = (event) => {
         if (event.candidate) {
-          void sendSignal(peer, { type: 'ice', candidate: event.candidate.toJSON() }).catch((error) => {
-            console.error('Could not send ICE candidate:', error);
-          });
+          void sendSignal(peer, { type: 'ice', candidate: event.candidate.toJSON() }).catch(
+            (error) => {
+              console.error('Could not send ICE candidate:', error);
+            }
+          );
         }
       };
 
@@ -696,7 +707,9 @@ export function MeetingProvider({ children }: { children: ReactNode }) {
     const room = roomRef.current;
     roomRef.current = null;
     if (room) {
-      await room.untrack().catch((error) => console.error('Could not leave meeting presence:', error));
+      await room
+        .untrack()
+        .catch((error) => console.error('Could not leave meeting presence:', error));
       await supabase.removeChannel(room);
     }
 
