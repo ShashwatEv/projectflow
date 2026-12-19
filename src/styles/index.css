@@ -82,6 +82,9 @@ body {
   animation: app-page-enter 280ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
+/* ========================================================
+   AUTH CARDS & LIQUID GLASS
+   ======================================================== */
 .auth-card {
   animation: app-page-enter 360ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
   transition:
@@ -90,8 +93,8 @@ body {
 }
 
 .auth-card:hover {
-  border-color: color-mix(in srgb, var(--app-accent) 20%, transparent);
-  box-shadow: 0 24px 70px -32px color-mix(in srgb, var(--app-accent) 28%, transparent);
+  border-color: color-mix(in srgb, var(--app-accent) 22%, transparent);
+  box-shadow: 0 24px 70px -32px color-mix(in srgb, var(--app-accent) 30%, transparent);
 }
 
 .auth-card-accent-line {
@@ -108,47 +111,41 @@ body {
 }
 
 .auth-card--liquid-glass {
-  border-color: rgb(255 255 255 / 62%);
-  background-color: rgb(255 255 255 / 42%);
+  border-color: rgb(255 255 255 / 55%);
+  background-color: rgb(255 255 255 / 52%);
   box-shadow:
-    0 24px 70px -32px rgb(15 23 42 / 28%),
+    0 24px 70px -28px rgb(6 28 30 / 32%),
     inset 0 1px 0 rgb(255 255 255 / 72%);
-  -webkit-backdrop-filter: blur(7px) saturate(1.4);
-  backdrop-filter: blur(7px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: blur(14px) saturate(1.35);
 }
 
 .dark .auth-card--liquid-glass {
-  border-color: rgb(255 255 255 / 22%);
-  background-color: rgb(22 27 34 / 35%);
+  border-color: rgb(103 232 216 / 24%);
+  background-color: rgb(7 29 35 / 58%);
   box-shadow:
-    0 24px 70px -32px rgb(0 0 0 / 48%),
-    inset 0 1px 0 rgb(255 255 255 / 16%);
+    0 28px 72px -28px rgb(0 0 0 / 58%),
+    inset 0 1px 0 rgb(207 250 244 / 15%);
 }
 
 html[data-theme-mode="aqua-light"] .auth-card--liquid-glass {
   border-color: rgb(15 118 110 / 26%);
-  background-color: rgb(244 255 253 / 48%);
-  box-shadow:
-    0 24px 70px -32px rgb(15 72 77 / 20%),
-    inset 0 1px 0 rgb(255 255 255 / 70%);
+  background-color: rgb(244 255 253 / 64%);
 }
 
 html[data-theme-mode="aqua-light"] .auth-card input {
-  background-color: rgb(244 255 253 / 48%) !important;
-  border-color: rgb(15 118 110 / 24%) !important;
+  background-color: rgb(255 255 255 / 68%) !important;
+  border-color: rgb(15 118 110 / 26%) !important;
 }
 
 html.dark[data-theme-mode="aqua-dark"] .auth-card--liquid-glass {
-  border-color: rgb(103 232 216 / 25%);
-  background-color: rgb(6 39 46 / 42%);
-  box-shadow:
-    0 24px 70px -32px rgb(0 0 0 / 46%),
-    inset 0 1px 0 rgb(207 250 244 / 12%);
+  border-color: rgb(103 232 216 / 26%);
+  background-color: rgb(6 32 39 / 64%);
 }
 
 html.dark[data-theme-mode="aqua-dark"] .auth-card input {
-  background-color: rgb(4 30 37 / 54%) !important;
-  border-color: rgb(103 232 216 / 20%) !important;
+  background-color: rgb(4 24 30 / 65%) !important;
+  border-color: rgb(103 232 216 / 24%) !important;
 }
 
 .auth-motion {
@@ -160,13 +157,12 @@ html.dark[data-theme-mode="aqua-dark"] .auth-card input {
 
 .auth-pond-canvas {
   display: block;
-  background: linear-gradient(145deg, #c6dcd2 0%, #86b0a6 42%, #2b5952 100%);
+  background: linear-gradient(145deg, #102b32 0%, #174149 48%, #0b1c25 100%);
 }
 
-.dark .auth-pond-canvas {
-  background: linear-gradient(145deg, #102b32 0%, #174149 42%, #0b1c25 100%);
-}
-
+/* ========================================================
+   HEADER, SIDEBAR & POND BACKDROP SCRIMS
+   ======================================================== */
 .app-header {
   background-color: color-mix(in srgb, white 92%, transparent);
   box-shadow: 0 1px 0 rgb(15 23 42 / 2%);
@@ -194,37 +190,83 @@ html[data-theme-mode^="aqua-"] .code-studio-workspace {
   background-color: transparent !important;
 }
 
+/* Keep the pond vivid in aqua-light; only gently lift top header readability */
+html[data-theme-mode="aqua-light"] .app-main.aqua-pond-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(225 247 243 / 24%) 0%,
+    rgb(225 247 243 / 6%) 32%,
+    transparent 70%
+  );
+}
+
+/* Deep-water vignette in aqua-dark so koi pop while edges stay calm */
+html.dark[data-theme-mode="aqua-dark"] .app-main.aqua-pond-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse at 55% 48%, transparent 32%, rgb(2 13 17 / 44%) 100%),
+    linear-gradient(
+      180deg,
+      rgb(3 15 19 / 42%) 0%,
+      rgb(3 15 19 / 12%) 40%,
+      rgb(3 15 19 / 28%) 100%
+    );
+}
+
+/* Header & Sidebar */
 html[data-theme-mode="aqua-light"] .app-header {
-  background-color: rgb(236 252 250 / 52%) !important;
-  border-color: rgb(15 118 110 / 20%) !important;
+  background-color: rgb(238 252 249 / 68%) !important;
+  border-color: rgb(15 118 110 / 22%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
 }
 
 html[data-theme-mode="aqua-light"] .app-sidebar {
-  background-color: rgb(236 252 250 / 44%) !important;
-  border-color: rgb(15 118 110 / 20%) !important;
+  background-color: rgb(238 252 249 / 62%) !important;
+  border-color: rgb(15 118 110 / 22%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
 }
 
 html.dark[data-theme-mode="aqua-dark"] .app-header {
-  background-color: rgb(7 35 42 / 62%) !important;
-  border-color: rgb(103 232 216 / 18%) !important;
+  background-color: rgb(6 28 34 / 68%) !important;
+  border-color: rgb(103 232 216 / 20%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+}
+
+html.dark[data-theme-mode="aqua-dark"] .app-sidebar {
+  background-color: rgb(6 28 34 / 64%) !important;
+  border-color: rgb(103 232 216 / 20%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
 }
 
 html[data-theme-mode="aqua-light"] .app-header [data-aqua-surface="profile-menu"] {
-  background-color: rgb(231 250 247 / 92%) !important;
+  background-color: rgb(240 253 250 / 92%) !important;
   border-color: rgb(15 118 110 / 24%) !important;
   color: #134e4a;
   -webkit-backdrop-filter: blur(18px) saturate(1.35);
   backdrop-filter: blur(18px) saturate(1.35);
-  box-shadow: 0 18px 48px rgb(15 72 77 / 20%);
+  box-shadow: 0 18px 48px rgb(7 43 46 / 22%);
 }
 
 html.dark[data-theme-mode="aqua-dark"] .app-header [data-aqua-surface="profile-menu"] {
-  background-color: rgb(6 39 46 / 92%) !important;
-  border-color: rgb(103 232 216 / 22%) !important;
+  background-color: rgb(6 32 39 / 92%) !important;
+  border-color: rgb(103 232 216 / 24%) !important;
   color: #ccfbf1;
   -webkit-backdrop-filter: blur(18px) saturate(1.35);
   backdrop-filter: blur(18px) saturate(1.35);
-  box-shadow: 0 18px 48px rgb(0 0 0 / 30%);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 38%);
 }
 
 html[data-theme-mode="aqua-light"] .app-header [data-aqua-surface="profile-menu"] > div,
@@ -253,26 +295,25 @@ html[data-theme-mode^="aqua-"] .app-header [data-aqua-profile-logout]:focus-visi
   background-color: rgb(239 68 68 / 12%);
 }
 
-html.dark[data-theme-mode="aqua-dark"] .app-sidebar {
-  background-color: rgb(7 35 42 / 56%) !important;
-  border-color: rgb(103 232 216 / 18%) !important;
-}
-
 html[data-theme-mode="aqua-light"] .app-mobile-bottom-nav {
-  background-color: rgb(236 252 250 / 48%) !important;
-  border-color: rgb(15 118 110 / 20%) !important;
+  background-color: rgb(238 252 249 / 76%) !important;
+  border-color: rgb(15 118 110 / 22%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
 }
 
 html.dark[data-theme-mode="aqua-dark"] .app-mobile-bottom-nav {
-  background-color: rgb(7 35 42 / 56%) !important;
-  border-color: rgb(103 232 216 / 18%) !important;
+  background-color: rgb(6 28 34 / 76%) !important;
+  border-color: rgb(103 232 216 / 20%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
 }
 
 html[data-theme-mode^="aqua-"] .app-sidebar .app-nav-link[aria-current="page"] {
   background-color: var(--app-accent-light) !important;
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 18%, transparent),
-    0 4px 16px color-mix(in srgb, var(--app-accent) 10%, transparent);
+    inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 24%, transparent),
+    0 4px 16px color-mix(in srgb, var(--app-accent) 12%, transparent);
   color: var(--app-accent) !important;
 }
 
@@ -301,6 +342,9 @@ html[data-theme-mode^="aqua-"] .app-sidebar .app-nav-link[aria-current="page"] >
   transform: translateX(2px);
 }
 
+/* ========================================================
+   CARDS, PANELS & FORM CONTROLS OVER 3D POND
+   ======================================================== */
 .dashboard-panel,
 .dashboard-stat-card {
   transition:
@@ -358,9 +402,10 @@ html[data-theme-mode^="aqua-"] .app-sidebar .app-nav-link[aria-current="page"] >
   backdrop-filter: blur(12px) saturate(1.25);
   --aqua-pointer-x: 50%;
   --aqua-pointer-y: 50%;
-  box-shadow:
-    0 12px 32px rgb(15 72 77 / 8%),
-    inset 0 1px 0 rgb(255 255 255 / 60%);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
 }
 
 html[data-theme-mode^="aqua-"] .aqua-glass-page [data-aqua-surface][class*="bg-gradient"] {
@@ -373,33 +418,63 @@ html[data-theme-mode^="aqua-"] .aqua-glass-page [data-aqua-surface][class*="bg-g
   background-color: transparent !important;
 }
 
-html[data-theme-mode="aqua-light"] .aqua-glass-page [data-aqua-surface] {
-  background-color: rgb(244 255 253 / 36%) !important;
-  border-color: rgb(15 118 110 / 23%) !important;
-}
-
-html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page [data-aqua-surface] {
-  background-color: rgb(7 43 50 / 48%) !important;
-  border-color: rgb(103 232 216 / 22%) !important;
+/* Balanced glass cards: readable text without fogging out the koi */
+html[data-theme-mode="aqua-light"] .aqua-glass-page [data-aqua-surface],
+html[data-theme-mode="aqua-light"] .aqua-glass-page :is(div, section, article)[class*="rounded-"][class*="border"]:is(
+  [class*="bg-white"],
+  [class*="bg-gray-50"],
+  [class*="bg-gray-100"]
+) {
+  background-color: rgb(246 255 253 / 52%) !important;
+  border-color: rgb(15 118 110 / 24%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.25);
+  backdrop-filter: blur(12px) saturate(1.25);
   box-shadow:
-    0 12px 32px rgb(0 0 0 / 22%),
-    inset 0 1px 0 rgb(207 250 244 / 10%);
+    0 12px 30px rgb(7 43 46 / 10%),
+    inset 0 1px 0 rgb(255 255 255 / 68%);
 }
 
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page [data-aqua-surface],
 html[data-theme-mode="aqua-light"] .aqua-glass-page [data-aqua-surface="dark"],
-html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page [data-aqua-surface="dark"] {
-  background-color: rgb(7 43 50 / 48%) !important;
-  border-color: rgb(103 232 216 / 22%) !important;
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page [data-aqua-surface="dark"],
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page :is(div, section, article)[class*="rounded-"][class*="border"]:is(
+  [class*="bg-white"],
+  [class*="bg-gray-50"],
+  [class*="bg-gray-100"]
+) {
+  background-color: rgb(6 30 37 / 56%) !important;
+  border-color: rgb(103 232 216 / 23%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.25);
+  backdrop-filter: blur(12px) saturate(1.25);
   box-shadow:
-    0 12px 32px rgb(0 0 0 / 22%),
-    inset 0 1px 0 rgb(207 250 244 / 10%);
+    0 12px 32px rgb(0 0 0 / 28%),
+    inset 0 1px 0 rgb(207 250 244 / 12%);
+}
+
+html[data-theme-mode="aqua-light"] .aqua-glass-page :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background-color: rgb(248 255 253 / 62%);
+  border-color: rgb(15 118 110 / 24%);
+}
+
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background-color: rgb(5 26 32 / 64%);
+  border-color: rgb(103 232 216 / 22%);
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   html[data-theme-mode^="aqua-"] .aqua-glass-page [data-aqua-surface]:hover {
     background-image: radial-gradient(
-      circle 190px at var(--aqua-pointer-x, 50%) var(--aqua-pointer-y, 50%),
+      circle 220px at var(--aqua-pointer-x, 50%) var(--aqua-pointer-y, 50%),
       rgb(255 255 255 / 14%),
+      transparent 76%
+    ) !important;
+  }
+
+  html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page [data-aqua-surface]:hover {
+    border-color: rgb(103 232 216 / 34%) !important;
+    background-image: radial-gradient(
+      circle 220px at var(--aqua-pointer-x, 50%) var(--aqua-pointer-y, 50%),
+      rgb(103 232 216 / 12%),
       transparent 76%
     ) !important;
   }
@@ -409,39 +484,7 @@ html.reduce-motion .aqua-glass-page [data-aqua-surface]:hover {
   background-image: none !important;
 }
 
-.aqua-glass-page :is(div, section, article)[class*="rounded-"][class*="border"]:is(
-  [class*="bg-white"],
-  [class*="bg-gray-50"],
-  [class*="bg-gray-100"]
-) {
-  -webkit-backdrop-filter: blur(12px) saturate(1.25);
-  backdrop-filter: blur(12px) saturate(1.25);
-}
-
-html[data-theme-mode="aqua-light"] .aqua-glass-page :is(div, section, article)[class*="rounded-"][class*="border"]:is(
-  [class*="bg-white"],
-  [class*="bg-gray-50"],
-  [class*="bg-gray-100"]
-) {
-  background-color: rgb(244 255 253 / 36%) !important;
-  border-color: rgb(15 118 110 / 23%) !important;
-  box-shadow:
-    0 12px 32px rgb(15 72 77 / 8%),
-    inset 0 1px 0 rgb(255 255 255 / 60%);
-}
-
-html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page :is(div, section, article)[class*="rounded-"][class*="border"]:is(
-  [class*="bg-white"],
-  [class*="bg-gray-50"],
-  [class*="bg-gray-100"]
-) {
-  background-color: rgb(7 43 50 / 48%) !important;
-  border-color: rgb(103 232 216 / 22%) !important;
-  box-shadow:
-    0 12px 32px rgb(0 0 0 / 22%),
-    inset 0 1px 0 rgb(207 250 244 / 10%);
-}
-
+/* Popovers, Modals & Toasts */
 html[data-theme-mode="aqua-light"] :is(
   [data-slot="dialog-content"],
   [data-slot="dropdown-menu-content"],
@@ -449,10 +492,10 @@ html[data-theme-mode="aqua-light"] :is(
   [data-sonner-toast]
 ) {
   background-color: rgb(244 255 253 / 92%) !important;
-  border-color: rgb(15 118 110 / 24%) !important;
+  border-color: rgb(15 118 110 / 26%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(1.35);
   backdrop-filter: blur(18px) saturate(1.35);
-  box-shadow: 0 18px 50px rgb(15 72 77 / 18%);
+  box-shadow: 0 18px 50px rgb(7 43 46 / 20%);
 }
 
 html.dark[data-theme-mode="aqua-dark"] :is(
@@ -461,25 +504,25 @@ html.dark[data-theme-mode="aqua-dark"] :is(
   [data-slot="popover-content"],
   [data-sonner-toast]
 ) {
-  background-color: rgb(7 35 42 / 92%) !important;
-  border-color: rgb(103 232 216 / 22%) !important;
+  background-color: rgb(6 32 39 / 92%) !important;
+  border-color: rgb(103 232 216 / 24%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(1.35);
   backdrop-filter: blur(18px) saturate(1.35);
-  box-shadow: 0 18px 50px rgb(0 0 0 / 28%);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 34%);
 }
 
 html[data-theme-mode="aqua-light"] .aqua-glass-page :is(
   [data-slot="skeleton"],
   [class*="animate-pulse"][class*="bg-card"]
 ) {
-  background-color: rgb(15 118 110 / 11%) !important;
+  background-color: rgb(15 118 110 / 12%) !important;
 }
 
 html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page :is(
   [data-slot="skeleton"],
   [class*="animate-pulse"][class*="bg-card"]
 ) {
-  background-color: rgb(45 212 191 / 12%) !important;
+  background-color: rgb(45 212 191 / 14%) !important;
 }
 
 .aqua-glass-page [data-aqua-empty] > svg {
@@ -519,6 +562,9 @@ html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page > :is(div, main, section
   pointer-events: none;
 }
 
+/* ========================================================
+   REDUCED MOTION
+   ======================================================== */
 @media (prefers-reduced-motion: reduce) {
   .app-main > :not(.aqua-pond-backdrop) {
     animation: none;

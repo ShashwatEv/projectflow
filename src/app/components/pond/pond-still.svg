@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+  <defs>
+    <radialGradient id="water" cx=".59" cy=".46" r=".67"><stop stop-color="#416651"/><stop offset=".55" stop-color="#294c3f"/><stop offset="1" stop-color="#0e261f"/></radialGradient>
+    <radialGradient id="rock" cx=".37" cy=".27" r=".75"><stop stop-color="#8b8e74"/><stop offset=".63" stop-color="#575f4d"/><stop offset="1" stop-color="#2c3e35"/></radialGradient>
+    <linearGradient id="leaf" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#9b9e55"/><stop offset="1" stop-color="#374d32"/></linearGradient>
+    <linearGradient id="ivory" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#a49f8d"/><stop offset=".48" stop-color="#f1dfc2"/><stop offset="1" stop-color="#a29f7d"/></linearGradient>
+    <clipPath id="body"><path d="M48 0C50-17 15-24-14-14-29-9-37-3-48-2L-46 7C-35 3-22 10-9 15 14 23 47 16 48 0Z"/></clipPath>
+    <pattern id="gravel" width="163" height="137" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#b5be8c" opacity=".19"><path d="M4 14q17 8 32-2t29 1m1 89q16 5 29-4t28-3m-39-60q14-6 23 1t18 0"/></g>
+      <g fill="#a0a389" opacity=".23"><ellipse cx="34" cy="46" rx="3" ry="2"/><ellipse cx="7" cy="97" rx="2" ry="1"/><ellipse cx="151" cy="78" rx="3" ry="2"/><ellipse cx="46" cy="118" rx="1" ry="2"/><ellipse cx="90" cy="18" rx="2" ry="1"/><ellipse cx="116" cy="52" rx="1" ry="1"/><ellipse cx="120" cy="124" rx="2" ry="2"/></g>
+    </pattern>
+    <g id="rocks" fill="url(#rock)"><path d="M14 56Q-1 21 34 13T103 30Q111 54 87 74T14 56Z"/><path d="M88 107Q62 86 94 70T150 77Q165 99 138 114T88 107Z"/><path d="M-31 113Q-52 84-18 66T41 83Q58 111 29 128T-31 113Z"/><path d="M122 49q-17-16 6-29t33 5q13 20-7 28t-32-4Z"/><ellipse cx="49" cy="109" rx="15" ry="9"/><ellipse cx="153" cy="136" rx="18" ry="11"/><ellipse cx="45" cy="-4" rx="13" ry="8"/><ellipse cx="178" cy="52" rx="17" ry="12"/></g>
+    <g id="pad"><path fill="url(#leaf)" d="M0 0L40 12C35 37 3 48-20 34S-53 5-43-18C-34-40-7-47 15-38 34-31 43-17 42-8Z"/><path d="M0 0l34 20M0 0l15 36M0 0l-12 36M0 0l-32 24M0 0l-40 4M0 0l-39-17M0 0l-24-31M0 0L1-36M0 0l18-31" fill="none" stroke="#d5cf80" stroke-opacity=".29"/></g>
+    <g id="fish">
+      <ellipse cx="-9" cy="10" rx="53" ry="17" fill="#13281e" opacity=".35"/>
+      <path fill="#bbc1a1" opacity=".81" d="M-43 0Q-61-16-80-19L-70-1-83 19Q-60 14-43 5ZM8 7Q-8 30-28 24L-20 10ZM8-7Q-8-30-28-24L-20-10Z"/>
+      <path fill="url(#ivory)" d="M48 0C50-17 15-24-14-14-29-9-37-3-48-2L-46 7C-35 3-22 10-9 15 14 23 47 16 48 0Z"/>
+      <g clip-path="url(#body)"><path fill="currentColor" d="M18-19Q38-20 34-11T27 2Q15 8 6 1T3-12ZM-9-14Q4-9-3 5T-18 14Q-33 7-27-1T-9-14Z"/><path fill="#493b2c" opacity=".55" d="M-35-3Q-27 1-31 6L-42 8Z"/><path stroke="#fff9db" opacity=".33" fill="none" d="M-37 1Q0-8 31-1"/></g>
+      <path stroke="#756854" opacity=".61" fill="none" d="M31-7q-6-1-8-7m8 21q-6 1-8 7"/><g fill="#30372d"><circle cx="37" cy="-7.5" r="2.5"/><circle cx="37" cy="7.5" r="2.5"/></g>
+    </g>
+  </defs>
+  <path fill="url(#water)" d="M0 0h1440v900H0z"/><path fill="url(#gravel)" d="M0 0h1440v900H0z"/>
+  <g opacity=".69"><use href="#rocks" transform="translate(1200 95) rotate(-15) scale(1.22)"/><use href="#rocks" transform="translate(1245 200) rotate(40) scale(.7)"/><use href="#rocks" transform="translate(143 656) rotate(24) scale(1.22)"/><use href="#rocks" transform="translate(67 514) rotate(70) scale(.64)"/><use href="#rocks" transform="translate(1296 617) rotate(73) scale(.66)"/><use href="#rocks" transform="translate(942 804) scale(.72)"/><use href="#rocks" transform="translate(480 82) scale(.54)"/></g>
+  <use href="#fish" color="#be562b" transform="translate(838 273) rotate(-24) scale(1.25)"/><use href="#fish" color="#cb912d" transform="translate(1083 359) rotate(104) scale(.96)"/><use href="#fish" color="#c76c40" transform="translate(659 391) rotate(-42) scale(1.14)"/><use href="#fish" color="#cb5935" transform="translate(849 490) rotate(139) scale(1.35)"/><use href="#fish" color="#b9842c" transform="translate(1098 601) rotate(-166) scale(1.10)"/><use href="#fish" color="#b94e2c" transform="translate(395 565) rotate(35) scale(1.16)"/><use href="#fish" color="#a28c6b" transform="translate(611 659) rotate(-152) scale(1.03)"/>
+  <g opacity=".91"><use href="#pad" transform="translate(1212 202) rotate(118) scale(1.25)"/><use href="#pad" transform="translate(1149 174) rotate(5) scale(.80)"/><use href="#pad" transform="translate(1259 152) rotate(51) scale(.79)"/><use href="#pad" transform="translate(226 668) rotate(-30) scale(1.2)"/><use href="#pad" transform="translate(291 698) rotate(83) scale(.97)"/><use href="#pad" transform="translate(213 754) rotate(179) scale(.83)"/><use href="#pad" transform="translate(1271 645) rotate(-90) scale(.67)"/></g>
+</svg>

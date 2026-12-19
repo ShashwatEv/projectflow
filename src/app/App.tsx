@@ -20,7 +20,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import DesktopOnlyGuard from './components/DesktopOnlyGuard';
 import NetworkStatusPill from './components/NetworkStatusPill';
 import MobileBottomNav from './components/MobileBottomNav';
-import AuthPondBackground from './components/AuthPondBackground';
+import PondScene from './components/pond/PondScene';
 
 // Core authentication and layout pages
 import Dashboard from './pages/Dashboard';
@@ -29,8 +29,6 @@ import Signup from './pages/Signup';
 import ForgotPassword from './pages/ForgotPassword';
 import TwoFactorVerify from './pages/TwoFactorVerify';
 import SettingsLayout from './pages/settings/SettingsLayout';
-import GitHubRetrospectives from './pages/GithubRetrospectives';
-
 // Feature pages (lazy-loaded to trim the initial bundle)
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const AccountRecoverySupport = lazy(() => import('./pages/AccountRecoverySupport'));
@@ -118,7 +116,7 @@ function Layout() {
   );
   const isDesktopLayout = useRef(typeof window !== 'undefined' && window.innerWidth >= 1024);
   const { user, session } = useAuth();
-  const { themeMode, showAquaPond: isAquaPondEnabled } = useTheme();
+  const { themeMode, showAquaPond: isAquaPondEnabled, reduceMotion } = useTheme();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const isMessagesPage = pathname.startsWith('/messages');
@@ -192,7 +190,7 @@ function Layout() {
           aria-hidden="true"
           className="aqua-pond-backdrop pointer-events-none fixed inset-0 z-0 overflow-hidden"
         >
-          <AuthPondBackground />
+          <PondScene paused={reduceMotion} interactive={false} />
         </div>
       )}
       <CommandMenu />
@@ -373,10 +371,6 @@ export default function App() {
                             <Route
                               path="/retrospectives/velocity"
                               element={<TeamVelocity />}
-                            />
-                            <Route
-                              path="/retrospectives/github"
-                              element={<GitHubRetrospectives />}
                             />
                             <Route
                               path="/calendar"

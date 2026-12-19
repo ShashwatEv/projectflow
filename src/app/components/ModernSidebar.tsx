@@ -24,7 +24,6 @@ import {
   ChevronDown,
   PanelLeftClose,
   PanelLeftOpen,
-  GitBranch,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
@@ -387,20 +386,11 @@ export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
                 to="/retrospectives"
                 icon={<MessageSquareCode size={17} />}
                 label="Retrospectives"
-                isActive={location.pathname === '/retrospectives'}
+                isActive={location.pathname.startsWith('/retrospectives')}
                 theme={theme}
                 collapsed={isRailCollapsed}
                 onClick={handleNavClick}
                 desktopOnly
-              />
-              <NavItem
-                to="/retrospectives/github"
-                icon={<GitBranch size={17} />}
-                label="GitHub Retro"
-                isActive={location.pathname === '/retrospectives/github'}
-                theme={theme}
-                collapsed={isRailCollapsed}
-                onClick={handleNavClick}
               />
               <NavItem
                 to="/calendar"
