@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react';
 import {
   isChatTextTheme,
   isChatWallpaper,
@@ -93,7 +93,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           ? 'aqua-dark'
           : isThemeMode(stored)
             ? stored
-            : 'aqua-dark';
+            : 'sky-light';
       writeStorage('pf_theme_mode_aqua_migrated', 'true');
       if (stored === 'light' || stored === 'dark') {
         writeStorage('pf_theme_mode', initialMode);
@@ -101,7 +101,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       return initialMode;
     }
 
-    return isThemeMode(stored) ? stored : 'aqua-dark';
+    return isThemeMode(stored) ? stored : 'sky-light';
   });
 
   const [theme, setThemeState] = useState<'light' | 'dark'>('dark');
@@ -173,7 +173,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Handle base and Aqua theme modes
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 

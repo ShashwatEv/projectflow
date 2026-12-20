@@ -237,7 +237,7 @@ export default function Login() {
                 onClick={() => setShowPassword(!showPassword)}
                 size="icon"
                 glass={{ material: 'frost', radius: 16, blur: 2, bezel: 7, frost: 0.2, specular: 0.5 }}
-                className={`auth-glass-button absolute right-2 top-1/2 -translate-y-1/2 size-9 text-gray-500 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 ${theme.ringAccent} dark:text-gray-300 dark:hover:text-white`}
+                className={`auth-glass-button auth-password-toggle absolute right-2 top-1/2 -translate-y-1/2 size-9 rounded-full text-gray-500 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 ${theme.ringAccent} dark:text-gray-300 dark:hover:text-white`}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}

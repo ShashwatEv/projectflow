@@ -222,6 +222,14 @@ html.dark[data-theme-mode="aqua-dark"] .auth-card--liquid-glass input::placehold
     filter 160ms ease;
 }
 
+.auth-card--liquid-glass button.auth-password-toggle,
+.auth-card--liquid-glass button.auth-password-toggle:hover:not(:disabled) {
+  border: 0 !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
 .auth-card--liquid-glass .auth-glass-button:hover:not([data-disabled]) {
   transform: translateY(-1px);
   filter: brightness(1.035);

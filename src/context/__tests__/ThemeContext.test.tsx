@@ -45,7 +45,7 @@ describe('ThemeProvider Aqua modes', () => {
     delete document.documentElement.dataset.themeMode;
   });
 
-  it('defaults to Aqua Dark with reduced motion disabled', async () => {
+  it('defaults to Sky Light with reduced motion disabled when no theme is saved', async () => {
     vi.mocked(localStorage.getItem).mockReturnValue(null);
 
     render(
@@ -55,8 +55,8 @@ describe('ThemeProvider Aqua modes', () => {
     );
 
     await waitFor(() => {
-      expect(document.documentElement.dataset.themeMode).toBe('aqua-dark');
-      expect(document.documentElement).toHaveClass('dark');
+      expect(document.documentElement.dataset.themeMode).toBe('sky-light');
+      expect(document.documentElement).not.toHaveClass('dark');
     });
     expect(screen.getByText('false')).toBeInTheDocument();
     expect(screen.getByTestId('pond-enabled')).toHaveTextContent('true');
