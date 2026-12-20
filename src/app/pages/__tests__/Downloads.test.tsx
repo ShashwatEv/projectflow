@@ -1,14 +1,17 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
+import { ThemeProvider } from '../../../context/ThemeContext';
 import Downloads from '../Downloads';
 
 describe('Downloads', () => {
   it('links to the published Android APK and Windows installer', () => {
     render(
-      <MemoryRouter>
-        <Downloads />
-      </MemoryRouter>
+      <ThemeProvider>
+        <MemoryRouter>
+          <Downloads />
+        </MemoryRouter>
+      </ThemeProvider>
     );
 
     expect(
