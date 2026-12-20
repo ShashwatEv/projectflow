@@ -15,6 +15,8 @@ import { triggerHaptic } from '../../lib/haptics';
 import PullToRefresh from '../components/PullToRefresh';
 import TaskSkeleton from '../components/TaskSkeleton';
 import TaskDetailModal from '../components/TaskDetailModal';
+import AnimatedContent from '../components/ui/AnimatedContent';
+import StatusMark from '../components/ui/StatusMark';
 import { toast } from 'sonner';
 
 interface Task {
@@ -451,6 +453,13 @@ export default function MyTasks() {
           )}
 
           {/* Top Header */}
+          <AnimatedContent
+            trigger="mount"
+            distance={24}
+            duration={0.55}
+            blur={4}
+            className="block"
+          >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
               <div className="flex items-center gap-3 flex-wrap">
@@ -559,6 +568,7 @@ export default function MyTasks() {
               </button>
             </div>
           </div>
+          </AnimatedContent>
 
           {/* Quick Add Task Input */}
           <form onSubmit={addTask} className="mb-6 relative group">
@@ -791,6 +801,29 @@ export default function MyTasks() {
                             className="bg-white dark:bg-gray-800 rounded-xl p-3.5 border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-all cursor-grab active:cursor-grabbing hover:-translate-y-0.5"
                           >
                             <div className="flex justify-between items-start gap-2 mb-2">
+                              <StatusMark
+                                status={
+                                  task.status === 'done'
+                                    ? 'done'
+                                    : task.status === 'review'
+                                      ? 'running'
+                                      : task.status === 'inProgress'
+                                        ? 'running'
+                                        : 'pending'
+                                }
+                                label={
+                                  task.status === 'done'
+                                    ? 'Completed'
+                                    : task.status === 'review'
+                                      ? 'Review'
+                                      : task.status === 'inProgress'
+                                        ? 'In progress'
+                                        : 'Pending'
+                                }
+                                size={20}
+                                color="var(--app-accent)"
+                                doneColor="#10b981"
+                              />
                               <select
                                 aria-label={`Priority for ${task.title}`}
                                 value={task.priority}

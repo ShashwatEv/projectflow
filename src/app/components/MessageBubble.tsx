@@ -1,5 +1,17 @@
 import { useState, useRef, useEffect } from 'react';
-import { FileText, Pencil, Trash2, Smile, Plus, MessageSquare, Play, Pause } from 'lucide-react';
+import {
+  FileText,
+  Pencil,
+  Trash2,
+  Smile,
+  Plus,
+  MessageSquare,
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  Volume2,
+} from 'lucide-react';
 import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react';
 import { useTheme } from '../../context/ThemeContext';
 import { getChatTextThemeOption } from '../../lib/chatThemes';
@@ -7,6 +19,7 @@ import AvatarWithFrame, {
   AVATAR_FRAMES,
   type AvatarFrameId,
 } from './AvatarWithFrame';
+import ElasticSlider from './ui/ElasticSlider';
 
 interface Reaction {
   id: string;
@@ -33,16 +46,17 @@ function normalizeFrameId(value: unknown): AvatarFrameId {
 
 function AudioPlayer({
   src,
-  isMe,
-  isCustomTextTheme,
+  avatar,
+  senderName,
 }: {
   src: string;
-  isMe: boolean;
-  isCustomTextTheme: boolean;
+  avatar: string;
+  senderName: string;
 }) {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [duration, setDuration] = useState<number>(0);
+  const [volume, setVolume] = useState<number>(1);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const togglePlay = () => {
@@ -71,6 +85,24 @@ function AudioPlayer({
     setCurrentTime(0);
   };
 
+  const seekBy = (seconds: number) => {
+    if (!audioRef.current) return;
+    const nextTime = Math.min(
+      Math.max(audioRef.current.currentTime + seconds, 0),
+      Number.isFinite(audioRef.current.duration) ? audioRef.current.duration : 0
+    );
+    audioRef.current.currentTime = nextTime;
+    setCurrentTime(nextTime);
+  };
+
+  const handleVolumeChange = (value: number) => {
+    const nextVolume = value / 100;
+    setVolume(nextVolume);
+    if (audioRef.current) {
+      audioRef.current.volume = nextVolume;
+    }
+  };
+
   const formatTime = (secs: number) => {
     if (isNaN(secs) || secs <= 0) return '0:00';
     const m = Math.floor(secs / 60);
@@ -79,7 +111,7 @@ function AudioPlayer({
   };
 
   return (
-    <div className="flex min-w-[210px] select-none items-center gap-3 py-1.5">
+    <div className="flex w-[min(360px,75vw)] select-none items-stretch gap-3 rounded-2xl bg-[#0d1117] p-3 text-white shadow-2xl ring-1 ring-white/10">
       <audio
         ref={audioRef}
         src={src}
@@ -88,45 +120,123 @@ function AudioPlayer({
         onEnded={handleEnded}
         preload="metadata"
       />
-      <button
-        type="button"
-        onClick={togglePlay}
-        aria-label={isPlaying ? 'Pause voice note' : 'Play voice note'}
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-95 ${
-          isMe
-            ? isCustomTextTheme
-              ? 'bg-current/10 text-current hover:bg-current/15'
-              : 'bg-white/20 text-white hover:bg-white/30'
-            : 'bg-indigo-600 text-white shadow-xs hover:bg-indigo-700'
-        }`}
-      >
-        {isPlaying ? <Pause size={15} /> : <Play size={15} className="ml-0.5" />}
-      </button>
+      <img
+        src={avatar}
+        alt={senderName}
+        onError={(event) => {
+          event.currentTarget.src = '/pfp.jpg';
+        }}
+        className="h-24 w-24 shrink-0 rounded-xl border border-white/10 object-cover shadow-lg"
+      />
 
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div
-          className={`h-1.5 w-full overflow-hidden rounded-full ${
-            isMe ? (isCustomTextTheme ? 'bg-current/20' : 'bg-black/20') : 'bg-gray-200 dark:bg-gray-700'
-          }`}
-        >
-          <div
-            className={`h-full transition-all duration-100 ${
-              isMe ? (isCustomTextTheme ? 'bg-current/70' : 'bg-white') : 'bg-indigo-600'
-            }`}
-            style={{ width: `${duration > 0 ? (currentTime / duration) * 100 : 0}%` }}
-          />
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-bold text-white">{senderName}</p>
+          <p className="mt-0.5 text-[11px] text-white/55">Voice note</p>
         </div>
-        <div
-          className={`flex justify-between font-mono text-[10px] leading-none ${
-            isMe
-              ? isCustomTextTheme
-                ? 'text-current/75'
-                : 'text-indigo-100'
-              : 'text-gray-500 dark:text-gray-400'
-          }`}
-        >
-          <span>{formatTime(currentTime)}</span>
-          <span>{formatTime(duration)}</span>
+
+        <div className="flex flex-col gap-1.5">
+          <div
+            role="slider"
+            tabIndex={0}
+            aria-label="Voice note playback position"
+            aria-valuemin={0}
+            aria-valuemax={duration || 0}
+            aria-valuenow={currentTime}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                seekBy(-5);
+              } else if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                seekBy(5);
+              }
+            }}
+            onClick={(event) => {
+              if (!audioRef.current || duration <= 0) return;
+              const bounds = event.currentTarget.getBoundingClientRect();
+              const ratio = Math.min(Math.max((event.clientX - bounds.left) / bounds.width, 0), 1);
+              audioRef.current.currentTime = ratio * duration;
+              setCurrentTime(ratio * duration);
+            }}
+            className="h-1.5 cursor-pointer overflow-hidden rounded-full bg-white/20"
+          >
+            <div
+              className="h-full bg-white transition-[width] duration-100"
+              style={{ width: `${duration > 0 ? (currentTime / duration) * 100 : 0}%` }}
+            />
+          </div>
+          <div className="flex justify-between font-mono text-[10px] leading-none text-white/55">
+            <span>{formatTime(currentTime)}</span>
+            <span>{formatTime(duration)}</span>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => seekBy(-10)}
+              aria-label="Rewind 10 seconds"
+              className="grid h-8 w-8 place-items-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <SkipBack size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={togglePlay}
+              aria-label={isPlaying ? 'Pause voice note' : 'Play voice note'}
+              className="grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-white/10 text-white transition-all hover:bg-white/20 active:scale-95"
+            >
+              {isPlaying ? <Pause size={18} /> : <Play size={18} className="ml-0.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => seekBy(10)}
+              aria-label="Forward 10 seconds"
+              className="grid h-8 w-8 place-items-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <SkipForward size={16} />
+            </button>
+          </div>
+
+          <div className="flex min-w-0 items-center gap-1.5 text-white/70">
+            <Volume2 size={15} aria-hidden="true" />
+            <ElasticSlider
+              value={volume * 100}
+              startingValue={0}
+              maxValue={100}
+              onChange={handleVolumeChange}
+              formatValue={(value) => `${Math.round(value)}%`}
+              orientation="horizontal"
+              iconPlacement="outside"
+              leftIcon={null}
+              rightIcon={null}
+              valuePosition="none"
+              thickness={6}
+              activeThickness={12}
+              radius={40}
+              restOpacity={0.7}
+              growOnHover
+              maxStretch={50}
+              bounce={0.5}
+              jumpToClick
+              wheel={false}
+              ticks={false}
+              thumb={false}
+              isStepped={false}
+              stepSize={10}
+              fillFrom={0}
+              trackColor="color-mix(in srgb, white 22%, transparent)"
+              rangeColor="white"
+              iconColor="currentColor"
+              contentColor="currentColor"
+              fillContentColor="auto"
+              ariaLabel="Voice note volume"
+              className="w-20"
+              style={{ width: '5rem' }}
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -199,9 +309,16 @@ export default function MessageBubble({
   };
 
   const senderAvatar: string | undefined =
-    message?.sender?.avatar || message?.user_profiles?.avatar || message?.sender_avatar;
+    message?.sender?.avatar ||
+    message?.user?.avatar ||
+    message?.user_profiles?.avatar ||
+    message?.sender_avatar;
   const senderName: string =
-    message?.sender?.name || message?.user_profiles?.name || message?.sender_name || 'Member';
+    message?.sender?.name ||
+    message?.user?.name ||
+    message?.user_profiles?.name ||
+    message?.sender_name ||
+    'Member';
   const senderFrame: AvatarFrameId = normalizeFrameId(
     message?.sender?.avatar_frame ||
       message?.user_profiles?.avatar_frame ||
@@ -362,11 +479,20 @@ export default function MessageBubble({
         )}
 
         <div
-          style={isMe && !isCustomTextTheme ? { backgroundColor: accentColor } : undefined}
-          className={`relative break-words p-3.5 text-sm shadow-sm transition-all ${
-            isMe
-              ? `rounded-2xl rounded-tr-sm ${textTheme.bubbleMeClass} ${textTheme.textMeClass}`
-              : `rounded-2xl rounded-tl-sm border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800 ${textTheme.textThemClass}`
+          style={
+            isMe && !isCustomTextTheme && !isAudioFile
+              ? { backgroundColor: accentColor }
+              : undefined
+          }
+          data-own={isMe}
+          className={`team-chat-message-bubble relative break-words text-sm shadow-sm transition-all ${
+            isAudioFile
+              ? 'border-0 bg-transparent p-0 shadow-none'
+              : `p-3.5 ${
+                  isMe
+                    ? `rounded-2xl rounded-tr-sm ${textTheme.bubbleMeClass} ${textTheme.textMeClass}`
+                    : `rounded-2xl rounded-tl-sm border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800 ${textTheme.textThemClass}`
+                }`
           }`}
         >
           {message.file_url && (
@@ -374,8 +500,8 @@ export default function MessageBubble({
               {isAudioFile ? (
                 <AudioPlayer
                   src={message.file_url}
-                  isMe={isMe}
-                  isCustomTextTheme={isCustomTextTheme}
+                  avatar={senderAvatar || '/pfp.jpg'}
+                  senderName={senderName}
                 />
               ) : message.file_type === 'image' ? (
                 <a
@@ -439,7 +565,7 @@ export default function MessageBubble({
                 </button>
               </div>
             </div>
-          ) : (
+          ) : !isAudioFile ? (
             <div className="relative">
               <p className="whitespace-pre-wrap leading-relaxed">{message.content}</p>
               {message.is_edited && (
@@ -452,7 +578,7 @@ export default function MessageBubble({
                 </span>
               )}
             </div>
-          )}
+          ) : null}
 
           {Boolean(message.reply_count && message.reply_count > 0) && (
             <button

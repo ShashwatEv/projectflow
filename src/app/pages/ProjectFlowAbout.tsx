@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
   CheckCircle2,
   CheckSquare,
-  ChevronDown,
   Code2,
   FolderKanban,
   Globe2,
@@ -22,11 +21,20 @@ import introVideoUrl from '../../../project-flow-intro.mp4';
 import { useOnboardingSandbox } from '../../context/OnboardingSandboxContext';
 import { type AccentColor, useTheme } from '../../context/ThemeContext';
 import TechText from '../components/ui/TechText';
+import AnimatedContent from '../components/ui/AnimatedContent';
+import ScrollReveal from '../components/ui/ScrollReveal';
+import MagicBento from '../components/ui/MagicBento';
+import ElectricBorder from '../components/ui/ElectricBorder';
 import './ProjectFlowAbout.css';
 
 const BASE = import.meta.env.BASE_URL || '/';
 // Update if your About illustration uses a numbered filename (e.g. `${BASE}illustrations/12.svg`)
 const ABOUT_ILLUSTRATION = `${BASE}illustrations/12.svg`;
+const ARCHITECTURE_NODES = [
+  { id: 'planning', label: 'Planning', detail: 'Priorities and sprint scope', position: 'about-network-node--planning' },
+  { id: 'meetings', label: 'Meetings', detail: 'Live video and screen sharing', position: 'about-network-node--meetings' },
+  { id: 'code', label: 'Code Studio', detail: 'Repository review and safe checks', position: 'about-network-node--code' },
+] as const;
 const ACCENT_HEX: Record<AccentColor, string> = {
   indigo: '#6366f1',
   emerald: '#10b981',
@@ -283,22 +291,43 @@ const ARCHITECTURE_PILLARS = [
 ];
 
 export default function ProjectFlowAbout() {
-  const { accentColor } = useTheme();
+  const { accentColor, theme } = useTheme();
   const accent = ACCENT_STYLES[accentColor];
   const { startTour } = useOnboardingSandbox();
 
   const [heroMedia, setHeroMedia] = useState<'video' | 'network'>('video');
   const [activeRoleIndex, setActiveRoleIndex] = useState<number>(0);
   const [activeStepIndex, setActiveStepIndex] = useState<number>(0);
+  const [isVideoStarted, setIsVideoStarted] = useState(false);
+  const [activeArchitectureNode, setActiveArchitectureNode] = useState<(typeof ARCHITECTURE_NODES)[number]['id']>('planning');
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const activeRole = ROLE_SHOWCASES[activeRoleIndex] ?? ROLE_SHOWCASES[0]!;
   const activeStep = FLOW_STEPS[activeStepIndex] ?? FLOW_STEPS[0]!;
+  const architectureNode =
+    ARCHITECTURE_NODES.find((node) => node.id === activeArchitectureNode) ?? ARCHITECTURE_NODES[0];
+
+  const handleStartVideo = () => {
+    setIsVideoStarted(true);
+    window.requestAnimationFrame(() => {
+      const playPromise = videoRef.current?.play();
+      playPromise?.catch((error) => {
+        console.error('Could not start the ProjectFlow introduction video.', error);
+      });
+    });
+  };
 
   return (
-    <div className="aqua-about-page min-h-full overflow-x-hidden bg-background text-foreground">
+    <AnimatedContent
+      trigger="mount"
+      distance={28}
+      duration={0.65}
+      blur={6}
+      className="aqua-about-page sky-light-page min-h-full overflow-x-hidden bg-background text-foreground"
+    >
       <div className="mx-auto max-w-6xl space-y-12 px-4 py-6 sm:space-y-16 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         {/* 1. Hero Section with Interactive Media Switcher */}
-        <section data-aqua-surface className="relative overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+        <section data-aqua-surface className="about-glass-card relative overflow-hidden rounded-3xl border border-border bg-card/80 shadow-sm backdrop-blur-xl">
           <div
             className="h-1 w-full bg-gradient-to-r"
             style={{
@@ -435,17 +464,35 @@ export default function ProjectFlowAbout() {
               </div>
 
               {heroMedia === 'video' ? (
-                <div className="overflow-hidden rounded-2xl border border-border bg-black shadow-xl">
+                <div data-aqua-surface="dark" className="relative overflow-hidden rounded-2xl border border-border bg-black shadow-xl">
                   <video
+                    ref={videoRef}
                     className="block aspect-video w-full bg-black"
-                    controls
+                    controls={isVideoStarted}
                     playsInline
                     preload="metadata"
+                    poster={ABOUT_ILLUSTRATION}
                     aria-label="ProjectFlow introduction video"
+                    onPlay={() => setIsVideoStarted(true)}
                   >
                     <source src={introVideoUrl} type="video/mp4" />
                     Your browser does not support video playback.
                   </video>
+                  {!isVideoStarted && (
+                    <button
+                      type="button"
+                      onClick={handleStartVideo}
+                      className="group absolute inset-x-0 top-0 flex aspect-video items-center justify-center overflow-hidden bg-black/20 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      aria-label="Play ProjectFlow introduction video"
+                    >
+                      <span className="absolute left-4 top-4 rounded-full border border-white/30 bg-black/55 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] backdrop-blur-md">
+                        ProjectFlow in 60 seconds
+                      </span>
+                      <span className="grid h-16 w-16 place-items-center rounded-full border border-white/40 bg-white/90 text-gray-900 shadow-2xl transition-transform duration-300 group-hover:scale-110 group-focus-visible:scale-110">
+                        <Play size={28} fill="currentColor" className="ml-1" />
+                      </span>
+                    </button>
+                  )}
                   <div data-aqua-surface className="flex items-center justify-between gap-3 border-t border-border bg-card px-4 py-3">
                     <div>
                       <p className="text-sm font-semibold text-card-foreground">
@@ -465,13 +512,34 @@ export default function ProjectFlowAbout() {
                   </div>
                 </div>
               ) : (
-                <div data-aqua-surface className="overflow-hidden rounded-2xl border border-indigo-200/80 bg-[#ECEEFF] shadow-xl dark:border-slate-800">
+                <div data-aqua-surface className="about-network-stage overflow-hidden rounded-2xl border border-border bg-muted shadow-xl">
                   <div className="relative aspect-video w-full p-4 sm:p-6">
                     <img
                       src={ABOUT_ILLUSTRATION}
                       alt="ProjectFlow global connected workspace network"
                       className="h-full w-full object-contain"
                     />
+                    {ARCHITECTURE_NODES.map((node) => (
+                      <button
+                        key={node.id}
+                        type="button"
+                        aria-label={`${node.label}: ${node.detail}`}
+                        aria-pressed={activeArchitectureNode === node.id}
+                        onMouseEnter={() => setActiveArchitectureNode(node.id)}
+                        onFocus={() => setActiveArchitectureNode(node.id)}
+                        onClick={() => setActiveArchitectureNode(node.id)}
+                        className={`about-network-node ${node.position} ${
+                          activeArchitectureNode === node.id ? 'is-active' : ''
+                        }`}
+                      >
+                        <span className="about-network-node-dot" aria-hidden="true" />
+                        <span>{node.label}</span>
+                      </button>
+                    ))}
+                    <div className="about-network-status" aria-live="polite">
+                      <span className="about-network-status-dot" aria-hidden="true" />
+                      <span>{architectureNode?.detail}</span>
+                    </div>
                   </div>
                   <div data-aqua-surface className="flex items-center justify-between gap-3 border-t border-border bg-card px-4 py-3">
                     <div>
@@ -500,19 +568,26 @@ export default function ProjectFlowAbout() {
         <section
           data-aqua-surface
           aria-labelledby="about-roles-heading"
-          className="overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-8 lg:p-10"
+          className="about-glass-card overflow-hidden rounded-3xl border border-border bg-card/80 p-5 shadow-sm backdrop-blur-xl sm:p-8 lg:p-10"
         >
           <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 lg:flex-row lg:items-end">
             <div className="max-w-xl space-y-2">
               <p className={`text-xs font-semibold uppercase tracking-[0.16em] ${accent.text}`}>
                 Built for every workflow
               </p>
-              <h2
-                id="about-roles-heading"
-                className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
-              >
-                Explore how your team uses ProjectFlow.
-              </h2>
+              <div id="about-roles-heading">
+                <ScrollReveal
+                  enableBlur
+                  baseOpacity={0.12}
+                  baseRotation={1.5}
+                  blurStrength={5}
+                  stagger={0.035}
+                  containerClassName="my-0"
+                  textClassName="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+                >
+                  Explore how your team uses ProjectFlow.
+                </ScrollReveal>
+              </div>
             </div>
 
             {/* Interactive Role Filter Pills */}
@@ -578,7 +653,7 @@ export default function ProjectFlowAbout() {
               </div>
             </div>
 
-            <div data-aqua-surface className="relative overflow-hidden rounded-2xl border border-indigo-200/70 bg-[#ECEEFF] p-4 dark:border-slate-800 sm:p-6">
+            <div data-aqua-surface className="relative overflow-hidden rounded-2xl border border-border bg-muted p-4 sm:p-6">
               <img
                 key={activeRole.illustration}
                 src={activeRole.illustration}
@@ -606,53 +681,48 @@ export default function ProjectFlowAbout() {
             </p>
           </div>
 
-          <div className="about-feature-grid grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(({ icon: Icon, visual, title, description, to, cta }) => (
-              <div
-                key={title}
-                className={`about-ux-parent about-ux-parent--${visual}${visual === 'violet' ? ' about-ux-parent--cut' : ''}`}
-              >
-                <Link
-                  to={to}
-                  className="about-ux-card"
-                >
-                  <span className="about-ux-logo" aria-hidden="true">
-                    <span className="about-ux-circle" />
-                    <span className="about-ux-circle" />
-                    <span className="about-ux-circle" />
-                    <span className="about-ux-circle" />
-                    <span className="about-ux-circle">
-                      <Icon size={20} strokeWidth={2.2} />
-                    </span>
-                  </span>
-                  <span className="about-ux-glass" aria-hidden="true" />
-                  <span className="about-ux-content">
-                    <span className="about-ux-title">{title}</span>
-                    <span className="about-ux-text">{description}</span>
-                  </span>
-                  <span className="about-ux-bottom" aria-hidden="true">
-                    <span className="about-ux-social">
-                      <span className="about-ux-social-btn"><Sparkles size={14} /></span>
-                      <span className="about-ux-social-btn"><CheckCircle2 size={14} /></span>
-                      <span className="about-ux-social-btn"><Layers size={14} /></span>
-                    </span>
-                    <span className="about-ux-more">
-                      <span className="about-ux-more-btn">{cta}</span>
-                      <ChevronDown size={16} />
-                    </span>
-                  </span>
-                  <span className="sr-only">{`Open ${title}`}</span>
-                </Link>
-              </div>
-            ))}
-          </div>
+          <MagicBento
+            items={FEATURES.map(({ icon: Icon, visual, title, description, to, cta }) => ({
+              id: title,
+              title,
+              description,
+              label: cta,
+              icon: <Icon size={20} strokeWidth={2.2} />,
+              visual:
+                visual === 'mint'
+                  ? 'dashboard'
+                  : visual === 'violet'
+                    ? 'automation'
+                    : visual === 'ocean'
+                      ? 'collaboration'
+                      : visual === 'void'
+                        ? 'security'
+                        : visual === 'solar'
+                          ? 'analytics'
+                          : 'integration',
+              href: to,
+            }))}
+            columns={3}
+            rowHeight={250}
+            gap={18}
+            radius={24}
+            theme={theme}
+            glowColor={ACCENT_HEX[accentColor]}
+            enableBorderGlow
+            enableSpotlight
+            enableStars
+            enableTilt
+            enableMagnetism
+            intro
+            className="about-feature-grid"
+          />
         </section>
 
         {/* 4. Interactive Three-Step Workflow Rhythm */}
         <section
           data-aqua-surface
           aria-labelledby="about-flow-heading"
-          className="rounded-3xl border border-border bg-muted/30 p-5 sm:p-8 lg:p-10"
+          className="about-glass-card rounded-3xl border border-border bg-muted/30 p-5 backdrop-blur-xl sm:p-8 lg:p-10"
         >
           <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div className="max-w-xl">
@@ -715,7 +785,7 @@ export default function ProjectFlowAbout() {
           </div>
 
           {/* Active Step Spotlight Drawer */}
-          <div data-aqua-surface className="mt-5 grid items-center gap-6 rounded-2xl border border-border bg-card p-5 sm:p-6 lg:grid-cols-[1.15fr_0.85fr]">
+          <div data-aqua-surface className="about-glass-card mt-5 grid items-center gap-6 rounded-2xl border border-border bg-card/80 p-5 backdrop-blur-xl sm:p-6 lg:grid-cols-[1.15fr_0.85fr]">
             <div className="space-y-2.5">
               <span
                 className={`inline-flex items-center rounded-full border ${accent.border} ${accent.subtle} px-3 py-0.5 text-[11px] font-semibold ${accent.text}`}
@@ -730,7 +800,7 @@ export default function ProjectFlowAbout() {
               </p>
             </div>
 
-            <div data-aqua-surface className="overflow-hidden rounded-xl border border-indigo-200/70 bg-[#ECEEFF] p-3 dark:border-slate-800">
+            <div data-aqua-surface className="overflow-hidden rounded-xl border border-border bg-muted p-3">
               <img
                 key={activeStep.illustration}
                 src={activeStep.illustration}
@@ -740,7 +810,66 @@ export default function ProjectFlowAbout() {
             </div>
           </div>
         </section>
+
+        <ElectricBorder
+          color={ACCENT_HEX[accentColor]}
+          glowColor={ACCENT_HEX[accentColor]}
+          speed={0.55}
+          chaos={0.22}
+          spread={0.7}
+          thickness={1.2}
+          strands={3}
+          glow={0.35}
+          intensity={0.7}
+          arcs={2}
+          flicker={0.08}
+          borderRadius={24}
+          active
+          intro
+          interactive
+          cursorRadius={120}
+          theme={theme}
+          className="rounded-3xl"
+        >
+          <section
+            data-aqua-surface
+            className="about-glass-card relative overflow-hidden rounded-3xl border border-border bg-card/80 p-6 text-center shadow-sm backdrop-blur-xl sm:p-9"
+          >
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute left-1/2 top-0 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full ${accent.glow} blur-3xl`}
+          />
+          <div className="relative mx-auto max-w-2xl">
+            <p className={`text-xs font-semibold uppercase tracking-[0.16em] ${accent.text}`}>
+              Ready to move faster?
+            </p>
+            <h2 className="mt-3 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Bring your team into flow.
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Open your workspace or restart the guided tour to see every connected workflow in action.
+            </p>
+            <div className="mt-6 flex flex-col justify-center gap-3 min-[420px]:flex-row">
+              <Link
+                to="/dashboard"
+                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] ${accent.button}`}
+              >
+                Open Dashboard
+                <ArrowRight size={16} />
+              </Link>
+              <button
+                type="button"
+                onClick={startTour}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-background/80 px-5 py-2.5 text-sm font-semibold text-foreground backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-muted active:scale-[0.98]"
+              >
+                <Play size={15} className={accent.text} />
+                Restart guided tour
+              </button>
+            </div>
+          </div>
+          </section>
+        </ElectricBorder>
       </div>
-    </div>
+    </AnimatedContent>
   );
 }

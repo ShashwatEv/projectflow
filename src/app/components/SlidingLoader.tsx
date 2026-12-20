@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { useAccentTheme } from '../../lib/useAccentTheme';
 import AuthPondBackground from './AuthPondBackground';
+import DarkVeil from './ui/DarkVeil';
 
 interface LoadingSlide {
   id: number;
@@ -122,6 +123,30 @@ export function SlidingLoader({
           <AuthPondBackground loaderLayout />
         </div>
       )}
+      {!isAquaTheme && (
+        <DarkVeil
+          color={isSkyLight ? '#78b9ea' : '#4f46e5'}
+          speed={0.16}
+          scale={1.1}
+          rotation={0.08}
+          flow={0.2}
+          warp={0.16}
+          variation={0.28}
+          brightness={0.72}
+          sheen={0.28}
+          glow={0.22}
+          grain={0.08}
+          quality={0.7}
+          mouseInteraction={!reduceMotion}
+          mouseStrength={0.18}
+          intro
+          fade={0.18}
+          opacity={0.16}
+          lightMode={isSkyLight}
+          paused={reduceMotion}
+          className="absolute inset-0 z-0"
+        />
+      )}
 
       {/* Subtle Ambient Glows */}
       <div
@@ -140,15 +165,13 @@ export function SlidingLoader({
       {/* Main Editorial Card */}
       <div
         data-aqua-surface={isGlassTheme ? 'loading-card' : undefined}
-        className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xl shadow-slate-900/10 dark:border-slate-800/90 dark:bg-slate-900 dark:shadow-black/40 sm:max-w-xl lg:max-w-2xl"
+        className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-border bg-card text-foreground shadow-2xl shadow-slate-900/10 dark:shadow-black/40 sm:max-w-xl lg:max-w-2xl"
       >
         {/* Top Accent Line */}
         <div className={`h-1 w-full ${isAquaTheme ? 'bg-gradient-to-r from-teal-500 via-cyan-400 to-emerald-400' : 'bg-gradient-to-r from-[#4B74FF] via-indigo-500 to-violet-500'}`} />
 
         {/* Illustration Stage */}
-        <div data-aqua-surface={isGlassTheme ? 'loading-stage' : undefined} className={`relative aspect-[16/10] w-full overflow-hidden sm:aspect-[16/9] ${
-          isAquaTheme ? 'bg-[#d9f0ed]/55 backdrop-blur-sm dark:bg-[#123b42]/55' : 'bg-[#ECEEFF]'
-        }`}>
+        <div data-aqua-surface={isGlassTheme ? 'loading-stage' : undefined} className="relative aspect-[16/10] w-full overflow-hidden bg-muted/70 backdrop-blur-sm sm:aspect-[16/9]">
           {SLIDES.map((slide, index) => {
             const isActive = index === safeIndex;
             return (
@@ -181,10 +204,10 @@ export function SlidingLoader({
 
         {/* Copy & Slide Indicators */}
         <div className="px-6 pb-7 pt-6 text-center sm:px-10 sm:pb-8 sm:pt-7">
-          <h2 className="text-lg font-bold tracking-tight text-slate-900 transition-opacity duration-300 dark:text-white sm:text-2xl">
+          <h2 className="text-lg font-bold tracking-tight text-foreground transition-opacity duration-300 sm:text-2xl">
             {currentSlide.title}
           </h2>
-          <p className="mx-auto mt-2.5 max-w-lg text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-[15px]">
+          <p className="mx-auto mt-2.5 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
             {currentSlide.description}
           </p>
 
@@ -210,6 +233,11 @@ export function SlidingLoader({
                 />
               );
             })}
+          </div>
+
+          <div className="mt-4 flex items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            <span className={`h-1.5 w-1.5 rounded-full ${accent.progressBar} ${reduceMotion ? '' : 'animate-pulse'}`} />
+            Preparing your workspace · {currentSlide.step}
           </div>
         </div>
       </div>

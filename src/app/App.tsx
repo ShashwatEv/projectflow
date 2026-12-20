@@ -286,21 +286,21 @@ export default function App() {
         <ThemeProvider>
           <SkyThemeBackground />
           <LiquiThemeProvider injectTokens={false}>
-          {showSplash && (
+          {showSplash ? (
             <SlidingLoader
               intervalMs={2000}
               autoDismissMs={8000}
               onComplete={handleFinishSplash}
             />
-          )}
-          <WorkspaceProvider>
-            <OnboardingSandboxProvider>
-              <Toaster richColors position="top-right" />
-              <AppRouter>
-                <MeetingProvider>
-                  <ErrorBoundary>
-                    <Suspense fallback={<PageLoader />}>
-                      <Routes>
+          ) : (
+            <WorkspaceProvider>
+              <OnboardingSandboxProvider>
+                <Toaster richColors position="top-right" />
+                <AppRouter>
+                  <MeetingProvider>
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoader />}>
+                        <Routes>
                         {/* Public routes */}
                         <Route path="/downloads" element={<Downloads />} />
                         <Route path="/login" element={<Login />} />
@@ -447,13 +447,14 @@ export default function App() {
 
                         {/* Fallback catch-all */}
                         <Route path="*" element={<Navigate to="/login" replace />} />
-                      </Routes>
-                    </Suspense>
-                  </ErrorBoundary>
-                </MeetingProvider>
-              </AppRouter>
-            </OnboardingSandboxProvider>
-          </WorkspaceProvider>
+                        </Routes>
+                      </Suspense>
+                    </ErrorBoundary>
+                  </MeetingProvider>
+                </AppRouter>
+              </OnboardingSandboxProvider>
+            </WorkspaceProvider>
+          )}
           </LiquiThemeProvider>
         </ThemeProvider>
       </AuthProvider>

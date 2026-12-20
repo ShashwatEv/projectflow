@@ -25,6 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from './ui/dialog';
+import Stepper, { Step } from './ui/Stepper';
 
 const BASE = import.meta.env.BASE_URL || '/';
 const GUIDE_VIDEO_URL = `${BASE}guide-video.mp4`;
@@ -461,6 +462,21 @@ export default function OnboardingTour() {
               Getting started <span className="text-muted-foreground/60">/</span>{' '}
               {isMobileViewport ? 'Mobile Guide' : 'Desktop Guide'} • Step 1 of 2
             </div>
+            <Stepper
+              step={1}
+              indicator="bars"
+              showFooter={false}
+              theme={themeMode === 'sky-light' ? 'light' : 'dark'}
+              accentColor="var(--app-accent)"
+              frame={false}
+              width="100%"
+              className="mb-4"
+              contentClassName="hidden"
+              footerClassName="hidden"
+            >
+              <Step><div /></Step>
+              <Step><div /></Step>
+            </Stepper>
             <DialogHeader className="gap-2 text-left">
               <DialogTitle className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                 Meet your ProjectFlow workspace

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
-  Send, Hash, Search, Plus, Smile, MessageSquare, Bot, Code2,
+  Hash, Search, Plus, Smile, MessageSquare, Bot, Code2,
   Menu, X, Palette, ExternalLink, Check, Lock, Bell, BellOff, Sparkles, FileText, Target,
   PanelLeftClose, PanelLeftOpen, ChevronDown, Users
 } from 'lucide-react';
@@ -40,6 +40,9 @@ import {
 import { getPersonalOpenRouterKeyStorageKey, setTeamChatCodeHandoff } from '../../lib/teamChatCodeHandoff';
 import { triggerHaptic } from '../../lib/haptics';
 import { toast } from 'sonner';
+import './Messages.css';
+import SwipeToast from '../components/ui/SwipeToast';
+import FoldSend from '../components/ui/FoldSend';
 
 const CHAT_WALLPAPER_PREVIEW_PALETTES: Partial<
   Record<ChatWallpaperOption['id'], { start: string; end: string; accent: string; pattern: 'dots' | 'grid' | 'none' }>
@@ -776,10 +779,9 @@ export default function Messages() {
     }
   };
 
-  const sendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newMessage.trim() || !user) return;
-    const messageBody = newMessage.trim();
+  const submitMessageText = async (text: string) => {
+    if (!text.trim() || !user) return;
+    const messageBody = text.trim();
     const content = isDecisionDraft ? `[Decision] ${messageBody}` : messageBody;
     const assistantPrompt = getTeamChatAssistantMentionPrompt(messageBody);
     setNewMessage('');
@@ -810,6 +812,11 @@ export default function Messages() {
         setIsAssistantOpen(true);
       }
     }
+  };
+
+  const sendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitMessageText(newMessage);
   };
 
   const postAssistantReply = async (reply: string, roomId: string, apiKey: string) => {
@@ -1343,9 +1350,9 @@ export default function Messages() {
                     }}
                     aria-label={`${ch.name}${ch.description ? `: ${ch.description}` : ''}${unreadCount ? `, ${unreadCount} unread` : ''}`}
                     title={isSidebarCompact ? ch.name : undefined}
-                    className={`relative w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors text-left ${
+                    className={`team-chat-conversation-item relative w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors text-left ${
                       isActive
-                        ? 'bg-indigo-600 text-white font-semibold shadow-sm'
+                        ? 'team-chat-conversation-item--active text-white font-semibold shadow-sm'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200/50 dark:hover:bg-gray-800/60'
                     } ${isSidebarCompact ? 'lg:mx-auto lg:h-10 lg:w-10 lg:justify-center lg:rounded-xl lg:px-0 lg:py-0' : ''}`}
                   >
@@ -1419,9 +1426,9 @@ export default function Messages() {
                     }}
                     aria-label={`${u.name}${u.role ? `, ${u.role}` : ''}${unreadCount ? `, ${unreadCount} unread` : ''}`}
                     title={isSidebarCompact ? u.name : undefined}
-                    className={`relative w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs transition-colors text-left ${
+                    className={`team-chat-conversation-item relative w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs transition-colors text-left ${
                       isActive
-                        ? 'bg-indigo-600 text-white font-semibold shadow-sm'
+                        ? 'team-chat-conversation-item--active text-white font-semibold shadow-sm'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200/50 dark:hover:bg-gray-800/60'
                     } ${isSidebarCompact ? 'lg:mx-auto lg:h-10 lg:w-10 lg:justify-center lg:rounded-xl lg:px-0 lg:py-0' : ''}`}
                   >
@@ -1503,6 +1510,24 @@ export default function Messages() {
       )}
 
       <div className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="team-chat-room-header relative z-20 flex min-h-16 items-center justify-between border-b border-border px-4 py-3 md:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-border bg-card/70 text-[color:var(--app-accent)] shadow-sm">
+              {isDM ? <Users size={18} aria-hidden="true" /> : <Hash size={18} aria-hidden="true" />}
+            </div>
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-bold text-foreground">
+                {isDM ? dmRecipient?.name || 'Direct message' : `#${currentChannel?.name || currentRoomId}`}
+              </h1>
+              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                {isDM
+                  ? dmRecipient?.role || 'Direct conversation'
+                  : currentChannel?.description || 'Team conversation'}
+              </p>
+            </div>
+          </div>
+        </div>
+
         {messageView !== 'all' && (
           <div className="border-b border-gray-200 bg-white px-4 py-2 text-xs text-gray-500 dark:border-gray-800 dark:bg-gray-800 dark:text-gray-400">
             Showing {messageView === 'files' ? 'shared files' : 'recorded decisions'} in this conversation
@@ -1521,7 +1546,7 @@ export default function Messages() {
               if (!wasAtLatest) void markRoomRead();
             }
           }}
-          className={`relative min-h-0 flex-1 touch-scroll-smooth space-y-5 overflow-y-auto p-4 pb-36 transition-all duration-300 md:p-6 md:pb-40 ${activeWallpaperSurface.className}`}
+          className={`team-chat-messages-list relative min-h-0 flex-1 touch-scroll-smooth space-y-5 overflow-y-auto p-4 pb-36 transition-all duration-300 md:p-6 md:pb-40 ${activeWallpaperSurface.className}`}
           style={activeWallpaperSurface.style}
         >
           {hasOlderMessages && (
@@ -1537,7 +1562,7 @@ export default function Messages() {
             </div>
           )}
           {messages.length === 0 && (
-            <div className="h-full flex flex-col items-center justify-center text-center p-8 text-gray-400">
+            <div className="team-chat-empty-state h-full flex flex-col items-center justify-center text-center p-8 text-gray-400">
               <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/20 text-indigo-500 flex items-center justify-center mb-3">
                 <MessageSquare size={24} />
               </div>
@@ -1655,10 +1680,30 @@ export default function Messages() {
               {newMessageCount} new {newMessageCount === 1 ? 'message' : 'messages'} · Jump to latest
             </button>
           )}
+          <SwipeToast
+            open={newMessageCount > 0}
+            onClose={() => setNewMessageCount(0)}
+            onAction={() => {
+              isAtLatestRef.current = true;
+              setNewMessageCount(0);
+              messagesEndRef.current?.scrollIntoView({
+                behavior: reduceMotion ? 'auto' : 'smooth',
+              });
+            }}
+            title={`${newMessageCount} new ${newMessageCount === 1 ? 'message' : 'messages'}`}
+            description="Jump to the latest conversation."
+            actionLabel="Jump"
+            background="var(--card)"
+            color="var(--foreground)"
+            fuseColor="var(--app-accent)"
+            duration={8000}
+            pauseOnHover
+            closeButton
+          />
           <div ref={messagesEndRef} />
         </div>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-3 md:p-4">
+        <div className="team-chat-composer-dock pointer-events-none absolute inset-x-0 bottom-0 z-20 p-3 md:p-4">
           <div className="pointer-events-none mb-1 h-5">
             <TypingIndicator users={typingUsers} />
           </div>
@@ -1681,7 +1726,7 @@ export default function Messages() {
           )}
 
           <form onSubmit={sendMessage} className="pointer-events-auto mx-auto flex max-w-5xl items-end gap-2">
-            <div className="flex items-center gap-1 pb-1">
+            <div className="team-chat-composer-tools flex items-center gap-1 pb-1">
               <ChatFileButton onUploadComplete={handleFileUpload} />
               <ChatVoiceRecorder
                 roomId={currentRoomId}
@@ -1689,7 +1734,7 @@ export default function Messages() {
               />
             </div>
 
-            <div data-aqua-surface className="flex-1 relative flex items-center bg-gray-100 dark:bg-gray-900 rounded-2xl border-0 focus-within:ring-2 focus-within:ring-indigo-500">
+            <div className="team-chat-composer lq-glass relative flex flex-1 items-center rounded-[26px] border border-border">
               <textarea
                 ref={textareaRef}
                 rows={1}
@@ -1720,7 +1765,7 @@ export default function Messages() {
                 className="w-full pl-4 pr-16 py-3 bg-transparent border-0 outline-none text-xs sm:text-sm text-gray-900 dark:text-white transition-all placeholder-gray-400 resize-none max-h-32 custom-scrollbar"
               />
 
-              <div className="absolute right-2 bottom-2 flex items-center gap-1">
+              <div className="team-chat-composer-actions absolute bottom-2 right-2 flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -1746,14 +1791,22 @@ export default function Messages() {
               </div>
             </div>
 
-            <button
-              type="submit"
+            <FoldSend
+              onSend={() => submitMessageText(newMessage)}
+              label="Send"
+              pendingLabel="Sending"
+              successLabel="Sent"
+              retryLabel="Retry"
+              color="var(--foreground)"
+              background="var(--app-accent)"
+              successColor="#10b981"
+              errorColor="#ef4444"
+              width={44}
+              height={44}
+              radius={16}
               disabled={!newMessage.trim()}
-              className="p-3 bg-indigo-600 text-white rounded-2xl hover:bg-indigo-700 disabled:opacity-30 transition-all shadow-sm active:scale-95 shrink-0"
-              title="Send"
-            >
-              <Send size={15} />
-            </button>
+              className="team-chat-send-button shrink-0"
+            />
           </form>
         </div>
       </div>

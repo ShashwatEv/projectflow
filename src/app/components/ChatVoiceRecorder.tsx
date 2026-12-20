@@ -1,8 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
-import { Mic, Trash2, Send, Loader2 } from 'lucide-react';
+import { Trash2, Send, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { triggerHaptic } from '../../lib/haptics';
 import { toast } from 'sonner';
+import { useTheme } from '../../context/ThemeContext';
+import VoicePill from './ui/VoicePill';
+import TrimRange, { type TrimPoints } from './ui/TrimRange';
 
 interface ChatVoiceRecorderProps {
   roomId: string;
@@ -15,9 +18,11 @@ export default function ChatVoiceRecorder({
   onSendVoiceNote,
   disabled = false,
 }: ChatVoiceRecorderProps) {
+  const { reduceMotion } = useTheme();
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [trimPoints, setTrimPoints] = useState<TrimPoints>([0, 0]);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -81,10 +86,15 @@ export default function ChatVoiceRecorder({
 
       setIsRecording(true);
       setRecordingSeconds(0);
+      setTrimPoints([0, 0]);
       triggerHaptic('tap');
 
       timerIntervalRef.current = setInterval(() => {
-        setRecordingSeconds((prev) => prev + 1);
+        setRecordingSeconds((prev) => {
+          const next = prev + 1;
+          setTrimPoints([0, next]);
+          return next;
+        });
       }, 1000);
     } catch {
       toast.error('Could not access microphone. Please check site permissions.');
@@ -113,6 +123,7 @@ export default function ChatVoiceRecorder({
     cleanupStream();
     setIsRecording(false);
     setRecordingSeconds(0);
+    setTrimPoints([0, 0]);
   };
 
   const finishAndSend = async () => {
@@ -166,6 +177,7 @@ export default function ChatVoiceRecorder({
         setIsRecording(false);
         setIsUploading(false);
         setRecordingSeconds(0);
+        setTrimPoints([0, 0]);
       }
     };
 
@@ -181,6 +193,24 @@ export default function ChatVoiceRecorder({
             {formatTimer(recordingSeconds)}
           </span>
         </div>
+
+        <TrimRange
+          value={trimPoints}
+          duration={Math.max(recordingSeconds, 1)}
+          minLength={1}
+          onChange={setTrimPoints}
+          accentColor="var(--app-accent)"
+          mutedColor="color-mix(in srgb, var(--app-accent) 18%, transparent)"
+          inkColor="var(--foreground)"
+          surfaceColor="var(--card)"
+          trackColor="var(--muted)"
+          bars={32}
+          height={34}
+          showTimes
+          showRuler={false}
+          showPreview
+          className="w-28"
+        />
 
         <div className="flex items-center gap-1.5 ml-1">
           <button
@@ -208,14 +238,26 @@ export default function ChatVoiceRecorder({
   }
 
   return (
-    <button
-      type="button"
-      onClick={startRecording}
+    <VoicePill
+      accentColor="var(--app-accent)"
+      iconColor="var(--foreground)"
+      background="var(--card)"
+      size={38}
+      shape="rounded"
+      mode="toggle"
+      reactive="simulated"
+      showTime={false}
+      waveform
+      slideToCancel={false}
       disabled={disabled || isUploading}
-      className="p-2.5 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors disabled:opacity-40"
-      title="Record voice note"
-    >
-      <Mic size={18} />
-    </button>
+      ariaLabel="Record voice note"
+      onStart={() => {
+        void startRecording();
+      }}
+      onStop={() => {
+        if (isRecording) cancelRecording();
+      }}
+      className={reduceMotion ? 'motion-reduce:transition-none' : ''}
+    />
   );
 }

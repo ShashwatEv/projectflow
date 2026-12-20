@@ -325,6 +325,213 @@ html.dark .auth-card--liquid-glass button {
   backdrop-filter: blur(16px) saturate(1.15);
 }
 
+/* Seamless transparent header search control */
+.header-search-control {
+  background-color: transparent !important;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  box-shadow:
+    0 5px 12px color-mix(in srgb, var(--foreground) 11%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 62%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--foreground) 8%, transparent);
+  transform: translateY(0);
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    color 180ms ease,
+    background-color 180ms ease;
+}
+
+.header-search-control:hover {
+  border-color: color-mix(in srgb, var(--app-accent) 48%, var(--border));
+  background-color: color-mix(in srgb, var(--app-accent) 8%, transparent) !important;
+  box-shadow:
+    0 8px 18px color-mix(in srgb, var(--app-accent) 18%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 68%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--app-accent) 11%, transparent);
+  transform: translateY(-1px);
+}
+
+.header-search-control:active {
+  box-shadow:
+    0 3px 8px color-mix(in srgb, var(--foreground) 12%, transparent),
+    inset 0 1px 2px color-mix(in srgb, var(--foreground) 13%, transparent);
+  transform: translateY(1px);
+}
+
+.header-search-control:focus-visible {
+  border-color: color-mix(in srgb, var(--app-accent) 68%, transparent);
+  box-shadow:
+    0 8px 18px color-mix(in srgb, var(--app-accent) 18%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--app-accent) 13%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 68%, transparent);
+}
+
+/* Command palette search: transparent, seamless, and 3D without liquid-glass */
+.command-palette-dialog {
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow:
+    0 24px 64px color-mix(in srgb, var(--foreground) 24%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 72%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.command-search-shell {
+  background-color: transparent !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  box-shadow:
+    inset 0 -1px 0 color-mix(in srgb, #ffffff 42%, transparent),
+    0 5px 14px color-mix(in srgb, var(--foreground) 7%, transparent);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .command-palette-dialog {
+  border-color: rgb(207 250 244 / 34%);
+  box-shadow:
+    0 24px 64px rgb(0 0 0 / 52%),
+    inset 0 1px 0 rgb(207 250 244 / 58%),
+    inset 0 -1px 0 rgb(0 0 0 / 34%);
+}
+
+html[data-theme-mode='sky-light'] .command-palette-dialog {
+  border-color: rgb(255 255 255 / 58%);
+  box-shadow:
+    0 24px 64px rgb(23 91 151 / 22%),
+    inset 0 1px 0 rgb(255 255 255 / 88%),
+    inset 0 -1px 0 rgb(53 104 149 / 15%);
+}
+
+.command-search-shell:focus-within {
+  border-bottom-color: color-mix(in srgb, var(--app-accent) 58%, transparent);
+  box-shadow:
+    inset 0 -1px 0 color-mix(in srgb, #ffffff 52%, transparent),
+    0 7px 18px color-mix(in srgb, var(--app-accent) 12%, transparent),
+    0 2px 0 color-mix(in srgb, var(--app-accent) 18%, transparent);
+}
+
+.command-search-input {
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-shadow: 0 1px 0 color-mix(in srgb, #ffffff 38%, transparent);
+}
+
+.command-search-close {
+  background-color: transparent !important;
+  border: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+  box-shadow:
+    0 4px 10px color-mix(in srgb, var(--foreground) 10%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 58%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+
+.command-search-close:hover {
+  border-color: color-mix(in srgb, var(--app-accent) 46%, var(--border));
+  background-color: color-mix(in srgb, var(--app-accent) 8%, transparent) !important;
+  box-shadow:
+    0 6px 14px color-mix(in srgb, var(--app-accent) 16%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 64%, transparent);
+  transform: translateY(-1px);
+}
+
+html.dark[data-theme-mode="aqua-dark"] .command-search-shell {
+  border-bottom-color: rgb(207 250 244 / 30%);
+  box-shadow:
+    inset 0 -1px 0 rgb(207 250 244 / 34%),
+    0 6px 16px rgb(0 0 0 / 32%);
+}
+
+html.dark[data-theme-mode="aqua-dark"] .command-search-shell:focus-within {
+  border-bottom-color: color-mix(in srgb, var(--app-accent) 62%, rgb(207 250 244 / 30%));
+  box-shadow:
+    inset 0 -1px 0 rgb(207 250 244 / 44%),
+    0 7px 18px rgb(0 0 0 / 38%),
+    0 2px 0 color-mix(in srgb, var(--app-accent) 20%, transparent);
+}
+
+html.dark[data-theme-mode="aqua-dark"] .command-search-close {
+  border-color: rgb(207 250 244 / 30%);
+  box-shadow:
+    0 5px 12px rgb(0 0 0 / 36%),
+    inset 0 1px 0 rgb(207 250 244 / 48%),
+    inset 0 -1px 0 rgb(0 0 0 / 30%);
+}
+
+html[data-theme-mode='sky-light'] .command-search-shell {
+  border-bottom-color: rgb(255 255 255 / 58%);
+  box-shadow:
+    inset 0 -1px 0 rgb(255 255 255 / 78%),
+    0 6px 16px rgb(23 91 151 / 12%);
+}
+
+html[data-theme-mode='sky-light'] .command-search-shell:focus-within {
+  border-bottom-color: color-mix(in srgb, var(--app-accent) 52%, rgb(255 255 255 / 58%));
+  box-shadow:
+    inset 0 -1px 0 rgb(255 255 255 / 86%),
+    0 8px 20px rgb(23 91 151 / 16%),
+    0 2px 0 color-mix(in srgb, var(--app-accent) 16%, transparent);
+}
+
+html[data-theme-mode='sky-light'] .command-search-close {
+  border-color: rgb(255 255 255 / 58%);
+  box-shadow:
+    0 5px 12px rgb(23 91 151 / 14%),
+    inset 0 1px 0 rgb(255 255 255 / 88%),
+    inset 0 -1px 0 rgb(53 104 149 / 14%);
+}
+
+html.dark[data-theme-mode="aqua-dark"] .header-search-control {
+  border-color: rgb(207 250 244 / 34%);
+  box-shadow:
+    0 7px 16px rgb(0 0 0 / 38%),
+    inset 0 1px 0 rgb(207 250 244 / 52%),
+    inset 0 -1px 0 rgb(0 0 0 / 32%);
+}
+
+html.dark[data-theme-mode="aqua-dark"] .header-search-control:hover,
+html.dark[data-theme-mode="aqua-dark"] .header-search-control:focus-visible {
+  border-color: color-mix(in srgb, var(--app-accent) 62%, rgb(207 250 244 / 38%));
+  box-shadow:
+    0 9px 20px rgb(0 0 0 / 44%),
+    0 0 0 3px color-mix(in srgb, var(--app-accent) 13%, transparent),
+    inset 0 1px 0 rgb(207 250 244 / 68%),
+    inset 0 -1px 0 rgb(0 0 0 / 34%);
+}
+
+html[data-theme-mode='sky-light'] .header-search-control {
+  border-color: rgb(255 255 255 / 58%);
+  box-shadow:
+    0 7px 16px rgb(23 91 151 / 16%),
+    inset 0 1px 0 rgb(255 255 255 / 88%),
+    inset 0 -1px 0 rgb(53 104 149 / 16%);
+}
+
+html[data-theme-mode='sky-light'] .header-search-control:hover,
+html[data-theme-mode='sky-light'] .header-search-control:focus-visible {
+  border-color: color-mix(in srgb, var(--app-accent) 50%, rgb(255 255 255 / 58%));
+  box-shadow:
+    0 9px 20px rgb(23 91 151 / 20%),
+    0 0 0 3px color-mix(in srgb, var(--app-accent) 12%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 94%),
+    inset 0 -1px 0 rgb(53 104 149 / 18%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-search-control {
+    transition: none;
+  }
+
+  .header-search-control:hover,
+  .header-search-control:active {
+    transform: none;
+  }
+}
+
 .dark .app-header {
   background-color: color-mix(in srgb, #111827 92%, transparent);
   box-shadow: 0 1px 0 rgb(255 255 255 / 3%);

@@ -1,5 +1,15 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
-import { ArrowRight, ArrowLeft, X, Sparkles, Compass, GripHorizontal, Keyboard } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowLeft,
+  X,
+  Sparkles,
+  Compass,
+  GripHorizontal,
+  Keyboard,
+  Maximize2,
+  Minimize2,
+} from 'lucide-react';
 import { useAccentTheme } from '../../lib/useAccentTheme';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -52,6 +62,14 @@ export default function OnboardingSpotlight({
     : 'rgba(5, 8, 15, 0.72)';
   const [rect, setRect] = useState<TargetRect | null>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem('pf_tour_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   // Drag State
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -67,6 +85,14 @@ export default function OnboardingSpotlight({
   useEffect(() => {
     setDragOffset({ x: 0, y: 0 });
   }, [stepIndex]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('pf_tour_collapsed', isCollapsed ? 'true' : 'false');
+    } catch {
+      console.warn('Could not save the onboarding guide display preference.');
+    }
+  }, [isCollapsed]);
 
   const calculatePosition = useCallback(() => {
     const el = document.querySelector(targetSelector);
@@ -114,7 +140,8 @@ export default function OnboardingSpotlight({
   }, [targetSelector, calculatePosition]);
 
   // Drag Event Handlers
-  const handleMouseDown = (e: React.MouseEvent) => {
+  const handlePointerDown = (e: React.PointerEvent) => {
+    e.preventDefault();
     setIsDragging(true);
     dragStartRef.current = {
       startX: e.clientX,
@@ -125,7 +152,7 @@ export default function OnboardingSpotlight({
   };
 
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
+    const handlePointerMove = (e: PointerEvent) => {
       if (!isDragging) return;
       const dx = e.clientX - dragStartRef.current.startX;
       const dy = e.clientY - dragStartRef.current.startY;
@@ -135,26 +162,49 @@ export default function OnboardingSpotlight({
       });
     };
 
-    const handleMouseUp = () => {
+    const handlePointerUp = () => {
       setIsDragging(false);
     };
 
     if (isDragging) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
+      window.addEventListener('pointermove', handlePointerMove);
+      window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener('pointercancel', handlePointerUp);
     }
 
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
     };
   }, [isDragging]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.matches('input, textarea, select, [contenteditable="true"]')) return;
+
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        onNext();
+      } else if (event.key === 'ArrowLeft' && stepIndex > 0) {
+        event.preventDefault();
+        onBack();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        onSkip();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onBack, onNext, onSkip, stepIndex]);
 
   const padding = 10;
   const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1200;
   const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800;
 
-  const cardWidth = 420;
+  const cardWidth = isCollapsed ? 300 : 420;
   const baseTop = rect
     ? Math.min(viewportHeight - (tooltipRef.current?.offsetHeight ?? 480) - 20, Math.max(20, rect.top + rect.height + 16))
     : viewportHeight / 2 - 220;
@@ -163,7 +213,7 @@ export default function OnboardingSpotlight({
     ? Math.min(viewportWidth - (cardWidth + 20), Math.max(20, rect.left))
     : viewportWidth / 2 - cardWidth / 2;
 
-  const tooltipHeight = tooltipRef.current?.offsetHeight ?? 480;
+  const tooltipHeight = tooltipRef.current?.offsetHeight ?? (isCollapsed ? 72 : 480);
   const computedTop = Math.max(10, Math.min(viewportHeight - tooltipHeight - 10, baseTop + dragOffset.y));
   const computedLeft = Math.max(10, Math.min(viewportWidth - (cardWidth + 10), baseLeft + dragOffset.x));
 
@@ -171,6 +221,9 @@ export default function OnboardingSpotlight({
     <div className={`fixed inset-0 z-50 pointer-events-auto transition-opacity duration-300 ${
       isAquaTheme ? 'aqua-glass-page' : ''
     }`}>
+      <span className="sr-only" aria-live="polite">
+        Step {stepIndex + 1} of {totalSteps}: {title}
+      </span>
       {/* SVG Spotlight Cutout Mask */}
       <svg className="absolute inset-0 w-full h-full pointer-events-none">
         <defs>
@@ -219,26 +272,41 @@ export default function OnboardingSpotlight({
           top: computedTop,
           left: computedLeft,
         }}
-        className="absolute max-h-[min(86dvh,680px)] w-[420px] max-w-[calc(100vw-2.5rem)] overflow-y-auto overscroll-contain bg-white dark:bg-[#161b22] border border-gray-200 dark:border-gray-800 rounded-3xl shadow-2xl text-xs text-gray-800 dark:text-gray-200 z-50 animate-in fade-in zoom-in-95 duration-200 select-none"
+        className={`absolute max-h-[min(86dvh,680px)] max-w-[calc(100vw-2.5rem)] overflow-y-auto overscroll-contain rounded-3xl border border-border bg-background text-xs text-foreground shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-200 select-none ${
+          isCollapsed ? 'w-[300px]' : 'w-[420px]'
+        }`}
       >
         {/* Top Accent Strip */}
         <div className={`h-1 w-full ${theme.progressBar}`} />
+        <div
+          role="progressbar"
+          aria-label="Tour progress"
+          aria-valuemin={0}
+          aria-valuemax={totalSteps}
+          aria-valuenow={stepIndex + 1}
+          className="h-1 w-full bg-muted"
+        >
+          <div
+            className={`h-full transition-[width] duration-300 ${theme.progressBar}`}
+            style={{ width: `${((stepIndex + 1) / totalSteps) * 100}%` }}
+          />
+        </div>
 
         {/* Header - Drag Handle */}
         <div
-          onMouseDown={handleMouseDown}
-          className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-gray-100 dark:border-gray-800 cursor-grab active:cursor-grabbing"
+          onPointerDown={handlePointerDown}
+          className="flex touch-none cursor-grab items-center justify-between border-b border-border px-5 pb-3 pt-4 active:cursor-grabbing"
           title="Drag to move guide"
         >
-          <div className="flex items-center gap-2.5 pointer-events-none">
+          <div className="flex min-w-0 items-center gap-2.5 pointer-events-none">
             <div className={`p-1.5 rounded-xl ${theme.bgSubtle} ${theme.textAccent} border ${theme.borderAccent}/30`}>
               <Sparkles size={16} />
             </div>
             <div>
-              <span className="font-bold text-[10px] uppercase text-gray-400 dark:text-gray-400 tracking-wider">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                 Step {stepIndex + 1} of {totalSteps}
               </span>
-              <h4 className="font-bold text-sm text-gray-900 dark:text-white line-clamp-1">{title}</h4>
+              <h4 className="line-clamp-1 text-sm font-bold text-foreground">{title}</h4>
             </div>
           </div>
 
@@ -246,22 +314,30 @@ export default function OnboardingSpotlight({
             <GripHorizontal size={15} className="text-gray-400 dark:text-gray-500" />
             <button
               type="button"
+              onClick={() => setIsCollapsed((current) => !current)}
+              aria-label={isCollapsed ? 'Expand tour guide' : 'Minimize tour guide'}
+              aria-expanded={!isCollapsed}
+              title={isCollapsed ? 'Expand tour guide' : 'Minimize tour guide'}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {isCollapsed ? <Maximize2 size={15} /> : <Minimize2 size={15} />}
+            </button>
+            <button
+              type="button"
               onClick={onSkip}
               aria-label="Close tour"
               title="Close tour"
-              onMouseDown={(e) => e.stopPropagation()}
-              className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-gray-800 dark:hover:text-white"
+              onPointerDown={(e) => e.stopPropagation()}
+              className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X size={15} />
             </button>
           </div>
         </div>
 
-        {/* Page Illustration Banner */}
-        {illustration && (
-          <div className={`relative aspect-[16/9] w-full overflow-hidden border-b border-gray-100 dark:border-gray-800 ${
-            isAquaTheme ? 'bg-[#d9f0ed] dark:bg-[#123b42]' : 'bg-[#ECEEFF]'
-          }`}>
+        {!isCollapsed && illustration && (
+          <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-border bg-muted">
             <img
               key={illustration}
               src={illustration}
@@ -269,23 +345,23 @@ export default function OnboardingSpotlight({
               className="h-full w-full object-contain p-3 transition-all duration-300"
             />
             {badge && (
-              <span className="pointer-events-none absolute left-3.5 top-3 rounded-full border border-indigo-200/80 bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-[#4B74FF] shadow-xs backdrop-blur-xs">
+              <span className={`pointer-events-none absolute left-3.5 top-3 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide shadow-xs backdrop-blur-xs ${theme.borderAccent} ${theme.bgSubtle} ${theme.textAccent}`}>
                 {badge}
               </span>
             )}
           </div>
         )}
 
-        {/* Content */}
-        <div className="px-5 py-3.5 space-y-3">
-          <p className="text-gray-600 dark:text-gray-300 leading-relaxed text-xs">
+        {!isCollapsed && (
+          <div className="px-5 py-3.5 space-y-3">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             {description}
           </p>
 
           {/* Action Hint with Full Multiline Text Wrap */}
-          <div data-aqua-surface={isAquaTheme ? 'onboarding-hint' : undefined} className="bg-gray-50 dark:bg-[#0d1117] p-3 rounded-2xl border border-gray-200 dark:border-gray-800/80 text-[11px] text-gray-600 dark:text-gray-400 flex items-start gap-2.5 font-mono">
+          <div data-aqua-surface={isAquaTheme ? 'onboarding-hint' : undefined} className="flex items-start gap-2.5 rounded-2xl border border-border bg-muted p-3 font-mono text-[11px] text-muted-foreground">
             <Compass size={15} className={`${theme.textAccent} shrink-0 mt-0.5`} />
-            <span className="leading-relaxed break-words whitespace-normal text-gray-700 dark:text-gray-300">
+            <span className="break-words whitespace-normal leading-relaxed text-foreground">
               {actionHint}
             </span>
           </div>
@@ -294,9 +370,9 @@ export default function OnboardingSpotlight({
             <section
               aria-label="Keyboard shortcuts"
               data-aqua-surface={isAquaTheme ? 'onboarding-shortcuts' : undefined}
-              className="rounded-2xl border border-gray-200 bg-gray-50/80 p-3 dark:border-gray-800 dark:bg-gray-900/60"
+              className="rounded-2xl border border-border bg-muted/80 p-3"
             >
-              <h5 className="mb-2.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
+              <h5 className="mb-2.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                 <Keyboard size={13} className={theme.textAccent} />
                 Quick shortcuts
               </h5>
@@ -304,14 +380,14 @@ export default function OnboardingSpotlight({
                 {shortcuts.map(({ keys, label }) => (
                   <div
                     key={label}
-                    className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-gray-200/80 bg-white px-2.5 py-2 dark:border-gray-700 dark:bg-gray-800/80"
+                    className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-border bg-card px-2.5 py-2"
                   >
-                    <span className="truncate text-[10px] font-medium text-gray-600 dark:text-gray-300">{label}</span>
+                    <span className="truncate text-[10px] font-medium text-muted-foreground">{label}</span>
                     <span className="flex shrink-0 items-center gap-0.5">
                       {keys.map((key) => (
                         <kbd
                           key={key}
-                          className="rounded-md border border-gray-200 bg-gray-100 px-1 py-0.5 text-[9px] font-bold leading-none text-gray-600 shadow-[0_1px_0_rgba(0,0,0,0.08)] dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200"
+                          className="rounded-md border border-border bg-muted px-1 py-0.5 text-[9px] font-bold leading-none text-foreground shadow-[0_1px_0_rgba(0,0,0,0.08)]"
                         >
                           {key}
                         </kbd>
@@ -322,14 +398,16 @@ export default function OnboardingSpotlight({
               </div>
             </section>
           )}
-        </div>
+          </div>
+        )}
 
         {/* Footer Navigation */}
-        <div className="flex items-center justify-between px-5 pb-4 pt-2 border-t border-gray-100 dark:border-gray-800">
+        {!isCollapsed && (
+          <div className="flex items-center justify-between border-t border-border px-5 pb-4 pt-2">
           <button
             type="button"
             onClick={onSkip}
-            className="text-[11px] font-semibold text-gray-400 dark:text-gray-400 hover:text-gray-700 dark:hover:text-white hover:underline transition-colors"
+            className="text-[11px] font-semibold text-muted-foreground transition-colors hover:text-foreground hover:underline"
           >
             Skip Guide
           </button>
@@ -339,7 +417,7 @@ export default function OnboardingSpotlight({
               <button
                 type="button"
                 onClick={onBack}
-                className="px-3.5 py-1.5 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold flex items-center gap-1 transition-all"
+                className="flex items-center gap-1 rounded-xl bg-muted px-3.5 py-1.5 font-bold text-foreground transition-all hover:bg-accent"
               >
                 <ArrowLeft size={13} />
                 <span>Back</span>
@@ -355,7 +433,8 @@ export default function OnboardingSpotlight({
               <ArrowRight size={13} />
             </button>
           </div>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

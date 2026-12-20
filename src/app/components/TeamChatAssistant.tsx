@@ -1,7 +1,14 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, Check, ChevronDown, KeyRound, Loader2, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { Bot, Check, ChevronDown, KeyRound, Loader2, Sparkles, Trash2, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import SignalOrb from './ui/SignalOrb';
+import PromptBar from './ui/PromptBar';
+import MentionDeck, { type Mention } from './ui/MentionDeck';
+import AgentRelay from './ui/AgentRelay';
+import ThoughtLine from './ui/ThoughtLine';
+import CallChip from './ui/CallChip';
+import ContextMeter from './ui/ContextMeter';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabaseClient';
 import { getPersonalOpenRouterKeyStorageKey, setTeamChatCodeHandoff } from '../../lib/teamChatCodeHandoff';
@@ -97,6 +104,8 @@ export default function TeamChatAssistant({
   const [loadError, setLoadError] = useState('');
   const [additionalContextWarning, setAdditionalContextWarning] = useState('');
   const [question, setQuestion] = useState('');
+  const [selectedMentions, setSelectedMentions] = useState<Mention[]>([]);
+  const [selectedRelay, setSelectedRelay] = useState('scout');
   const [agentMessages, setAgentMessages] = useState<AgentMessage[]>([]);
   const [agentThinking, setAgentThinking] = useState(false);
   const [agentError, setAgentError] = useState('');
@@ -290,9 +299,9 @@ if (extendedError) {
     }
   };
 
-  const handleAsk = async (event: FormEvent) => {
-    event.preventDefault();
-    const prompt = question.trim();
+  const handleAsk = async (event?: FormEvent, promptOverride?: string) => {
+    event?.preventDefault();
+    const prompt = (promptOverride ?? question).trim();
     if (!prompt || loading || agentThinking) return;
     const slashCommand = getTeamChatSlashCommand(prompt);
     const modelPrompt = slashCommand?.prompt || prompt;
@@ -467,8 +476,18 @@ if (extendedError) {
       >
         <header className="flex items-center justify-between border-b border-gray-200 bg-white px-5 py-4 dark:border-gray-800 dark:bg-gray-900">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm">
-              <Bot size={20} aria-hidden="true" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border bg-card shadow-sm">
+              <SignalOrb
+                state={agentThinking ? 'thinking' : loading ? 'listening' : 'idle'}
+                size={36}
+                color="var(--app-accent)"
+                highlight="var(--app-accent-hover)"
+                speed={0.8}
+                intensity={1.1}
+                sensitivity={1}
+                followPointer
+                ariaLabel="Team chat assistant status"
+              />
             </div>
             <div className="min-w-0">
               <h2 id="team-chat-assistant-title" className="truncate text-sm font-bold text-gray-900 dark:text-white">
@@ -508,6 +527,36 @@ if (extendedError) {
                 </p>
               </div>
             </div>
+
+            <AgentRelay
+              label="Choose an assistant route"
+              agents={[
+                { id: 'scout', name: 'Scout', task: 'Research', color: '#46bfa6' },
+                { id: 'studio', name: 'Studio', task: 'Design', color: '#a689ff' },
+                { id: 'forge', name: 'Forge', task: 'Engineering', color: '#fc995c' },
+              ]}
+              value={selectedRelay}
+              onChange={setSelectedRelay}
+              showTasks
+              colored
+              width={440}
+              className="mx-auto"
+            />
+
+            <ContextMeter
+              title="Workspace context"
+              items={[
+                { label: 'Conversation', tokens: 43200 },
+                { label: 'Projects & tasks', tokens: 24800 },
+                { label: 'Comments', tokens: 10800 },
+                { label: 'Instructions', tokens: 3120 },
+              ]}
+              limit={128000}
+              color="var(--app-accent)"
+              surfaceColor="var(--card)"
+              width={440}
+              className="mx-auto"
+            />
           </div>
 
           <details open={!providerApiKey} className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
@@ -759,10 +808,27 @@ if (extendedError) {
               </div>
             ))}
             {agentThinking && (
-              <p role="status" className="flex items-center gap-2 pl-9 text-xs text-gray-500 dark:text-gray-400">
-                <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                Thinking…
-              </p>
+              <div role="status" className="space-y-2 pl-9">
+                <ThoughtLine
+                  label={`Routing through ${selectedRelay}`}
+                  doneLabel="Workspace context ready"
+                  steps={['Reading authorized workspace context', 'Checking recent room discussion', 'Preparing a grounded response']}
+                  working
+                  showTimer
+                  color="var(--app-accent)"
+                  glyphColor="var(--app-accent)"
+                />
+                <CallChip
+                  name="Workspace analysis"
+                  argument={selectedRelay}
+                  status="running"
+                  expectedMs={2600}
+                  color="var(--foreground)"
+                  surfaceColor="var(--card)"
+                  progressColor="var(--app-accent)"
+                  showTimer
+                />
+              </div>
             )}
             {agentError && (
               <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">
@@ -866,7 +932,6 @@ if (extendedError) {
         </div>
 
         <form onSubmit={handleAsk} className="border-t border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-          <label htmlFor="team-chat-assistant-prompt" className="sr-only">Ask the team chat assistant</label>
           <div className="mb-2 flex flex-wrap gap-2">
             {(['/standup', '/retro', '/plan-sprint', '/insights'] as const).map((command) => (
               <button
@@ -879,29 +944,51 @@ if (extendedError) {
               </button>
             ))}
           </div>
-          <div className="flex items-end gap-2">
-            <textarea
-              id="team-chat-assistant-prompt"
-              ref={questionInputRef}
-              rows={2}
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
-              placeholder="Ask a question, try /standup or /retro, or request a code change…"
-              className={`${fieldClassName} min-h-11 flex-1 resize-none`}
-            />
-            <button
-              type="submit"
-              disabled={!question.trim() || loading || agentThinking}
-              aria-label={pendingPublicReply ? 'Generate AI reply in team chat' : 'Send question to assistant'}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-gray-900"
-            >
-              {agentThinking ? (
-                <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-              ) : (
-                <Send size={16} aria-hidden="true" />
-              )}
-            </button>
-          </div>
+          <MentionDeck
+            items={[
+              { id: 'ai', name: 'ProjectFlow AI', type: 'agent' },
+              { id: 'team', name: 'Team workspace', type: 'person' },
+              { id: 'projects', name: 'Project context', type: 'document' },
+            ]}
+            value={selectedMentions.map((item) => item.id)}
+            onChange={(_ids, items) => setSelectedMentions(items)}
+            placeholder="Add a mention"
+            ariaLabel="Add assistant mentions"
+            side="top"
+            background="var(--popover)"
+            color="var(--foreground)"
+            accent="var(--app-accent)"
+            width={440}
+            className="mb-2"
+          />
+          <PromptBar
+            placeholder="Ask a question, try /standup or /retro, or request a code change…"
+            value={question}
+            ariaLabel="Ask the team chat assistant"
+            sendAriaLabel={
+              pendingPublicReply ? 'Generate AI reply in team chat' : 'Send question to assistant'
+            }
+            onChange={setQuestion}
+            commands={[
+              { key: 'standup', name: '/standup' },
+              { key: 'retro', name: '/retro' },
+              { key: 'plan-sprint', name: '/plan-sprint' },
+              { key: 'insights', name: '/insights' },
+            ]}
+            busy={loading || agentThinking}
+            onSend={(text) => {
+              const mentionPrefix = selectedMentions
+                .map((item) => `@${item.name}`)
+                .join(' ');
+              void handleAsk(undefined, `${mentionPrefix ? `${mentionPrefix} ` : ''}${text}`);
+            }}
+            background="var(--card)"
+            color="var(--foreground)"
+            menuBackground="var(--popover)"
+            sparkColor="var(--app-accent)"
+            width={700}
+            radius={18}
+          />
           <p className="mt-2 text-[10px] text-gray-400">
             {pendingPublicReply ? 'Generate & reply in channel' : 'Summaries use authorized projects, tasks, milestones, comments, and recent room discussion'}
           </p>

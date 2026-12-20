@@ -1,6 +1,23 @@
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-nocheck
 'use client';
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import {
+  CodeIcon,
+  FigmaIcon,
+  File01Icon,
+  FileZipIcon,
+  Folder01Icon,
+  Image01Icon,
+  MusicNote01Icon,
+  Note01Icon,
+  Pdf01Icon,
+  Presentation01Icon,
+  Table01Icon,
+  Video01Icon
+} from '@hugeicons/core-free-icons';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -17,7 +34,6 @@ export type AnimatedListItem = string | AnimatedListEntry;
 
 type Animation = 'pop' | 'slide' | 'fade';
 type State = 'in' | 'above' | 'below';
-type ItemBox = [number, number];
 
 interface AnimatedListProps {
   items?: AnimatedListItem[];
@@ -95,7 +111,25 @@ const THEMES: Record<'dark' | 'light', Record<string, string>> = {
   }
 };
 
-const DEFAULT_ITEMS: AnimatedListItem[] = [];
+const glyph = (icon: IconSvgElement) => <HugeiconsIcon icon={icon} size={18} strokeWidth={1.8} />;
+
+const DEFAULT_ITEMS: AnimatedListEntry[] = [
+  { icon: glyph(Folder01Icon), title: 'Brand assets', description: '24 files', meta: '2m' },
+  { icon: glyph(Image01Icon), title: 'Launch hero.png', description: '2.4 MB', meta: '18m' },
+  { icon: glyph(Video01Icon), title: 'Product tour.mp4', description: '148 MB', meta: '1h' },
+  { icon: glyph(Note01Icon), title: 'Pricing notes', description: '1,240 words', meta: '3h' },
+  { icon: glyph(CodeIcon), title: 'landing-page.tsx', description: '12 KB', meta: '5h' },
+  { icon: glyph(FigmaIcon), title: 'Onboarding flow', description: '38 frames', meta: '8h' },
+  { icon: glyph(MusicNote01Icon), title: 'Ambient loop.wav', description: '9.1 MB', meta: '1d' },
+  { icon: glyph(Table01Icon), title: 'Q3 forecast', description: '4 sheets', meta: '1d' },
+  { icon: glyph(Pdf01Icon), title: 'Brand guidelines.pdf', description: '6.8 MB', meta: '2d' },
+  { icon: glyph(Presentation01Icon), title: 'Investor update', description: '22 slides', meta: '3d' },
+  { icon: glyph(FileZipIcon), title: 'Icon set.zip', description: '1.2 MB', meta: '4d' },
+  { icon: glyph(Image01Icon), title: 'Moodboard.jpg', description: '3.6 MB', meta: '5d' },
+  { icon: glyph(File01Icon), title: 'Release notes', description: 'Version 2.4', meta: '1w' },
+  { icon: glyph(Folder01Icon), title: 'Archive', description: '118 files', meta: '2w' },
+  { icon: glyph(Video01Icon), title: 'Teaser cut.mov', description: '86 MB', meta: '3w' }
+];
 
 const HIDDEN: Record<Animation, Record<'above' | 'below', string>> = {
   pop: { above: 'translate3d(0, -12px, 0) scale(0.8)', below: 'translate3d(0, 12px, 0) scale(0.8)' },
@@ -166,10 +200,10 @@ const AnimatedList = ({
   itemClassName = '',
   style,
   listboxRef,
-  label = 'Animated list'
+  label,
 }: AnimatedListProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
-  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const ringRef = useRef<HTMLSpanElement>(null);
@@ -210,7 +244,7 @@ const AnimatedList = ({
     const transition = `transform 620ms ${springEase}, opacity 300ms cubic-bezier(0.22, 1, 0.36, 1), filter 200ms ease`;
     const motion = { y: 0, h: 0, vy: 0, vh: 0, ty: 0, th: 0, ready: false };
     const fades = { top: '', bottom: '' };
-    let boxes: (ItemBox | null)[] = [];
+    let boxes: (number[] | null)[] = [];
     let current: Animation | 'none' | null = null;
     let entered = false;
     let engaged = false;
@@ -420,8 +454,7 @@ const AnimatedList = ({
       else if (event.key === 'End') next = count - 1;
       else if ((event.key === 'Enter' || (focused && event.key === ' ')) && index >= 0 && index < count) {
         event.preventDefault();
-        const selectedItem = s.items[index];
-        if (selectedItem !== undefined) s.onItemSelect?.(selectedItem, index);
+        s.onItemSelect?.(s.items[index], index);
         return;
       }
       if (next === null) return;
@@ -478,10 +511,6 @@ const AnimatedList = ({
   }, [items, animation]);
 
   useEffect(() => {
-    setSelected(initialSelectedIndex);
-  }, [items, initialSelectedIndex]);
-
-  useEffect(() => {
     const engine = engineRef.current;
     if (!engine) return;
     engine.place(false);
@@ -536,7 +565,7 @@ const AnimatedList = ({
       }
     >
       <div
-        ref={element => {
+        ref={(element) => {
           viewportRef.current = element;
           listboxRef?.(element);
         }}

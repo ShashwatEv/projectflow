@@ -31,6 +31,8 @@ import AvatarWithFrame, {
 } from '../components/AvatarWithFrame';
 import ProjectInviteModal from '../components/ProjectInviteModal';
 import { toast } from 'sonner';
+import AnimatedContent from '../components/ui/AnimatedContent';
+import SpotlightCard from '../components/ui/SpotlightCard';
 
 import { SUPER_ADMIN_EMAIL, isSuperAdmin } from '../../lib/constants';
 
@@ -74,7 +76,7 @@ interface TeamMemberRow {
 export default function Team() {
   const navigate = useNavigate();
   const { user: currentUser } = useAuth();
-  const { themeMode } = useTheme();
+  const { themeMode, theme: resolvedTheme } = useTheme();
   const isAquaTheme = themeMode === 'aqua-dark';
   const { selectedTeamId, canViewAllTeams, activeTeam, teams } = useWorkspace();
   const theme = useAccentTheme();
@@ -306,6 +308,13 @@ export default function Team() {
   return (
     <div className={`relative mx-auto h-full max-w-7xl space-y-8 overflow-y-auto p-6 animate-in fade-in duration-300 md:p-8 ${isAquaTheme ? 'aqua-glass-page' : ''}`}>
       {/* HEADER */}
+      <AnimatedContent
+        trigger="mount"
+        distance={24}
+        duration={0.55}
+        blur={4}
+        className="block"
+      >
       <div className="flex flex-col items-start justify-between gap-6 border-b border-gray-200 pb-6 dark:border-gray-800 md:flex-row md:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-3">
@@ -340,10 +349,21 @@ export default function Team() {
           <span>Invite to Project</span>
         </button>
       </div>
+      </AnimatedContent>
 
       {/* KPI STATS RIBBON */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div data-aqua-surface className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
+        <SpotlightCard
+          data-aqua-surface
+          theme={resolvedTheme}
+          spotlightColor="#6366f1"
+          intensity={0.14}
+          spotlightSize={200}
+          borderGlow={0.5}
+          ambient
+          className="flex items-center justify-between rounded-2xl border border-gray-200 shadow-sm dark:border-gray-800"
+          style={{ padding: '1rem' }}
+        >
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
               Total Members
@@ -357,9 +377,19 @@ export default function Team() {
           >
             <UsersIcon size={18} />
           </div>
-        </div>
+        </SpotlightCard>
 
-        <div data-aqua-surface className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
+        <SpotlightCard
+          data-aqua-surface
+          theme={resolvedTheme}
+          spotlightColor="#10b981"
+          intensity={0.14}
+          spotlightSize={200}
+          borderGlow={0.5}
+          ambient
+          className="flex items-center justify-between rounded-2xl border border-gray-200 shadow-sm dark:border-gray-800"
+          style={{ padding: '1rem' }}
+        >
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
               Active Online
@@ -371,9 +401,19 @@ export default function Team() {
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-emerald-500 dark:border-emerald-800/40 dark:bg-emerald-950/40">
             <span className="block h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-500" />
           </div>
-        </div>
+        </SpotlightCard>
 
-        <div data-aqua-surface className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-[#161b22]">
+        <SpotlightCard
+          data-aqua-surface
+          theme={resolvedTheme}
+          spotlightColor="#3b82f6"
+          intensity={0.14}
+          spotlightSize={200}
+          borderGlow={0.5}
+          ambient
+          className="flex items-center justify-between rounded-2xl border border-gray-200 shadow-sm dark:border-gray-800"
+          style={{ padding: '1rem' }}
+        >
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
               Verified Identities
@@ -385,7 +425,7 @@ export default function Team() {
           <div className="rounded-xl border border-blue-200 bg-blue-50 p-2.5 text-blue-500 dark:border-blue-800/40 dark:bg-blue-950/40">
             <BadgeCheck size={20} />
           </div>
-        </div>
+        </SpotlightCard>
       </div>
 
       {/* SEARCH & FILTERS TOOLBAR */}

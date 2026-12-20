@@ -12,6 +12,8 @@ import { askGeminiCodeAssistant } from '../../lib/geminiClient';
 import { useAccentTheme } from '../../lib/useAccentTheme';
 import { toast } from 'sonner';
 import { buildBurndownData, getAnalyticsRangeStart, type AnalyticsRange } from './analyticsUtils';
+import AnimatedContent from '../components/ui/AnimatedContent';
+import Counter from '../components/ui/Counter';
 
 interface Task {
   id: string;
@@ -239,6 +241,13 @@ Return pure JSON without markdown backticks:
     <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in duration-300">
       
       {/* Top Header */}
+      <AnimatedContent
+        trigger="mount"
+        distance={24}
+        duration={0.55}
+        blur={4}
+        className="block"
+      >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-gray-200 dark:border-gray-800 pb-6">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
@@ -290,6 +299,7 @@ Return pure JSON without markdown backticks:
           </button>
         </div>
       </div>
+      </AnimatedContent>
 
       {/* KPI Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -516,7 +526,24 @@ function KPICard({ title, value, icon, bg }: any) {
       </div>
       <div>
         <p className="text-xs font-medium text-gray-500 dark:text-gray-400">{title}</p>
-        <p className="text-xl font-bold text-gray-900 dark:text-white mt-0.5">{value}</p>
+        <p className="text-xl font-bold text-gray-900 dark:text-white mt-0.5">
+          {typeof value === 'number' ? (
+            <Counter
+              value={value}
+              duration={0.55}
+              direction="up"
+              motionBlur
+              intro
+              fontSize="inherit"
+              fontWeight="inherit"
+              textColor="currentColor"
+              tabular
+              className="inline-flex"
+            />
+          ) : (
+            value
+          )}
+        </p>
       </div>
     </div>
   );

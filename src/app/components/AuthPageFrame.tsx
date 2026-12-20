@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { LiquiGlass } from '@liqui-design/glass';
 import PondScene from './pond/PondScene';
 import { useTheme } from '../../context/ThemeContext';
+import Aurora from './ui/Aurora';
+import Silk from './ui/Silk';
 
 interface AuthPageFrameProps {
   children: ReactNode;
@@ -30,6 +32,42 @@ export default function AuthPageFrame({
   return (
     <main className={`auth-page relative flex min-h-dvh items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-indigo-50/50 to-white px-3 py-5 transition-colors dark:from-[#090d17] dark:via-[#111827] dark:to-[#0d1117] sm:px-6 sm:py-8 ${themeMode === 'sky-light' ? 'sky-light-page aqua-glass-page' : ''}`}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        {themeMode === 'sky-light' ? (
+          <Aurora
+            colorStops={['#dbeeff', '#78b9ea', '#4b74ff']}
+            amplitude={0.32}
+            blend={0.38}
+            speed={0.35}
+            opacity={0.28}
+            lightMode
+            mouseInteraction={!reduceMotion}
+            paused={reduceMotion}
+            className="absolute inset-0"
+          />
+        ) : (
+          <Silk
+            speed={0.28}
+            scale={1.1}
+            color={themeMode === 'aqua-dark' ? '#1d5961' : '#4f46e5'}
+            sheenColor={themeMode === 'aqua-dark' ? '#55d6c8' : '#8b5cf6'}
+            noiseIntensity={0.18}
+            rotation={0.12}
+            sheen={0.55}
+            depth={0.45}
+            glow={0.24}
+            ripple={0.18}
+            wave={0.22}
+            variation={0.35}
+            mouseInteraction={!reduceMotion}
+            interactionStrength={0.35}
+            clickRipple={!reduceMotion}
+            intro
+            fade={0.22}
+            lightMode={themeMode !== 'aqua-dark'}
+            paused={reduceMotion}
+            className="absolute inset-0"
+          />
+        )}
         <div className="auth-ambient-glow absolute -left-28 -top-24 h-72 w-72 rounded-full blur-3xl" />
         <div className="auth-ambient-glow absolute -bottom-32 -right-24 h-96 w-96 rounded-full blur-3xl" />
       </div>

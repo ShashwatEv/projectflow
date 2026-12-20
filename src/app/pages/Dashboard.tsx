@@ -1,14 +1,13 @@
 import {
   useCallback,
   useEffect,
-  useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
 import {
   Users, FolderKanban, CheckSquare, Activity,
-  ArrowUpRight, ArrowDownRight, PlusCircle, CheckCircle2, UserPlus, Camera
+  ArrowUpRight, ArrowDownRight, UserPlus, Camera
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
@@ -16,6 +15,10 @@ import { useTheme } from '../../context/ThemeContext';
 import { useOnlineUsers } from '../../hooks/useOnlineUsers';
 import CreateProjectModal from '../components/CreateProjectModal';
 import ProjectInviteModal from '../components/ProjectInviteModal';
+import Counter from '../components/ui/Counter';
+import SpotlightCard from '../components/ui/SpotlightCard';
+import StatusMark from '../components/ui/StatusMark';
+import GradientWaves from '../components/ui/GradientWaves';
 
 interface ActivityItem {
   id: string;
@@ -25,7 +28,7 @@ interface ActivityItem {
 }
 
 export default function Dashboard() {
-  const { reduceMotion, themeMode } = useTheme();
+  const { reduceMotion, theme, themeMode } = useTheme();
   const isAquaTheme = themeMode === 'aqua-dark';
   const onlineUserIds = useOnlineUsers();
 
@@ -135,7 +138,33 @@ export default function Dashboard() {
   const onlineUsersCount = onlineUserIds.size;
 
   return (
-    <div className={`dashboard-overview p-6 md:p-8 space-y-6 max-w-7xl mx-auto ${isAquaTheme ? 'aqua-glass-page' : ''}`}>
+    <div className={`dashboard-overview relative p-6 md:p-8 space-y-6 max-w-7xl mx-auto ${isAquaTheme ? 'aqua-glass-page' : ''}`}>
+      <GradientWaves
+        horizonColor={theme === 'dark' ? '#0b1220' : '#dbeafe'}
+        waveColor={theme === 'dark' ? '#334155' : '#93c5fd'}
+        crestColor={theme === 'dark' ? '#4f46e5' : '#2563eb'}
+        backgroundColor={theme === 'dark' ? '#070b14' : '#f8fafc'}
+        lightMode={theme === 'light'}
+        speed={0.18}
+        amplitude={0.22}
+        waveScale={1.1}
+        swell={0.18}
+        turbulence={0.12}
+        tilt={0.08}
+        zoom={1.05}
+        height={0.42}
+        fogDepth={0.24}
+        relief={0.2}
+        sheen={0.32}
+        brightness={0.82}
+        opacity={0.16}
+        grain={0.08}
+        quality="medium"
+        intro
+        mouseInteraction={!reduceMotion}
+        paused={reduceMotion}
+        className="pointer-events-none absolute inset-x-0 top-0 h-80 -z-10"
+      />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
@@ -186,6 +215,7 @@ export default function Dashboard() {
           trend={stats.newProjectsInWindow > 0 ? `+${stats.newProjectsInWindow} / ${activityWindowDays}d` : `No new / ${activityWindowDays}d`}
           trendUp={stats.newProjectsInWindow > 0}
           reduceMotion={reduceMotion}
+          theme={theme}
         />
 
         <StatCard
@@ -196,6 +226,7 @@ export default function Dashboard() {
           trend={`${onlineUsersCount} online`}
           trendUp={onlineUsersCount > 0}
           reduceMotion={reduceMotion}
+          theme={theme}
         />
 
         <StatCard
@@ -206,6 +237,7 @@ export default function Dashboard() {
           trend={`Created in ${activityWindowDays}d`}
           trendUp={stats.totalTasks > 0}
           reduceMotion={reduceMotion}
+          theme={theme}
         />
 
         <StatCard
@@ -216,6 +248,7 @@ export default function Dashboard() {
           trend={`${stats.completedTasks}/${stats.totalTasks} done`}
           trendUp={stats.completionRate >= 50}
           reduceMotion={reduceMotion}
+          theme={theme}
         />
       </div>
 
@@ -291,14 +324,14 @@ export default function Dashboard() {
                     aria-label={`Open task: ${item.title}`}
                     className="flex items-center gap-3.5 rounded-xl text-sm group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800"
                   >
-                    <div
-                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                        item.status === 'done'
-                          ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/40'
-                          : 'bg-indigo-100 text-indigo-600 dark:bg-indigo-950/40'
-                      }`}
-                    >
-                      {item.status === 'done' ? <CheckCircle2 size={15} /> : <PlusCircle size={15} />}
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
+                      <StatusMark
+                        status={item.status === 'done' ? 'done' : 'running'}
+                        label={item.status === 'done' ? 'Completed' : 'In progress'}
+                        size={22}
+                        color="var(--app-accent)"
+                        doneColor="#10b981"
+                      />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-gray-900 dark:text-white font-medium truncate">
@@ -378,9 +411,19 @@ interface StatCardProps {
   trendUp: boolean;
   to: string;
   reduceMotion: boolean;
+  theme: 'light' | 'dark';
 }
 
-function StatCard({ title, value, icon, trend, trendUp, to, reduceMotion }: StatCardProps) {
+function StatCard({
+  title,
+  value,
+  icon,
+  trend,
+  trendUp,
+  to,
+  reduceMotion,
+  theme,
+}: StatCardProps) {
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (
       reduceMotion ||
@@ -409,11 +452,17 @@ function StatCard({ title, value, icon, trend, trendUp, to, reduceMotion }: Stat
       aria-label={`${title}: ${value}. Open related page`}
       className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900"
     >
-    <div
+    <SpotlightCard
       data-aqua-surface
       onPointerMove={handlePointerMove}
       onPointerLeave={resetTilt}
-      className="dashboard-stat-card h-full bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm transition-all hover:shadow-md"
+      theme={theme}
+      spotlightColor={theme === 'dark' ? '#4f46e5' : '#2563eb'}
+      intensity={0.16}
+      spotlightSize={220}
+      borderGlow={0.65}
+      ambient
+      className="dashboard-stat-card h-full p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm transition-all hover:shadow-md"
     >
       <div className="flex justify-between items-start mb-4">
         <div className="p-2.5 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
@@ -434,7 +483,7 @@ function StatCard({ title, value, icon, trend, trendUp, to, reduceMotion }: Stat
       <p className="text-2xl font-bold tabular-nums text-gray-900 dark:text-white mt-1">
         <AnimatedMetric value={value} reduceMotion={reduceMotion} />
       </p>
-    </div>
+    </SpotlightCard>
     </Link>
   );
 }
@@ -444,44 +493,20 @@ function AnimatedMetric({ value, reduceMotion }: { value: string | number; reduc
   const match = /^(-?\d+)(.*)$/.exec(rawValue);
   const target = match ? Number(match[1]) : null;
   const suffix = match?.[2] ?? '';
-  const [displayedValue, setDisplayedValue] = useState<number | string>(() => target ?? value);
-  const displayedValueRef = useRef(displayedValue);
-
-  useEffect(() => {
-    if (target === null) {
-      displayedValueRef.current = value;
-      setDisplayedValue(value);
-      return;
-    }
-
-    const from = typeof displayedValueRef.current === 'number' ? displayedValueRef.current : 0;
-    const motionDisabled =
-      reduceMotion ||
-      document.documentElement.classList.contains('reduce-motion') ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (motionDisabled || from === target) {
-      displayedValueRef.current = target;
-      setDisplayedValue(target);
-      return;
-    }
-
-    const startedAt = performance.now();
-    const duration = 560;
-    let frame = 0;
-
-    const animate = (now: number) => {
-      const progress = Math.min((now - startedAt) / duration, 1);
-      const easedProgress = 1 - Math.pow(1 - progress, 3);
-      const nextValue = Math.round(from + (target - from) * easedProgress);
-      displayedValueRef.current = nextValue;
-      setDisplayedValue(nextValue);
-      if (progress < 1) frame = requestAnimationFrame(animate);
-    };
-
-    frame = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(frame);
-  }, [reduceMotion, target, value]);
-
   if (target === null) return <>{value}</>;
-  return <>{`${typeof displayedValue === 'number' ? displayedValue : 0}${suffix}`}</>;
+  return (
+    <Counter
+      value={target}
+      duration={reduceMotion ? 0 : 0.56}
+      suffix={suffix}
+      direction="up"
+      motionBlur={!reduceMotion}
+      intro={!reduceMotion}
+      fontSize="inherit"
+      fontWeight="inherit"
+      textColor="currentColor"
+      tabular
+      className="inline-flex"
+    />
+  );
 }

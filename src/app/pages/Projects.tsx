@@ -32,6 +32,9 @@ import { toast } from 'sonner';
 import { recordAuditLog } from '../../lib/auditLogger';
 import { isUserVerified } from '../../lib/constants';
 import Folder from '../components/ui/Folder';
+import AnimatedContent from '../components/ui/AnimatedContent';
+import SpotlightCard from '../components/ui/SpotlightCard';
+import ElectricBorder from '../components/ui/ElectricBorder';
 
 interface Project {
   id: string;
@@ -105,7 +108,7 @@ const FOLDER_COLORS = {
 export default function Projects() {
   const navigate = useNavigate();
   const theme = useAccentTheme();
-  const { themeMode } = useTheme();
+  const { themeMode, theme: resolvedTheme } = useTheme();
   const isAquaTheme = themeMode === 'aqua-dark';
   const folderTheme = themeMode === 'light' ? 'light' : 'dark';
   const folderColor = FOLDER_COLORS[theme.accent];
@@ -501,13 +504,20 @@ export default function Projects() {
   return (
     <div className={`mx-auto max-w-7xl space-y-8 p-6 text-gray-900 animate-in fade-in duration-300 dark:text-gray-200 md:p-8 ${isAquaTheme ? 'aqua-glass-page' : ''}`}>
       {/* Top Header */}
+      <AnimatedContent
+        trigger="mount"
+        distance={24}
+        duration={0.55}
+        blur={4}
+        className="block"
+      >
       <div className="flex flex-col justify-between gap-4 border-b border-gray-200 pb-6 dark:border-gray-800 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
           <div
             className={`rounded-2xl border p-3 shadow-sm ${theme.bgSubtle} ${theme.textAccent} ${theme.borderAccent}/30`}
           >
             <FolderKanban size={26} />
-          </div>
+          </SpotlightCard>
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
@@ -531,16 +541,38 @@ export default function Projects() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleOpenCreateModal}
-          className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold shadow-md transition-all active:scale-95 ${theme.btnPrimary}`}
+        <ElectricBorder
+          color={folderColor}
+          glowColor={folderColor}
+          speed={0.45}
+          chaos={0.18}
+          spread={0.65}
+          thickness={1.1}
+          strands={3}
+          glow={0.28}
+          intensity={0.65}
+          arcs={2}
+          flicker={0.06}
+          borderRadius={12}
+          active
+          intro
+          interactive
+          cursorRadius={90}
+          theme={resolvedTheme}
+          className="rounded-xl"
         >
-          <Plus size={16} />
-          <span>New Project</span>
-          {!isVerified && <Lock size={12} className="ml-0.5 opacity-75" />}
-        </button>
+          <button
+            type="button"
+            onClick={handleOpenCreateModal}
+            className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold shadow-md transition-all active:scale-95 ${theme.btnPrimary}`}
+          >
+            <Plus size={16} />
+            <span>New Project</span>
+            {!isVerified && <Lock size={12} className="ml-0.5 opacity-75" />}
+          </button>
+        </ElectricBorder>
       </div>
+      </AnimatedContent>
 
       {/* KPI Metrics Ribbon */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -585,7 +617,7 @@ export default function Projects() {
             <Sparkles size={20} />
           </div>
         </div>
-      </div>
+      </SpotlightCard>
 
       {/* Search & Filter Controls */}
       <div className="flex flex-col gap-3">
@@ -986,10 +1018,17 @@ export default function Projects() {
             const isMenuOpen = activeMenuId === p.id;
 
             return (
-              <div
+              <SpotlightCard
                 key={p.id}
                 data-aqua-surface
-                className="group relative flex flex-col justify-between rounded-3xl border border-gray-200 bg-white p-6 shadow-sm transition-all duration-300 hover:border-gray-300 hover:shadow-xl dark:border-gray-800/80 dark:bg-[#161b22] dark:hover:border-gray-700/80"
+                theme={resolvedTheme}
+                spotlightColor={folderColor}
+                intensity={0.14}
+                spotlightSize={220}
+                borderGlow={0.55}
+                ambient
+                className="group relative flex flex-col justify-between rounded-3xl border border-gray-200 shadow-sm transition-all duration-300 hover:border-gray-300 hover:shadow-xl dark:border-gray-800/80 dark:hover:border-gray-700/80"
+                style={{ padding: '1.5rem' }}
               >
                 <div className="space-y-4">
                   {/* Top Bar */}
@@ -1077,7 +1116,7 @@ export default function Projects() {
                             >
                               <Trash2 size={13} /> Delete Project
                             </button>
-                          </div>
+                          </SpotlightCard>
                         )}
                       </div>
                     </div>
@@ -1169,7 +1208,7 @@ export default function Projects() {
                     </div>
                   </div>
                 </div>
-              </div>
+              </SpotlightCard>
             );
           })}
         </div>

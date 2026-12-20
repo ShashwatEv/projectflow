@@ -18,6 +18,9 @@ import AvatarWithFrame, {
   type AvatarFrameId,
 } from '../components/AvatarWithFrame';
 import ProfileLanyard from '../components/profile/ProfileLanyard';
+import { useTheme } from '../../context/ThemeContext';
+import Counter from '../components/ui/Counter';
+import SpotlightCard from '../components/ui/SpotlightCard';
 
 const FRAME_STORAGE_KEY = 'pf_user_avatar_frame';
 
@@ -44,6 +47,7 @@ interface UserProfile {
 }
 
 export default function Profile() {
+  const { theme: resolvedTheme } = useTheme();
   const { id: paramUserId } = useParams();
   const navigate = useNavigate();
   const theme = useAccentTheme();
@@ -338,7 +342,8 @@ export default function Profile() {
             <span>Send Direct Message</span>
           </button>
         )}
-      </div>
+        </div>
+      </SpotlightCard>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Profile details are printed on the interactive card. */}
@@ -360,7 +365,17 @@ export default function Profile() {
         </div>
 
         {/* Right Side: Edit Form Canvas or Read-Only Directory Summary */}
-        <div className="hidden lg:block lg:col-span-7 bg-white dark:bg-[#161b22] border border-gray-200 dark:border-gray-800 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+        <SpotlightCard
+          theme={resolvedTheme}
+          spotlightColor="#6366f1"
+          intensity={0.12}
+          spotlightSize={260}
+          borderGlow={0.5}
+          ambient
+          className="hidden lg:block lg:col-span-7 border border-gray-200 dark:border-gray-800 shadow-xl"
+          style={{ padding: 'clamp(1.5rem, 2vw, 2rem)' }}
+        >
+          <div className="space-y-6">
           {isOwnProfile ? (
             <>
               <div>
@@ -370,7 +385,8 @@ export default function Profile() {
                 <p className="text-xs text-gray-500 dark:text-gray-400">
                   Update how your profile appears across project tasks, code commits, and team channels.
                 </p>
-              </div>
+                </div>
+              </SpotlightCard>
 
               <form onSubmit={(e) => void handleSaveProfile(e)} className="space-y-6">
                 {/* Avatar Selector Tray */}
@@ -603,7 +619,18 @@ export default function Profile() {
                     <p className="text-[11px] text-gray-500">Currently active on project boards</p>
                   </div>
                   <span className="text-lg font-bold font-mono text-gray-900 dark:text-white">
-                    {stats.activeTasks}
+                    <Counter
+                      value={stats.activeTasks}
+                      duration={0.55}
+                      direction="up"
+                      motionBlur
+                      intro
+                      fontSize="inherit"
+                      fontWeight="inherit"
+                      textColor="currentColor"
+                      tabular
+                      className="inline-flex"
+                    />
                   </span>
                 </div>
 
@@ -617,7 +644,18 @@ export default function Profile() {
                     </p>
                   </div>
                   <span className="text-lg font-bold font-mono text-emerald-500">
-                    {stats.completedTasks}
+                    <Counter
+                      value={stats.completedTasks}
+                      duration={0.55}
+                      direction="up"
+                      motionBlur
+                      intro
+                      fontSize="inherit"
+                      fontWeight="inherit"
+                      textColor="currentColor"
+                      tabular
+                      className="inline-flex"
+                    />
                   </span>
                 </div>
 
@@ -647,7 +685,8 @@ export default function Profile() {
               </div>
             </div>
           )}
-        </div>
+          </div>
+        </SpotlightCard>
       </div>
     </div>
   );

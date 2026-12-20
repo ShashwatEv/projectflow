@@ -354,3 +354,150 @@
     transform: none;
   }
 }
+
+.aqua-about-page .about-glass-card {
+  background: color-mix(in srgb, var(--card) 78%, transparent) !important;
+  border-color: color-mix(in srgb, var(--border) 78%, transparent) !important;
+  box-shadow:
+    0 22px 60px color-mix(in srgb, var(--foreground) 9%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 24%, transparent);
+  backdrop-filter: blur(24px) saturate(1.35) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.35) !important;
+}
+
+html[data-theme-mode='sky-light'] .aqua-about-page .about-glass-card[data-aqua-surface]:not([data-lq-surface]),
+html.dark[data-theme-mode='aqua-dark'] .aqua-about-page .about-glass-card[data-aqua-surface]:not([data-lq-surface]) {
+  background: color-mix(in srgb, var(--card) 78%, transparent) !important;
+  border-color: color-mix(in srgb, var(--border) 78%, transparent) !important;
+  box-shadow:
+    0 22px 60px color-mix(in srgb, var(--foreground) 9%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 24%, transparent) !important;
+  backdrop-filter: blur(24px) saturate(1.35) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.35) !important;
+}
+
+.aqua-about-page .about-glass-card:hover {
+  border-color: color-mix(in srgb, var(--app-accent) 28%, var(--border)) !important;
+  box-shadow:
+    0 26px 70px color-mix(in srgb, var(--app-accent) 13%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 30%, transparent);
+}
+
+.about-network-stage {
+  isolation: isolate;
+}
+
+.about-network-stage::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 22% 28%, color-mix(in srgb, var(--app-accent) 18%, transparent), transparent 30%),
+    radial-gradient(circle at 78% 72%, color-mix(in srgb, var(--app-accent-hover) 14%, transparent), transparent 34%);
+  content: '';
+  pointer-events: none;
+}
+
+.about-network-node {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-radius: 9999px;
+  padding: 7px 10px;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--foreground) 14%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font-size: 0.68rem;
+  font-weight: 700;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.about-network-node:hover,
+.about-network-node:focus-visible,
+.about-network-node.is-active {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--app-accent) 58%, transparent);
+  box-shadow:
+    0 10px 28px color-mix(in srgb, var(--app-accent) 24%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--app-accent) 12%, transparent);
+}
+
+.about-network-node--planning {
+  top: 18%;
+  left: 12%;
+}
+
+.about-network-node--meetings {
+  top: 33%;
+  right: 10%;
+}
+
+.about-network-node--code {
+  bottom: 18%;
+  left: 30%;
+}
+
+.about-network-node-dot,
+.about-network-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--app-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-accent) 15%, transparent);
+}
+
+.about-network-status {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+  border-radius: 9999px;
+  padding: 7px 10px;
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
+@media (max-width: 639px) {
+  .about-feature-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .about-feature-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .about-feature-grid .about-ux-parent {
+    flex: 0 0 84vw;
+    scroll-snap-align: start;
+  }
+
+  .about-network-node {
+    padding: 6px 8px;
+    font-size: 0.61rem;
+  }
+
+  .about-network-status {
+    right: 10px;
+    bottom: 10px;
+    max-width: calc(100% - 20px);
+    font-size: 0.61rem;
+  }
+}

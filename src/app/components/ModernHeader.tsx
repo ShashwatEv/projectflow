@@ -7,7 +7,6 @@ import {
   Search,
   Settings,
   User,
-  Download,
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -23,6 +22,7 @@ import AvatarWithFrame, {
 import { DayNightThemeSwitch } from './ui/DayNightThemeSwitch';
 import HeaderTaskTimer from './HeaderTaskTimer';
 import TeamSwitcher from './TeamSwitcher';
+import projectFlowLogo from '../../../favicon.svg?url';
 
 interface ModernHeaderProps {
   onMenuClick?: () => void;
@@ -291,8 +291,8 @@ export function ModernHeader({
           aria-label="About ProjectFlow"
           className="flex select-none items-center transition-opacity hover:opacity-85 md:hidden"
         >
-          <div className="lq-glass mr-2 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-xl p-0.5 shadow-2xs">
-            <img src="/favicon.ico" alt="Logo" className="h-full w-full object-contain" />
+          <div className="lq-glass mr-2 flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg p-1 shadow-2xs">
+            <img src={projectFlowLogo} alt="" aria-hidden="true" className="h-full w-full scale-[1.55] object-contain" />
           </div>
           <span className="text-sm font-bold tracking-tight text-gray-900 dark:text-white">
             ProjectFlow
@@ -327,15 +327,15 @@ export function ModernHeader({
         aria-label="About ProjectFlow"
         className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 cursor-pointer select-none items-center transition-opacity hover:opacity-85 md:flex"
       >
-        <div className="lq-glass mr-2.5 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-xl p-0.5 shadow-2xs">
-          <img src="/favicon.ico" alt="Logo" className="h-full w-full object-contain" />
+        <div className="lq-glass mr-2.5 flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg p-1 shadow-2xs">
+          <img src={projectFlowLogo} alt="" aria-hidden="true" className="h-full w-full scale-[1.55] object-contain" />
         </div>
         <span className="text-base font-bold tracking-tight text-gray-900 dark:text-white">
           ProjectFlow
         </span>
       </Link>
 
-      {/* Right Area: Search, Downloads, Timer, Theme toggle, Notifications, Profile */}
+      {/* Right Area: Search, Timer, Theme toggle, Notifications, Profile */}
       <div className="flex items-center gap-1.5 sm:gap-3">
         <TeamSwitcher compact className="xl:hidden" />
 
@@ -343,7 +343,7 @@ export function ModernHeader({
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('open-command-palette'))}
           aria-label="Open search"
-          className={`lq-glass rounded-full p-2 text-gray-600 transition-all hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:text-gray-300 sm:hidden`}
+          className={`header-search-control rounded-full p-2 text-gray-600 transition-all focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:text-gray-300 sm:hidden`}
         >
           <Search size={18} />
         </button>
@@ -354,19 +354,10 @@ export function ModernHeader({
           onClick={() => window.dispatchEvent(new CustomEvent('open-command-palette'))}
           aria-label="Search projects, people, and pages"
           title="Search projects, people, and pages (Ctrl+K)"
-          className={`lq-glass hidden h-9 w-9 items-center justify-center rounded-full text-gray-600 transition-all ${accentHoverClasses} focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:text-gray-300 sm:inline-flex`}
+          className={`header-search-control hidden h-9 w-9 items-center justify-center rounded-full text-gray-600 transition-all ${accentHoverClasses} focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:text-gray-300 sm:inline-flex`}
         >
           <Search size={17} />
         </button>
-
-        <Link
-          to="/downloads"
-          aria-label="Download ProjectFlow apps"
-          className={`lq-glass hidden h-9 w-9 items-center justify-center rounded-full text-gray-600 transition-all ${accentHoverClasses} focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:text-gray-300 sm:inline-flex`}
-          title="Download ProjectFlow apps"
-        >
-          <Download size={17} aria-hidden="true" />
-        </Link>
 
         {/* Task Timer: hidden on mobile to avoid overcrowding */}
         <div className="hidden sm:block">
