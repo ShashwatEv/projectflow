@@ -453,3 +453,32 @@ html.dark[data-theme-mode="aqua-dark"] .app-mobile-bottom-nav button[aria-curren
     0 3px 12px color-mix(in srgb, var(--app-accent, #2dd4bf) 15%, transparent) !important;
 }
 
+html.dark[data-theme-mode="aqua-dark"] .team-chat-conversations {
+  background-color: var(--aqua-glass-fill) !important;
+  background-image: linear-gradient(145deg, var(--aqua-glass-highlight), var(--aqua-glass-tint)) !important;
+  border-color: var(--aqua-glass-border) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.45);
+  backdrop-filter: blur(22px) saturate(1.45);
+  box-shadow: var(--aqua-glass-shadow), inset -1px 0 0 rgb(207 250 244 / 12%);
+}
+
+html.dark[data-theme-mode="aqua-dark"] .aqua-dark-messages {
+  color: var(--foreground);
+  background-color: transparent !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .auth-qr-dialog,
+html.dark[data-theme-mode="aqua-dark"] .auth-qr-panel {
+  color: #def5f2;
+  background-color: color-mix(in srgb, rgb(6 32 39 / 28%) var(--theme-cycle-daylight), rgb(6 32 39 / 46%)) !important;
+  background-image: linear-gradient(
+    155deg,
+    color-mix(in srgb, rgb(207 250 244 / 12%) var(--theme-cycle-daylight), rgb(207 250 244 / 6%)),
+    color-mix(in srgb, rgb(6 32 39 / 24%) var(--theme-cycle-daylight), rgb(6 32 39 / 38%))
+  ) !important;
+  border: 1px solid color-mix(in srgb, rgb(207 250 244 / 46%) var(--theme-cycle-daylight), rgb(207 250 244 / 30%)) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 40%), inset 0 1px 0 rgb(207 250 244 / 32%);
+}
+

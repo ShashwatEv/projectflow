@@ -4,6 +4,7 @@ import { Eye, EyeOff, Loader2, QrCode, X } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { recordAuditLog } from '../../lib/auditLogger';
 import { useAccentTheme } from '../../lib/useAccentTheme';
+import { useTheme } from '../../context/ThemeContext';
 import { toast } from 'sonner';
 import { getSafeReturnPath } from '../../lib/authRedirect';
 import AuthPageFrame from '../components/AuthPageFrame';
@@ -67,6 +68,8 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useAccentTheme();
+  const { themeMode } = useTheme();
+  const isGlassTheme = themeMode === 'aqua-dark' || themeMode === 'sky-light';
   const returnTo = getSafeReturnPath(location.state?.from);
 
   const [email, setEmail] = useState('');
@@ -307,7 +310,8 @@ export default function Login() {
             aria-modal="true"
             aria-label="Desktop QR Code Sign-In"
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-[400px] overflow-hidden rounded-3xl border border-white/80 bg-white/95 shadow-2xl shadow-black/30 ring-1 ring-black/5 dark:border-gray-800 dark:bg-[#161b22]/95 dark:ring-white/5 animate-in zoom-in-95 duration-200"
+            data-aqua-surface={isGlassTheme ? 'auth-qr-dialog' : undefined}
+            className="auth-qr-dialog relative w-full max-w-[400px] overflow-hidden rounded-3xl border border-white/80 bg-white/95 shadow-2xl shadow-black/30 ring-1 ring-black/5 dark:border-gray-800 dark:bg-[#161b22]/95 dark:ring-white/5 animate-in zoom-in-95 duration-200"
           >
             <div className={`h-1.5 w-full ${theme.progressBar}`} />
 

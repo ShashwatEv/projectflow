@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../../lib/supabaseClient';
 import { useAccentTheme } from '../../../lib/useAccentTheme';
+import { useTheme } from '../../../context/ThemeContext';
 import { QrCodeCanvas } from './QrAuthWidgets';
 
 interface QrSessionRow {
@@ -47,6 +48,8 @@ export function DesktopQrLoginBox({
   className = '',
 }: DesktopQrLoginBoxProps) {
   const theme = useAccentTheme();
+  const { themeMode } = useTheme();
+  const isGlassTheme = themeMode === 'aqua-dark' || themeMode === 'sky-light';
   const [sessionRow, setSessionRow] = useState<QrSessionRow | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -153,7 +156,8 @@ export function DesktopQrLoginBox({
 
   return (
     <div
-      className={`hidden md:flex flex-col items-center justify-between rounded-3xl border border-gray-200 bg-gray-50/80 p-6 text-center dark:border-gray-800 dark:bg-[#0d1117]/80 ${className}`}
+      data-aqua-surface={isGlassTheme ? 'auth-qr-panel' : undefined}
+      className={`auth-qr-panel hidden md:flex flex-col items-center justify-between rounded-3xl border border-gray-200 bg-gray-50/80 p-6 text-center dark:border-gray-800 dark:bg-[#0d1117]/80 ${className}`}
     >
       {/* Top Header */}
       <div className="space-y-1.5 pt-1">

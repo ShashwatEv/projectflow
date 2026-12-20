@@ -151,6 +151,7 @@ export default function Messages() {
   const { user } = useAuth();
   const {
     theme,
+    themeMode,
     accentColor,
     chatWallpaper,
     customWallpaperUrl,
@@ -158,6 +159,8 @@ export default function Messages() {
     setChatTextTheme,
     reduceMotion,
   } = useTheme();
+  const isSkyLight = themeMode === 'sky-light';
+  const isAquaDark = themeMode === 'aqua-dark';
   const navigate = useNavigate();
   const { roomId } = useParams<{ roomId: string }>();
   const currentRoomId = roomId || 'room_1';
@@ -1019,7 +1022,7 @@ export default function Messages() {
   };
 
   return (
-    <div className="relative flex h-full min-h-0 overflow-hidden bg-white dark:bg-gray-900">
+    <div className={`messages-page relative flex h-full min-h-0 overflow-hidden ${isSkyLight ? 'sky-light-messages aqua-glass-page' : isAquaDark ? 'aqua-dark-messages' : 'bg-white dark:bg-gray-900'}`}>
       {isSidebarOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-30 lg:hidden backdrop-blur-sm"
@@ -1030,7 +1033,7 @@ export default function Messages() {
       <aside
         id="conversation-navigation"
         data-aqua-surface
-        className={`fixed lg:static inset-y-0 left-0 z-40 ${
+        className={`team-chat-conversations fixed lg:static inset-y-0 left-0 z-40 ${
           isSidebarCompact ? 'w-72 md:w-80 lg:w-20' : 'w-72 md:w-80'
         } ${isSidebarHidden ? 'lg:hidden' : ''} bg-gray-50 dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col transition-all duration-200 ease-in-out ${
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
