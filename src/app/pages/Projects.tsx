@@ -517,7 +517,7 @@ export default function Projects() {
             className={`rounded-2xl border p-3 shadow-sm ${theme.bgSubtle} ${theme.textAccent} ${theme.borderAccent}/30`}
           >
             <FolderKanban size={26} />
-          </SpotlightCard>
+          </div>
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
@@ -617,7 +617,7 @@ export default function Projects() {
             <Sparkles size={20} />
           </div>
         </div>
-      </SpotlightCard>
+      </div>
 
       {/* Search & Filter Controls */}
       <div className="flex flex-col gap-3">
@@ -1116,7 +1116,7 @@ export default function Projects() {
                             >
                               <Trash2 size={13} /> Delete Project
                             </button>
-                          </SpotlightCard>
+                          </div>
                         )}
                       </div>
                     </div>

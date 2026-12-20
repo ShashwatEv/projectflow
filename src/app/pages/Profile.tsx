@@ -343,7 +343,6 @@ export default function Profile() {
           </button>
         )}
         </div>
-      </SpotlightCard>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Profile details are printed on the interactive card. */}
@@ -386,7 +385,6 @@ export default function Profile() {
                   Update how your profile appears across project tasks, code commits, and team channels.
                 </p>
                 </div>
-              </SpotlightCard>
 
               <form onSubmit={(e) => void handleSaveProfile(e)} className="space-y-6">
                 {/* Avatar Selector Tray */}
