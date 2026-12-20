@@ -1,0 +1,561 @@
+html[data-theme-mode='sky-light'] {
+  color-scheme: light;
+  --background: color-mix(in srgb, #eaf4fc var(--theme-cycle-daylight, 100%), #071628);
+  --foreground: color-mix(in srgb, #102c4c var(--theme-cycle-daylight, 100%), #f1f7ff);
+  --card: color-mix(in srgb, #f5faff var(--theme-cycle-daylight, 100%), #071628);
+  --card-foreground: color-mix(in srgb, #102c4c var(--theme-cycle-daylight, 100%), #f1f7ff);
+  --popover: color-mix(in srgb, #f5faff var(--theme-cycle-daylight, 100%), #071628);
+  --popover-foreground: color-mix(in srgb, #102c4c var(--theme-cycle-daylight, 100%), #f1f7ff);
+  --primary: #1768b5;
+  --primary-foreground: #ffffff;
+  --secondary: color-mix(in srgb, #e3eef8 var(--theme-cycle-daylight, 100%), #17344f);
+  --secondary-foreground: color-mix(in srgb, #173a5a var(--theme-cycle-daylight, 100%), #e6f2ff);
+  --muted: color-mix(in srgb, #e7f1f9 var(--theme-cycle-daylight, 100%), #17344f);
+  --muted-foreground: color-mix(in srgb, #52687d var(--theme-cycle-daylight, 100%), #c1d0e0);
+  --accent: color-mix(in srgb, #dceeff var(--theme-cycle-daylight, 100%), #1d4568);
+  --accent-foreground: color-mix(in srgb, #102c4c var(--theme-cycle-daylight, 100%), #e6f2ff);
+  --border: color-mix(in srgb, #85a9c8 var(--theme-cycle-daylight, 100%), #3a566f);
+  --input: color-mix(in srgb, #85a9c8 var(--theme-cycle-daylight, 100%), #3a566f);
+  --input-background: color-mix(in srgb, #f5faff var(--theme-cycle-daylight, 100%), #071628);
+  --ring: #3787cb;
+  --sidebar: color-mix(in srgb, rgb(242 249 255 / 72%) var(--theme-cycle-daylight, 100%), rgb(7 22 40 / 72%));
+  --sidebar-foreground: color-mix(in srgb, #163b5d var(--theme-cycle-daylight, 100%), #f1f7ff);
+  --sidebar-primary: #1768b5;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: color-mix(in srgb, rgb(219 237 252 / 68%) var(--theme-cycle-daylight, 100%), rgb(255 255 255 / 14%));
+  --sidebar-accent-foreground: color-mix(in srgb, #163b5d var(--theme-cycle-daylight, 100%), #f1f7ff);
+  --sidebar-border: color-mix(in srgb, rgb(255 255 255 / 78%) var(--theme-cycle-daylight, 100%), rgb(219 239 255 / 30%));
+  --sidebar-ring: #3787cb;
+}
+
+html[data-theme-mode='sky-light'] body {
+  background: transparent;
+}
+
+.sky-light-backdrop {
+  isolation: isolate;
+}
+
+.sky-scene {
+  --sky-scene-x: 0px;
+  --sky-scene-y: 0px;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(164deg, #145994 6%, #4698ce 53%, #d5effe 96%);
+  perspective: 900px;
+}
+
+.sky-scene-base,
+.sky-scene-gradient,
+.sky-cloud-distant,
+.sky-night,
+.sky-twilight-glow,
+.sky-scene-life,
+.sky-weather-haze,
+.sky-foreground-clouds,
+.sky-scene-wash {
+  position: absolute;
+  inset: 0;
+}
+
+.sky-scene-base {
+  overflow: hidden;
+  background: linear-gradient(164deg, #145994 6%, #4698ce 53%, #d5effe 96%);
+  transition: filter 700ms ease;
+}
+
+.sky-scene-gradient {
+  background:
+    radial-gradient(ellipse at 82% 18%, #d3ecff, transparent 29%),
+    linear-gradient(164deg, #145994 6%, #4698ce 53%, #d5effe 96%);
+}
+
+.sky-cloud-distant {
+  inset: -2%;
+  overflow: hidden;
+  transform: translate3d(calc(var(--sky-scene-x) * 0.4), calc(var(--sky-scene-y) * 0.4), 0);
+  transition: transform 300ms ease-out;
+}
+
+.sky-cloud-distant img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 56%;
+  filter: url(#sky-cloud-light);
+}
+
+.sky-cloud-bank {
+  position: absolute;
+  right: -7%;
+  bottom: -34%;
+  width: min(66%, 1050px);
+  filter: url(#sky-cloud-light);
+}
+
+.sky-cloud-volume {
+  position: relative;
+  aspect-ratio: 2.1;
+}
+
+.sky-cloud-volume--drifting {
+  animation: sky-cloud-drift var(--sky-drift-duration, 23s) ease-in-out infinite alternate;
+  animation-play-state: var(--sky-motion, running);
+}
+
+.sky-cloud-volume canvas,
+.sky-cloud-fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sky-cloud-fallback {
+  inset: 30% 4% 10%;
+  background:
+    radial-gradient(ellipse at 35% 61%, #e7f5ff, transparent 49%),
+    radial-gradient(ellipse at 63% 47%, #f4fbff, transparent 47%),
+    radial-gradient(ellipse at 79% 66%, #cfe6fb, transparent 42%);
+  filter: blur(10px);
+}
+
+.sky-cloud-filter {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.sky-night {
+  overflow: hidden;
+  transition: opacity 700ms ease;
+}
+
+.sky-night-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #040b1f9e, transparent 73%);
+}
+
+.sky-stars {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 65%;
+  mask-image: radial-gradient(ellipse at 45% 0%, #000 31%, transparent 76%);
+}
+
+.sky-moon {
+  position: absolute;
+  width: clamp(32px, 4.6vw, 64px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-shadow: 0 0 20px 8px #b6d4fb36, 0 0 64px 25px #93bbf023;
+  transition: top 700ms ease, left 700ms ease;
+}
+
+.sky-twilight-glow {
+  mix-blend-mode: screen;
+  transition: opacity 700ms ease;
+}
+
+.sky-scene-life {
+  transform: translate3d(var(--sky-scene-x), var(--sky-scene-y), 0);
+  transition: transform 300ms ease-out, opacity 700ms ease, filter 700ms ease;
+}
+
+.sky-bird-position {
+  position: absolute;
+}
+
+.sky-bird-shadow {
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px #16375155);
+}
+
+.sky-bird-drift {
+  animation: sky-bird-drift 16s ease-in-out infinite alternate;
+  animation-play-state: var(--sky-motion, running);
+}
+
+.sky-goose-trim {
+  animation: sky-goose-trim 4.3s ease-in-out infinite alternate;
+  animation-play-state: var(--sky-motion, running);
+}
+
+.sky-bird-wing {
+  animation: sky-wing 1.25s ease-in-out infinite;
+  animation-play-state: var(--sky-motion, running);
+}
+
+.sky-gull-wing {
+  animation: sky-gull-wing 6s ease-in-out infinite;
+  animation-play-state: var(--sky-motion, running);
+}
+
+.sky-goose-formation {
+  position: absolute;
+  inset: 0;
+  animation: sky-formation 18s ease-in-out infinite alternate;
+  animation-play-state: var(--sky-motion, running);
+}
+
+.sky-balloon {
+  position: absolute;
+  filter: drop-shadow(2px 3px 7px #25425b55);
+  animation: sky-balloon-drift var(--sky-drift-duration, 18s) ease-in-out infinite alternate;
+  animation-play-state: var(--sky-motion, running);
+}
+
+.sky-balloon--far {
+  top: 20%;
+  left: 70%;
+  width: clamp(19px, 2vw, 26px);
+  animation-delay: -8s;
+}
+
+.sky-balloon--near {
+  top: 43%;
+  left: 90%;
+  width: clamp(35px, 4.2vw, 58px);
+}
+
+.sky-weather-haze {
+  background:
+    radial-gradient(ellipse at 72% 65%, #c6ddeb, transparent 72%),
+    linear-gradient(0deg, #c9dfe7, transparent 68%);
+  transition: opacity 2800ms ease;
+}
+
+.sky-foreground-clouds {
+  overflow: hidden;
+  transition: opacity 2200ms ease;
+}
+
+.sky-foreground-parallax {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(calc(var(--sky-scene-x) * 2.35), calc(var(--sky-scene-y) * 2.35), 0);
+  transition: transform 300ms ease-out;
+}
+
+.sky-near-cloud {
+  position: absolute;
+  top: -5%;
+  left: 52%;
+  width: max(380px, 64%);
+  animation: sky-near-cloud var(--sky-drift-duration, 34s) linear infinite;
+  animation-play-state: var(--sky-motion, running);
+}
+
+.sky-cloud-lighting {
+  filter: url(#sky-cloud-light);
+}
+
+.sky-low-mist {
+  position: absolute;
+  inset: auto -20% -24%;
+  height: 62%;
+  background:
+    radial-gradient(ellipse at 25% 73%, #d7e9f870, transparent 56%),
+    radial-gradient(ellipse at 81% 78%, #e6f1fb90, transparent 52%);
+  filter: blur(16px);
+  animation: sky-low-mist 19s ease-in-out infinite alternate;
+  animation-play-state: var(--sky-motion, running);
+  transition: opacity 2800ms ease;
+}
+
+.sky-scene-wash {
+  background:
+    linear-gradient(180deg, rgb(244 250 255 / 11%), transparent 36%),
+    linear-gradient(0deg, rgb(233 245 255 / 24%), transparent 42%);
+  pointer-events: none;
+}
+
+.sky-scene[data-paused='true'] *,
+.sky-scene[data-paused='true'] *::before,
+.sky-scene[data-paused='true'] *::after {
+  animation-play-state: paused !important;
+}
+
+.app-layout-shell.sky-light-shell {
+  background: transparent;
+}
+
+html[data-theme-mode='sky-light'] .app-main.sky-light-main,
+html[data-theme-mode='sky-light'] .app-main:not(.aqua-pond-page) {
+  background-color: transparent !important;
+  color: var(--foreground);
+}
+
+html[data-theme-mode='sky-light'] :is(.app-header, .app-sidebar, .app-mobile-bottom-nav) {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, rgb(235 247 255 / 30%) var(--theme-cycle-daylight, 100%), rgb(7 22 40 / 72%)) !important;
+  background-image: linear-gradient(
+    145deg,
+    color-mix(in srgb, rgb(255 255 255 / 38%) var(--theme-cycle-daylight, 100%), rgb(219 239 255 / 18%)),
+    color-mix(in srgb, rgb(190 223 249 / 17%) var(--theme-cycle-daylight, 100%), rgb(4 18 35 / 58%))
+  ) !important;
+  border-color: var(--sidebar-border) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.5) contrast(1.04);
+  backdrop-filter: blur(24px) saturate(1.5) contrast(1.04);
+  box-shadow:
+    0 14px 34px rgb(18 52 88 / 15%),
+    inset 0 1px 0 rgb(255 255 255 / 96%),
+    inset 0 0 0 1px rgb(255 255 255 / 27%),
+    inset 0 -2px 2px rgb(53 104 149 / 18%);
+}
+
+html[data-theme-mode='sky-light'] .app-sidebar {
+  box-shadow:
+    inset -1px 0 0 rgb(255 255 255 / 90%),
+    10px 0 28px rgb(23 53 89 / 10%);
+}
+
+/* Match Aqua Dark's clear, rimmed navigation glass at roughly 90% transparency. */
+html[data-theme-mode='sky-light'] :is(.app-header, .app-sidebar, .app-mobile-bottom-nav) {
+  color: var(--sidebar-foreground);
+  background-color: rgb(6 32 39 / 4%) !important;
+  background-image: linear-gradient(145deg, rgb(207 250 244 / 5%), rgb(6 32 39 / 2%)) !important;
+  border-color: rgb(207 250 244 / 48%) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow:
+    0 17px 36px rgb(0 0 0 / 34%),
+    inset 0 1px 0 rgb(207 250 244 / 64%),
+    inset 0 0 0 1px rgb(255 255 255 / 14%),
+    inset 0 -1px 0 rgb(0 0 0 / 35%) !important;
+}
+
+html[data-theme-mode='sky-light'] .app-header [data-aqua-surface],
+html[data-theme-mode='sky-light'] .app-sidebar [data-aqua-surface],
+html[data-theme-mode='sky-light'] .app-mobile-bottom-nav [data-aqua-surface] {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, rgb(255 255 255 / 22%) var(--theme-cycle-daylight, 100%), rgb(7 22 40 / 58%)) !important;
+  background-image: linear-gradient(
+    145deg,
+    color-mix(in srgb, rgb(255 255 255 / 34%) var(--theme-cycle-daylight, 100%), rgb(219 239 255 / 18%)),
+    color-mix(in srgb, rgb(222 239 255 / 16%) var(--theme-cycle-daylight, 100%), rgb(4 18 35 / 48%))
+  ) !important;
+  border-color: var(--sidebar-border) !important;
+  box-shadow:
+    0 8px 20px rgb(23 53 89 / 12%),
+    inset 0 1px 0 rgb(255 255 255 / 96%),
+    inset 0 -1px 0 rgb(105 157 199 / 15%);
+}
+
+html[data-theme-mode='sky-light'] :is(.app-header, .app-sidebar, .app-mobile-bottom-nav) button:not(:disabled) {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, rgb(255 255 255 / 20%) var(--theme-cycle-daylight, 100%), rgb(7 22 40 / 62%)) !important;
+  background-image: linear-gradient(
+    145deg,
+    color-mix(in srgb, rgb(255 255 255 / 34%) var(--theme-cycle-daylight, 100%), rgb(219 239 255 / 18%)),
+    color-mix(in srgb, rgb(222 239 255 / 15%) var(--theme-cycle-daylight, 100%), rgb(4 18 35 / 50%))
+  ) !important;
+  border-color: var(--sidebar-border) !important;
+  box-shadow:
+    0 7px 18px rgb(23 53 89 / 10%),
+    inset 0 1px 0 rgb(255 255 255 / 92%);
+}
+
+html[data-theme-mode='sky-light'] .app-sidebar .app-nav-link[aria-current='page'] {
+  color: color-mix(in srgb, #155e9f var(--theme-cycle-daylight, 100%), #bfdbfe) !important;
+  background-color: color-mix(in srgb, rgb(255 255 255 / 58%) var(--theme-cycle-daylight, 100%), rgb(7 22 40 / 74%)) !important;
+  box-shadow: inset 0 0 0 1px rgb(55 135 203 / 24%), 0 5px 16px rgb(23 91 151 / 10%);
+}
+
+html[data-theme-mode='sky-light'] .aqua-glass-page [data-aqua-surface]:not([data-aqua-surface='dark']):not([data-lq-surface]),
+html[data-theme-mode='sky-light'] .aqua-glass-page :is(div, section, article):not([data-aqua-surface='dark']):not([data-lq-surface])[class*='rounded-'][class*='border'][class*='bg-'],
+html[data-theme-mode='sky-light'] .aqua-glass-page a[class*='rounded-'][class*='border'],
+html[data-theme-mode='sky-light'] .aqua-glass-page [data-aqua-surface='dark'],
+html[data-theme-mode='sky-light'] .aqua-glass-page .lq-glass,
+html[data-theme-mode='sky-light'] :is([data-slot='dialog-content'], [data-slot='dropdown-menu-content'], [data-slot='popover-content'], [data-sonner-toast]) {
+  color: var(--card-foreground);
+  background-color: var(--card) !important;
+  background-image: none !important;
+  border-color: var(--border) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow:
+    0 16px 38px rgb(4 18 35 / 25%),
+    inset 0 1px 0 rgb(255 255 255 / 30%),
+    inset 0 -1px 0 rgb(0 10 24 / 30%);
+  transition: background-color 800ms ease, color 800ms ease, border-color 800ms ease, box-shadow 250ms ease;
+}
+
+html[data-theme-mode='sky-light'] .aqua-glass-page :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
+html[data-theme-mode='sky-light'] .auth-card input {
+  color: var(--card-foreground);
+  background-color: var(--input-background) !important;
+  background-image: none !important;
+  border-color: var(--border) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow:
+    0 6px 16px rgb(4 18 35 / 20%),
+    inset 0 1px 0 rgb(255 255 255 / 28%);
+  transition: background-color 800ms ease, color 800ms ease, border-color 800ms ease;
+}
+
+html[data-theme-mode='sky-light'] .aqua-glass-page button:not([role='switch']):not([data-slot='sidebar-menu-button']):not([data-aqua-control='indicator']):not([data-aqua-control='accent-swatch']),
+html[data-theme-mode='sky-light'] .aqua-glass-page [data-slot='button']:not([data-aqua-control='accent-swatch']) {
+  color: var(--secondary-foreground);
+  background-color: var(--secondary) !important;
+  background-image: none !important;
+  border: 1px solid var(--border) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow:
+    0 8px 20px rgb(4 18 35 / 22%),
+    inset 0 1px 0 rgb(255 255 255 / 32%),
+    inset 0 -1px 0 rgb(0 10 24 / 24%);
+  transition: background-color 800ms ease, color 800ms ease, border-color 800ms ease, box-shadow 250ms ease;
+}
+
+html[data-theme-mode='sky-light'] .aqua-glass-page :is(input, textarea)::placeholder,
+html[data-theme-mode='sky-light'] .auth-card input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+html[data-theme-mode='sky-light'] .aqua-glass-page :is(.text-gray-400, .text-gray-500, .text-gray-600) {
+  color: var(--muted-foreground) !important;
+}
+
+html[data-theme-mode='sky-light'] .aqua-glass-page :is(.text-gray-300, .text-gray-700, .text-gray-800, .text-gray-900, .text-foreground, .text-card-foreground, .text-muted-foreground) {
+  color: var(--foreground) !important;
+}
+
+html[data-theme-mode='sky-light'] .aqua-glass-page {
+  color: var(--foreground);
+}
+
+html[data-theme-mode='sky-light'] .aqua-glass-page :is([class*='text-indigo-'], [class*='text-blue-'], [class*='text-sky-']) {
+  color: color-mix(in srgb, #155e9f var(--theme-cycle-daylight, 100%), #bfdbfe) !important;
+}
+
+html[data-theme-mode='sky-light'] .auth-page,
+html[data-theme-mode='sky-light'] .sky-light-page {
+  color: var(--foreground);
+  background: transparent !important;
+}
+
+html[data-theme-mode='sky-light'] .auth-card,
+html[data-theme-mode='sky-light'] .auth-card--liquid-glass {
+  color: var(--card-foreground);
+  background-color: var(--card) !important;
+  background-image: none !important;
+  border-color: var(--border) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow:
+    0 22px 58px rgb(4 18 35 / 34%),
+    inset 0 1px 0 rgb(255 255 255 / 34%),
+    inset 0 -2px 2px rgb(0 10 24 / 30%);
+  transition: background-color 800ms ease, color 800ms ease, border-color 800ms ease, box-shadow 250ms ease;
+}
+
+html[data-theme-mode='sky-light'] .auth-card--liquid-glass button {
+  color: var(--secondary-foreground);
+  background-color: var(--secondary) !important;
+  background-image: none !important;
+  border: 1px solid var(--border) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow:
+    0 8px 20px rgb(4 18 35 / 22%),
+    inset 0 1px 0 rgb(255 255 255 / 32%);
+  transition: background-color 800ms ease, color 800ms ease, border-color 800ms ease, box-shadow 250ms ease;
+}
+
+html[data-theme-mode='sky-light'] .aqua-glass-page button:hover:not(:disabled),
+html[data-theme-mode='sky-light'] .aqua-glass-page [data-aqua-surface]:hover {
+  border-color: var(--ring) !important;
+  box-shadow:
+    0 18px 38px rgb(4 18 35 / 34%),
+    inset 0 1px 0 rgb(255 255 255 / 42%),
+    inset 0 -1px 0 rgb(0 10 24 / 28%) !important;
+}
+
+@keyframes sky-cloud-drift {
+  from { transform: translate3d(-4%, 0, 0); }
+  to { transform: translate3d(5%, -5%, 22px); }
+}
+
+@keyframes sky-bird-drift {
+  0% { transform: translate3d(-34px, 16px, 0) rotate(-11deg); }
+  50% { transform: translate3d(-2px, -12px, 8px) rotate(-5deg); }
+  100% { transform: translate3d(32px, -3px, 12px) rotate(12deg); }
+}
+
+@keyframes sky-wing {
+  0%, 100% { transform: scaleY(1); }
+  46% { transform: scaleY(-.65); }
+  66% { transform: scaleY(.22); }
+}
+
+@keyframes sky-gull-wing {
+  0%, 45%, 61%, 75%, 100% { transform: scaleY(1); }
+  53%, 68% { transform: scaleY(-.59); }
+}
+
+@keyframes sky-formation {
+  from { transform: translate3d(2.5%, 4%, 0) rotate(-2deg); }
+  to { transform: translate3d(-5%, -6%, 0) rotate(2deg); }
+}
+
+@keyframes sky-goose-trim {
+  from { transform: translate3d(-2px, 0, 0); }
+  to { transform: translate3d(3px, 3px, 0); }
+}
+
+@keyframes sky-near-cloud {
+  0% { transform: translate3d(64%, -10%, 0); opacity: 0; }
+  13% { opacity: .92; }
+  63% { opacity: .97; }
+  88%, 100% { transform: translate3d(-111%, 17%, 0); opacity: 0; }
+}
+
+@keyframes sky-low-mist {
+  from { transform: translateX(4%); }
+  to { transform: translateX(-7%); }
+}
+
+@keyframes sky-balloon-drift {
+  from { transform: translate3d(-10px, 12px, 0) rotate(-5deg); }
+  to { transform: translate3d(11px, -22px, 8px) rotate(5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-scene *,
+  .sky-scene *::before,
+  .sky-scene *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+html.reduce-motion .sky-scene *,
+html.reduce-motion .sky-scene *::before,
+html.reduce-motion .sky-scene *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (max-width: 640px) {
+  .sky-cloud-bank {
+    right: -25%;
+    bottom: -23%;
+    width: 105%;
+  }
+
+  .sky-near-cloud {
+    left: 35%;
+    width: 90%;
+  }
+}

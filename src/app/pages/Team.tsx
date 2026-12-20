@@ -75,7 +75,7 @@ export default function Team() {
   const navigate = useNavigate();
   const { user: currentUser } = useAuth();
   const { themeMode } = useTheme();
-  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
+  const isAquaTheme = themeMode === 'aqua-dark';
   const { selectedTeamId, canViewAllTeams, activeTeam, teams } = useWorkspace();
   const theme = useAccentTheme();
   const onlineUserIds = useOnlineUsers();

@@ -54,10 +54,12 @@ export default function SplashScreen({
 }: SplashScreenProps) {
   const { themeMode } = useTheme();
   const accent = useAccentTheme();
-  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
-  const headingTextClass = isAquaTheme ? 'text-[#12363b] dark:text-[#def5f2]' : 'text-white';
-  const previewTextClass = isAquaTheme ? 'text-[#355b5f] dark:text-gray-200' : 'text-gray-200';
-  const mutedTextClass = isAquaTheme ? 'text-[#52716f] dark:text-[#9abbb8]' : 'text-gray-400';
+  const isAquaTheme = themeMode === 'aqua-dark';
+  const isSkyLight = themeMode === 'sky-light';
+  const isGlassTheme = isAquaTheme || isSkyLight;
+  const headingTextClass = isGlassTheme ? 'text-[#12363b] dark:text-[#def5f2]' : 'text-white';
+  const previewTextClass = isGlassTheme ? 'text-[#355b5f] dark:text-gray-200' : 'text-gray-200';
+  const mutedTextClass = isGlassTheme ? 'text-[#52716f] dark:text-[#9abbb8]' : 'text-gray-400';
   const [activeSlide, setActiveSlide] = useState(0);
   const [isFadingOut, setIsFadingOut] = useState(false);
 
@@ -87,7 +89,11 @@ export default function SplashScreen({
   return (
     <div
       className={`fixed inset-0 z-[99999] flex select-none flex-col items-center justify-between p-6 transition-opacity duration-300 ${
-        isAquaTheme ? 'aqua-glass-page bg-[#e8f7f5] dark:bg-[#071d23]' : 'bg-[#090d16]'
+        isSkyLight
+          ? 'aqua-glass-page sky-light-page bg-transparent'
+          : isAquaTheme
+            ? 'aqua-glass-page bg-[#e8f7f5] dark:bg-[#071d23]'
+            : 'bg-[#090d16]'
       } ${
         isFadingOut ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
@@ -102,7 +108,7 @@ export default function SplashScreen({
       <div className="relative z-10 flex w-full max-w-sm items-center justify-between pt-4">
         <div className="flex items-center gap-2.5">
           <div
-            data-aqua-surface={isAquaTheme ? 'splash-logo' : undefined}
+            data-aqua-surface={isGlassTheme ? 'splash-logo' : undefined}
             className={`flex h-8 w-8 items-center justify-center rounded-xl border shadow-lg ${
               isAquaTheme ? 'border-teal-700/20 bg-teal-50/70 dark:border-teal-200/10 dark:bg-[#123b42]' : 'border-white/10 bg-[#121726]'
             }`}
@@ -121,7 +127,7 @@ export default function SplashScreen({
       {/* Center Sliding Visual Showcase */}
       <div className="relative z-10 my-auto flex w-full max-w-sm flex-col items-center">
         <div
-          data-aqua-surface={isAquaTheme ? 'splash-card' : undefined}
+          data-aqua-surface={isGlassTheme ? 'splash-card' : undefined}
           className={`relative flex aspect-[4/3] w-full flex-col justify-between overflow-hidden rounded-3xl border p-5 shadow-2xl ${
             isAquaTheme ? 'border-teal-800/15 bg-white/60 dark:border-teal-200/15 dark:bg-[#0c2e35]/70' : 'border-white/10 bg-[#111728]'
           }`}

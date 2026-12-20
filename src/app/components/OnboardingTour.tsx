@@ -223,7 +223,7 @@ export default function OnboardingTour() {
   const { user } = useAuth();
   const theme = useAccentTheme();
   const { themeMode } = useTheme();
-  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
+  const isAquaTheme = themeMode === 'aqua-dark';
   const navigate = useNavigate();
   const location = useLocation();
   const {

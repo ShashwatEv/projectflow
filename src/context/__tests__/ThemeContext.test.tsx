@@ -25,6 +25,9 @@ function ThemeModeProbe() {
       <button type="button" onClick={() => setThemeMode('light')}>
         Use standard light
       </button>
+      <button type="button" onClick={() => setThemeMode('sky-light')}>
+        Use Sky Light
+      </button>
       <button type="button" onClick={() => setShowAquaPond(false)}>
         Disable pond
       </button>
@@ -92,7 +95,7 @@ describe('ThemeProvider Aqua modes', () => {
   });
 
   it.each([
-    ['light', 'aqua-light'],
+    ['light', 'aqua-dark'],
     ['dark', 'aqua-dark'],
   ] as const)('migrates a saved %s theme to %s once', async (storedMode, migratedMode) => {
     vi.mocked(localStorage.getItem).mockImplementation((key) =>
@@ -108,6 +111,28 @@ describe('ThemeProvider Aqua modes', () => {
     expect(await screen.findByText(migratedMode)).toBeInTheDocument();
     expect(localStorage.setItem).toHaveBeenCalledWith('pf_theme_mode', migratedMode);
     expect(localStorage.setItem).toHaveBeenCalledWith('pf_theme_mode_aqua_migrated', 'true');
+  });
+
+  it('migrates a previously saved Aqua Light preference to Aqua Dark', async () => {
+    vi.mocked(localStorage.getItem).mockImplementation((key) =>
+      key === 'pf_theme_mode'
+        ? 'aqua-light'
+        : key === 'pf_theme_mode_aqua_migrated'
+          ? 'true'
+          : null
+    );
+
+    render(
+      <ThemeProvider>
+        <ThemeModeProbe />
+      </ThemeProvider>
+    );
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.themeMode).toBe('aqua-dark');
+      expect(document.documentElement).toHaveClass('dark');
+    });
+    expect(localStorage.setItem).toHaveBeenCalledWith('pf_theme_mode', 'aqua-dark');
   });
 
   it('keeps a standard theme when the user explicitly selects it after migration', async () => {
@@ -126,7 +151,23 @@ describe('ThemeProvider Aqua modes', () => {
     expect(localStorage.setItem).toHaveBeenCalledWith('pf_theme_mode_aqua_migrated', 'true');
   });
 
-  it('keeps the Aqua palette when the header toggles from dark to light', async () => {
+  it('resolves Sky Light to the light color scheme', async () => {
+    render(
+      <ThemeProvider>
+        <ThemeModeProbe />
+      </ThemeProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use Sky Light' }));
+
+    await waitFor(() => {
+      expect(document.documentElement).toHaveAttribute('data-theme-mode', 'sky-light');
+      expect(document.documentElement).not.toHaveClass('dark');
+    });
+    expect(localStorage.setItem).toHaveBeenCalledWith('pf_theme_mode', 'sky-light');
+  });
+
+  it('switches from Aqua Dark to standard Light when the header toggles', async () => {
     render(
       <ThemeProvider>
         <ThemeModeProbe />
@@ -141,40 +182,51 @@ describe('ThemeProvider Aqua modes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Switch to light' }));
 
     await waitFor(() => {
-      expect(screen.getByText('aqua-light')).toBeInTheDocument();
-      expect(document.documentElement.dataset.themeMode).toBe('aqua-light');
+      expect(document.documentElement.dataset.themeMode).toBe('light');
       expect(document.documentElement).not.toHaveClass('dark');
     });
-    expect(localStorage.setItem).toHaveBeenCalledWith('pf_theme_mode', 'aqua-light');
+    expect(localStorage.setItem).toHaveBeenCalledWith('pf_theme_mode', 'light');
   });
 
-  it('lets Appearance Settings select and persist Aqua Light', async () => {
+  it('offers Sky Light and Aqua Dark without the removed Aqua Light option', async () => {
     render(
       <ThemeProvider>
         <AppearanceSettings />
       </ThemeProvider>
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Aqua Light/ }));
+    expect(screen.queryByRole('button', { name: /Aqua Light/ })).not.toBeInTheDocument();
+    const skyLightButton = screen.getByRole('button', { name: /Sky Light/ });
+    fireEvent.click(skyLightButton);
 
     await waitFor(() => {
-      expect(document.documentElement.dataset.themeMode).toBe('aqua-light');
+      expect(document.documentElement.dataset.themeMode).toBe('sky-light');
       expect(document.documentElement).not.toHaveClass('dark');
+      expect(skyLightButton).toHaveAttribute('aria-pressed', 'true');
     });
-    expect(localStorage.setItem).toHaveBeenCalledWith('pf_theme_mode', 'aqua-light');
+
+    const aquaDarkButton = screen.getByRole('button', { name: /Aqua Dark/ });
+    fireEvent.click(aquaDarkButton);
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.themeMode).toBe('aqua-dark');
+      expect(document.documentElement).toHaveClass('dark');
+      expect(aquaDarkButton).toHaveAttribute('aria-pressed', 'true');
+    });
+    expect(localStorage.setItem).toHaveBeenCalledWith('pf_theme_mode', 'aqua-dark');
   });
 
-  it('lets Appearance Settings disable the Aqua pond background', async () => {
+  it('lets Appearance Settings disable the animated background', async () => {
     render(
       <ThemeProvider>
         <AppearanceSettings />
       </ThemeProvider>
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Toggle Aqua pond background' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle animated background' }));
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Toggle Aqua pond background' })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: 'Toggle animated background' })).toHaveAttribute(
         'aria-pressed',
         'false'
       );

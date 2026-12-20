@@ -168,9 +168,8 @@ export default function CodeStudio() {
   const location = useLocation();
   const theme = useAccentTheme();
   const { themeMode, theme: colorMode } = useTheme();
-  const isAquaLight = themeMode === 'aqua-light';
   const isAquaDark = themeMode === 'aqua-dark';
-  const isAquaTheme = isAquaLight || isAquaDark;
+  const isAquaTheme = isAquaDark;
   const isDark = colorMode === 'dark' || isAquaDark;
 
   const { user, session } = useAuth();

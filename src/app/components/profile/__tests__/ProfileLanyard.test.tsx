@@ -5,7 +5,7 @@ import ProfileLanyard from '../ProfileLanyard';
 const themeState = vi.hoisted(() => ({
   value: {
     theme: 'light' as 'light' | 'dark',
-    themeMode: 'aqua-light' as ThemeMode,
+    themeMode: 'light' as ThemeMode,
     accentColor: 'emerald' as AccentColor,
   },
 }));
@@ -57,7 +57,7 @@ describe('ProfileLanyard', () => {
   beforeEach(() => {
     themeState.value = {
       theme: 'light',
-      themeMode: 'aqua-light',
+      themeMode: 'light',
       accentColor: 'emerald',
     };
   });
@@ -107,7 +107,7 @@ describe('ProfileLanyard', () => {
       expect(backSvg).toContain('https://ada.example.com/');
       expect(card.getAttribute('data-back-badge-image')).toBeTruthy();
     });
-    expect(card).toHaveAttribute('data-card-color', '#f5fffd');
+    expect(card).toHaveAttribute('data-card-color', '#ffffff');
     expect(card).toHaveAttribute('data-card-opacity', '0.78');
     expect(card).toHaveAttribute('data-strap-color', '#10b981');
   });

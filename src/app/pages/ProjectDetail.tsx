@@ -72,7 +72,7 @@ export default function ProjectDetail() {
   const navigate = useNavigate();
   const { user: currentUser } = useAuth();
   const { themeMode } = useTheme();
-  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
+  const isAquaTheme = themeMode === 'aqua-dark';
   const isAquaDark = themeMode === 'aqua-dark';
 
   const [project, setProject] = useState<Project | null>(null);

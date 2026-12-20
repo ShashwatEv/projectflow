@@ -47,7 +47,6 @@ function detectLiquidGlassTheme(themeMode?: string): { isGlass: boolean; isDark:
       dataTheme.includes('aqua') ||
       dataTheme.includes('glass') ||
       dataTheme.includes('liquid') ||
-      root.classList.contains('aqua-light') ||
       root.classList.contains('aqua-dark') ||
       root.classList.contains('liquid-glass') ||
       Boolean(document.querySelector('.aqua-glass-page, .aqua-pond-page'))

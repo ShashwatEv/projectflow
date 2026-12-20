@@ -104,7 +104,7 @@ export default function BillingSettings() {
   const theme = useAccentTheme();
   const { theme: resolvedTheme, themeMode } = useTheme();
   const { user } = useAuth();
-  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
+  const isAquaTheme = themeMode === 'aqua-dark';
 
   const [memberCount, setMemberCount] = useState<number>(1);
   const [projectCount, setProjectCount] = useState<number>(0);

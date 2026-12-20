@@ -27,6 +27,7 @@ import TeamSwitcher from './TeamSwitcher';
 interface ModernHeaderProps {
   onMenuClick?: () => void;
   isSidebarOpen?: boolean;
+  isMobileMenuOpen?: boolean;
   onToggleSidebar?: () => void;
 }
 
@@ -58,6 +59,7 @@ function readSavedFrame(): AvatarFrameId {
 export function ModernHeader({
   onMenuClick,
   isSidebarOpen = true,
+  isMobileMenuOpen = false,
   onToggleSidebar,
 }: ModernHeaderProps) {
   const { user, signOut } = useAuth();
@@ -269,7 +271,7 @@ export function ModernHeader({
   };
 
   return (
-    <header className="app-header relative z-30 flex h-16 items-center justify-between border-b border-gray-200/90 bg-white/95 px-4 text-gray-900 backdrop-blur-md transition-colors duration-200 dark:border-gray-800/90 dark:bg-gray-900/95 dark:text-white sm:px-6">
+    <header className={`app-header relative ${isMobileMenuOpen ? 'z-0 lg:z-30' : 'z-30'} flex h-16 items-center justify-between border-b border-gray-200/90 bg-white/95 px-4 text-gray-900 backdrop-blur-md transition-colors duration-200 dark:border-gray-800/90 dark:bg-gray-900/95 dark:text-white sm:px-6`}>
       {/* Left Block: Hamburger button, breadcrumb, team switcher, clickable mobile logo */}
       <div className="flex items-center gap-2 sm:gap-3">
         <button

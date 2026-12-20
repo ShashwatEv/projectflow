@@ -1,0 +1,395 @@
+html.dark[data-theme-mode="aqua-dark"] {
+  animation: aqua-theme-cycle 240s linear infinite;
+  --lq-accent: #2dd4bf;
+  --lq-highlight: rgb(207 250 244 / 28%);
+  --aqua-glass-fill: rgb(6 32 39 / 4%);
+  --aqua-glass-highlight: rgb(207 250 244 / 5%);
+  --aqua-glass-tint: rgb(6 32 39 / 2%);
+  --aqua-glass-border: rgb(207 250 244 / 48%);
+  --aqua-glass-border-hover: rgb(207 250 244 / 70%);
+  --aqua-content-glass-fill: color-mix(in srgb, #1d5058 var(--theme-cycle-daylight), #06181f);
+  --aqua-content-glass-highlight: transparent;
+  --aqua-content-glass-tint: transparent;
+  --aqua-content-glass-border: color-mix(in srgb, rgb(207 250 244 / 56%) var(--theme-cycle-daylight), rgb(207 250 244 / 30%));
+  --aqua-content-glass-border-hover: color-mix(in srgb, rgb(207 250 244 / 68%) var(--theme-cycle-daylight), rgb(207 250 244 / 46%));
+  --aqua-glass-shadow:
+    0 17px 36px rgb(0 0 0 / 34%),
+    inset 0 1px 0 rgb(207 250 244 / 64%),
+    inset 0 0 0 1px rgb(255 255 255 / 14%),
+    inset 0 -1px 0 rgb(0 0 0 / 35%);
+  --aqua-glass-shadow-hover:
+    0 22px 44px rgb(0 0 0 / 43%),
+    inset 0 1px 0 rgb(207 250 244 / 76%),
+    inset 0 0 0 1px rgb(255 255 255 / 18%),
+    inset 0 -1px 0 rgb(0 0 0 / 42%);
+  --aqua-glass-control-shadow:
+    0 7px 16px rgb(0 0 0 / 30%),
+    inset 0 1px 0 rgb(207 250 244 / 48%),
+    inset 0 -1px 0 rgb(0 0 0 / 28%);
+  --aqua-glass-control-shadow-hover:
+    0 11px 22px rgb(0 0 0 / 40%),
+    inset 0 1px 0 rgb(207 250 244 / 65%),
+    inset 0 -1px 0 rgb(0 0 0 / 34%);
+}
+
+html.dark.reduce-motion[data-theme-mode="aqua-dark"] {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.dark[data-theme-mode="aqua-dark"] {
+    animation: none;
+    --theme-cycle-daylight: 100%;
+    --theme-cycle-brightness: 1;
+    --theme-cycle-darkness: 0%;
+  }
+}
+
+@keyframes aqua-theme-cycle {
+  0%,
+  100% {
+    --theme-cycle-daylight: 100%;
+    --theme-cycle-brightness: 1;
+    --theme-cycle-darkness: 0%;
+  }
+
+  25% {
+    --theme-cycle-daylight: 60%;
+    --theme-cycle-brightness: 0.72;
+    --theme-cycle-darkness: 28%;
+  }
+
+  50% {
+    --theme-cycle-daylight: 0%;
+    --theme-cycle-brightness: 0.24;
+    --theme-cycle-darkness: 44%;
+  }
+
+  75% {
+    --theme-cycle-daylight: 25%;
+    --theme-cycle-brightness: 0.48;
+    --theme-cycle-darkness: 23%;
+  }
+}
+
+:root[data-theme-mode="aqua-dark"] {
+  --background: color-mix(in srgb, #16464d var(--theme-cycle-daylight), #071d23);
+  --foreground: #def5f2;
+  --card: color-mix(in srgb, #20545b var(--theme-cycle-daylight), #0c2e35);
+  --card-foreground: #def5f2;
+  --popover: color-mix(in srgb, #1d4a51 var(--theme-cycle-daylight), #0b2930);
+  --popover-foreground: #def5f2;
+  --primary: #2dd4bf;
+  --primary-foreground: #062b2e;
+  --secondary: color-mix(in srgb, #28636b var(--theme-cycle-daylight), #123b42);
+  --secondary-foreground: #d3f3ef;
+  --muted: color-mix(in srgb, #23535a var(--theme-cycle-daylight), #14373e);
+  --muted-foreground: #9abbb8;
+  --accent: color-mix(in srgb, #2b6970 var(--theme-cycle-daylight), #17464b);
+  --accent-foreground: #d3f3ef;
+  --border: color-mix(in srgb, rgb(103 232 216 / 38%) var(--theme-cycle-daylight), rgb(103 232 216 / 18%));
+  --input: color-mix(in srgb, rgb(103 232 216 / 32%) var(--theme-cycle-daylight), rgb(103 232 216 / 16%));
+  --input-background: color-mix(in srgb, #1b4c53 var(--theme-cycle-daylight), #082329);
+  --ring: #2dd4bf;
+  --chart-1: #2dd4bf;
+  --chart-2: #38bdf8;
+  --chart-3: #a3e635;
+  --chart-4: #fbbf24;
+  --chart-5: #c084fc;
+  --sidebar: #09262d;
+  --sidebar-foreground: #def5f2;
+  --sidebar-primary: #2dd4bf;
+  --sidebar-primary-foreground: #062b2e;
+  --sidebar-accent: #123b42;
+  --sidebar-accent-foreground: #d3f3ef;
+  --sidebar-border: rgb(103 232 216 / 18%);
+  --sidebar-ring: #2dd4bf;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .app-main:not(.aqua-pond-page) {
+  background-color: var(--background) !important;
+}
+
+/* Deep-water vignette in aqua-dark so koi pop while edges stay calm */
+html.dark[data-theme-mode="aqua-dark"] .app-main.aqua-pond-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse at 55% 48%, transparent 32%, rgb(2 13 17 / var(--theme-cycle-darkness)) 100%),
+    linear-gradient(
+      180deg,
+      rgb(3 15 19 / var(--theme-cycle-darkness)) 0%,
+      transparent 40%,
+      rgb(3 15 19 / var(--theme-cycle-darkness)) 100%
+    );
+}
+
+html.dark[data-theme-mode="aqua-dark"] .aqua-pond-backdrop,
+html.dark[data-theme-mode="aqua-dark"] .auth-pond-canvas {
+  filter: brightness(var(--theme-cycle-brightness));
+  transition: filter 900ms ease;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page {
+  --dashboard-glass-fill: var(--aqua-content-glass-fill);
+  --dashboard-glass-highlight: var(--aqua-content-glass-highlight);
+  --dashboard-glass-tint: var(--aqua-content-glass-tint);
+  --dashboard-glass-border: var(--aqua-content-glass-border);
+  --dashboard-glass-border-hover: var(--aqua-content-glass-border-hover);
+  --dashboard-glass-shadow: var(--aqua-glass-shadow);
+  --dashboard-glass-shadow-hover: var(--aqua-glass-shadow-hover);
+}
+
+/* Keep content surfaces opaque while they follow the theme's daylight cycle. */
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page .dashboard-stat-card[data-aqua-surface],
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page .dashboard-stat-card[data-aqua-surface]:hover,
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page .dashboard-panel[data-aqua-surface],
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page .dashboard-panel[data-aqua-surface]:hover,
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page .dashboard-spotlight,
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page > section,
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page .dashboard-stat-card > div:first-child > div,
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page [class*="rounded-full"][class*="bg-"],
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page :is(div, section, article):not([data-lq-surface])[class*="rounded-"][class*="border"][class*="bg-"],
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page button:not([role="switch"]):not([data-slot="sidebar-menu-button"]):not([data-lq-surface]):not([data-aqua-control="indicator"]):not([data-aqua-control="accent-swatch"]):not(:disabled),
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page [data-slot="button"]:not([data-lq-surface]):not(:disabled),
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page a[class*="rounded-"][class*="border"],
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background-color: var(--dashboard-glass-fill) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 1px solid var(--dashboard-glass-border) !important;
+  box-shadow: var(--dashboard-glass-shadow) !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page .dashboard-stat-card[data-aqua-surface]:hover,
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page .dashboard-panel[data-aqua-surface]:hover,
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page .dashboard-spotlight:hover,
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page button:not(:disabled):hover,
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page a[class*="rounded-"][class*="border"]:hover {
+  border-color: var(--dashboard-glass-border-hover) !important;
+  box-shadow: var(--dashboard-glass-shadow-hover) !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page .dashboard-spotlight::after {
+  content: none !important;
+  display: none !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page .dashboard-spotlight button[class*="text-indigo-"],
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page a[class*="text-indigo-"] {
+  color: #99f6e4 !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] :is(.app-header, .app-sidebar, .app-mobile-bottom-nav),
+html.dark[data-theme-mode="aqua-dark"] :is(.app-header, .app-sidebar, .app-mobile-bottom-nav) .lq-glass,
+html.dark[data-theme-mode="aqua-dark"] .app-header [data-aqua-surface="profile-menu"],
+html.dark[data-theme-mode="aqua-dark"] .app-sidebar nav > button[aria-expanded] {
+  background-color: var(--aqua-glass-fill) !important;
+  background-image: linear-gradient(
+    145deg,
+    var(--aqua-glass-highlight),
+    var(--aqua-glass-tint)
+  ) !important;
+  border-color: var(--aqua-glass-border) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: var(--aqua-glass-shadow) !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] :is(
+  .auth-card--liquid-glass,
+  [data-slot="dialog-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="popover-content"],
+  [data-sonner-toast]
+) {
+  background-color: var(--aqua-content-glass-fill) !important;
+  background-image: none !important;
+  border-color: var(--aqua-content-glass-border) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: var(--aqua-glass-shadow) !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page [data-aqua-surface]:not([data-lq-surface]),
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page :is(div, section, article):not([data-lq-surface])[class*="rounded-"][class*="border"][class*="bg-"],
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page a[class*="rounded-"][class*="border"],
+html.dark[data-theme-mode="aqua-dark"] .auth-card--liquid-glass button {
+  background-color: var(--aqua-content-glass-fill) !important;
+  background-image: none !important;
+  border-color: var(--aqua-content-glass-border) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: var(--aqua-glass-shadow) !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page :is(
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea
+),
+html.dark[data-theme-mode="aqua-dark"] .auth-card input {
+  background-color: var(--aqua-content-glass-fill) !important;
+  background-image: none !important;
+  border-color: var(--aqua-content-glass-border) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: var(--aqua-glass-control-shadow) !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page button:not([role="switch"]):not([data-slot="sidebar-menu-button"]):not([data-lq-surface]):not([data-aqua-control="indicator"]):not([data-aqua-control="accent-swatch"]):not(:disabled),
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page [data-slot="button"]:not([data-lq-surface]):not(:disabled),
+html.dark[data-theme-mode="aqua-dark"] .auth-card--liquid-glass button:not(:disabled) {
+  background-color: var(--aqua-content-glass-fill) !important;
+  background-image: none !important;
+  border: 1px solid var(--aqua-content-glass-border) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: var(--aqua-glass-control-shadow) !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page button:disabled:not([role="switch"]):not([data-aqua-control="indicator"]):not([data-aqua-control="accent-swatch"]),
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page [data-slot="button"]:disabled {
+  background-color: var(--aqua-content-glass-fill) !important;
+  background-image: none !important;
+  border-color: var(--aqua-content-glass-border) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] :is(.app-header, .app-sidebar, .app-mobile-bottom-nav) button:not(:disabled) {
+  background-color: var(--aqua-glass-fill) !important;
+  background-image: linear-gradient(
+    145deg,
+    var(--aqua-glass-highlight),
+    var(--aqua-glass-tint)
+  ) !important;
+  border: 1px solid var(--aqua-glass-border) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: var(--aqua-glass-control-shadow) !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page button[class*="text-white"]:not(:disabled),
+html.dark[data-theme-mode="aqua-dark"] .auth-card--liquid-glass button[class*="text-white"]:not(:disabled) {
+  color: #e6fffb !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] :is(.app-header, .app-sidebar, .app-mobile-bottom-nav) button:hover:not(:disabled) {
+  border-color: var(--aqua-glass-border-hover) !important;
+  box-shadow: var(--aqua-glass-control-shadow-hover) !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page button:hover:not(:disabled),
+html.dark[data-theme-mode="aqua-dark"] .auth-card--liquid-glass button:hover:not(:disabled) {
+  border-color: var(--aqua-content-glass-border-hover) !important;
+  box-shadow: var(--aqua-glass-control-shadow-hover) !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page [data-aqua-surface]:hover {
+  background-image: none !important;
+  border-color: var(--aqua-content-glass-border-hover) !important;
+  box-shadow: var(--aqua-glass-shadow-hover) !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .auth-card--liquid-glass:hover {
+  border-color: var(--aqua-glass-border-hover) !important;
+  box-shadow: var(--aqua-glass-shadow-hover) !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page .lq-glass {
+  background-color: var(--aqua-content-glass-fill) !important;
+  background-image: none !important;
+  border-color: var(--aqua-content-glass-border) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: var(--aqua-glass-shadow) !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .lq-glass {
+  background-color: transparent !important;
+  background-image: linear-gradient(160deg, rgb(207 250 244 / 7%), rgb(6 32 39 / 14%));
+  border-color: rgb(207 250 244 / 54%);
+  box-shadow:
+    0 9px 22px rgb(0 0 0 / 40%),
+    inset 0 1px 0 rgb(207 250 244 / 82%),
+    inset 0 -2px 2px rgb(0 0 0 / 34%);
+}
+
+html.dark[data-theme-mode="aqua-dark"] :is(
+  .aqua-glass-page,
+  .auth-card--liquid-glass,
+  .app-header,
+  .app-sidebar,
+  .app-mobile-bottom-nav
+) :is(
+  .text-gray-300,
+  .text-gray-400,
+  .text-gray-500,
+  .text-gray-600,
+  .text-gray-700,
+  .text-gray-800,
+  .text-gray-900,
+  [class*="text-indigo-"],
+  [class*="text-muted-foreground"],
+  [class*="text-foreground"]
+) {
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 82%),
+    0 0 3px rgb(0 0 0 / 48%);
+}
+
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page button:not([role="switch"]):not([data-slot="sidebar-menu-button"]):not([data-lq-surface]):not([data-aqua-control="indicator"]):not([data-aqua-control="accent-swatch"]):not(:disabled),
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page [data-slot="button"]:not([data-lq-surface]):not(:disabled),
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page button:not([role="switch"]):not([data-slot="sidebar-menu-button"]):not([data-lq-surface]):not([data-aqua-control="indicator"]):not([data-aqua-control="accent-swatch"]):not(:disabled),
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page [data-slot="button"]:not([data-lq-surface]):not(:disabled),
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page button:disabled:not([role="switch"]):not([data-aqua-control="indicator"]):not([data-aqua-control="accent-swatch"]),
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page [data-slot="button"]:disabled,
+html.dark[data-theme-mode="aqua-dark"] .auth-card--liquid-glass button,
+html.dark[data-theme-mode="aqua-dark"] :is(.app-header, .app-sidebar, .app-mobile-bottom-nav) button,
+html.dark[data-theme-mode="aqua-dark"] button:not([role="switch"]):not([data-aqua-control="indicator"]):not([data-aqua-control="accent-swatch"]),
+html.dark[data-theme-mode="aqua-dark"] [data-slot="button"]:not([data-aqua-control="accent-swatch"]) {
+  color: var(--secondary-foreground) !important;
+  background-color: var(--secondary) !important;
+  background-image: none !important;
+  border: 1px solid var(--border) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow:
+    0 8px 20px rgb(4 18 35 / 22%),
+    inset 0 1px 0 rgb(255 255 255 / 32%),
+    inset 0 -1px 0 rgb(0 10 24 / 24%) !important;
+  transition: background-color 800ms ease, color 800ms ease, border-color 800ms ease, box-shadow 250ms ease;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .dashboard-overview.aqua-glass-page button:not(:disabled):hover,
+html.dark[data-theme-mode="aqua-dark"] .aqua-glass-page button:hover:not(:disabled),
+html.dark[data-theme-mode="aqua-dark"] .auth-card--liquid-glass button:hover:not(:disabled),
+html.dark[data-theme-mode="aqua-dark"] :is(.app-header, .app-sidebar, .app-mobile-bottom-nav) button:not([role="switch"]):not([data-aqua-control="indicator"]):not([data-aqua-control="accent-swatch"]):hover:not(:disabled),
+html.dark[data-theme-mode="aqua-dark"] button:not([role="switch"]):not([data-aqua-control="indicator"]):not([data-aqua-control="accent-swatch"]):hover:not(:disabled),
+html.dark[data-theme-mode="aqua-dark"] [data-slot="button"]:not([data-aqua-control="accent-swatch"]):hover:not(:disabled) {
+  border-color: var(--ring) !important;
+  box-shadow:
+    0 18px 38px rgb(4 18 35 / 34%),
+    inset 0 1px 0 rgb(255 255 255 / 42%),
+    inset 0 -1px 0 rgb(0 10 24 / 28%) !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] :is(.app-header, .app-sidebar, .app-mobile-bottom-nav) button:not([role="switch"]):not([data-aqua-control="indicator"]):not([data-aqua-control="accent-swatch"]):not(:disabled) {
+  color: var(--sidebar-foreground) !important;
+  background-color: color-mix(in srgb, rgb(255 255 255 / 20%) var(--theme-cycle-daylight), rgb(7 22 40 / 62%)) !important;
+  background-image: linear-gradient(
+    145deg,
+    color-mix(in srgb, rgb(255 255 255 / 34%) var(--theme-cycle-daylight), rgb(219 239 255 / 18%)),
+    color-mix(in srgb, rgb(222 239 255 / 15%) var(--theme-cycle-daylight), rgb(4 18 35 / 50%))
+  ) !important;
+  border-color: var(--sidebar-border) !important;
+  box-shadow:
+    0 7px 18px rgb(23 53 89 / 10%),
+    inset 0 1px 0 rgb(255 255 255 / 92%) !important;
+}
+

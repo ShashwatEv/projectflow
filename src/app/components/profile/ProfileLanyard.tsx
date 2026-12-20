@@ -101,7 +101,7 @@ export default function ProfileLanyard({
 }: ProfileLanyardProps) {
   const { theme, themeMode, accentColor } = useTheme();
   const [portfolioQr, setPortfolioQr] = useState<string | null>(null);
-  const isAqua = themeMode === 'aqua-dark' || themeMode === 'aqua-light';
+  const isAqua = themeMode === 'aqua-dark';
   const isDark = theme === 'dark';
   const accent = ACCENT_COLORS[accentColor];
   const surface = isAqua ? (isDark ? '#0c2e35' : '#f5fffd') : isDark ? '#161b22' : '#ffffff';

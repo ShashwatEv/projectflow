@@ -22,6 +22,7 @@ import DesktopOnlyGuard from './components/DesktopOnlyGuard';
 import NetworkStatusPill from './components/NetworkStatusPill';
 import MobileBottomNav from './components/MobileBottomNav';
 import PondScene from './components/pond/PondScene';
+const SkyScene = lazy(() => import('./components/sky/SkyScene'));
 
 // Core authentication and layout pages
 import Dashboard from './pages/Dashboard';
@@ -91,6 +92,19 @@ function PageLoader() {
   return isVisible ? <SlidingLoader intervalMs={0} /> : null;
 }
 
+function SkyThemeBackground() {
+  const { themeMode, showAquaPond, reduceMotion } = useTheme();
+  if (themeMode !== 'sky-light' || !showAquaPond) return null;
+
+  return (
+    <div aria-hidden="true" className="sky-light-backdrop pointer-events-none fixed inset-0 z-0 overflow-hidden">
+      <Suspense fallback={<div className="sky-scene" />}>
+        <SkyScene paused={reduceMotion} />
+      </Suspense>
+    </div>
+  );
+}
+
 // Redirects desktop displays to dashboard to prevent stretched mobile UI layouts
 function MobileOnlyGuard({ children }: { children: React.ReactNode }) {
   const [isDesktop, setIsDesktop] = useState(
@@ -121,7 +135,8 @@ function Layout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const isMessagesPage = pathname.startsWith('/messages');
-  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
+  const isAquaTheme = themeMode === 'aqua-dark';
+  const isGlassTheme = isAquaTheme || themeMode === 'sky-light';
   const showAquaPond = isAquaTheme && isAquaPondEnabled;
 
   const handleAquaSurfacePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -185,13 +200,13 @@ function Layout() {
   }, [session?.user?.email_confirmed_at, user?.id, user?.is_verified]);
 
   return (
-    <div className="relative isolate flex h-[100dvh] flex-col bg-gray-50/90 transition-colors duration-200 dark:bg-[#0b0f17]">
+    <div className={`app-layout-shell relative isolate flex h-[100dvh] flex-col transition-colors duration-200 ${themeMode === 'sky-light' ? 'sky-light-shell' : 'bg-gray-50/90 dark:bg-[#0b0f17]'}`}>
       {showAquaPond && (
         <div
           aria-hidden="true"
           className="aqua-pond-backdrop pointer-events-none fixed inset-0 z-0 overflow-hidden"
         >
-          <PondScene paused={reduceMotion} interactive={false} />
+          <PondScene paused={reduceMotion} interactive={!reduceMotion} />
         </div>
       )}
       <CommandMenu />
@@ -223,6 +238,7 @@ function Layout() {
       <ModernHeader
         onMenuClick={() => setIsMobileMenuOpen((prev) => !prev)}
         isSidebarOpen={isSidebarOpen}
+        isMobileMenuOpen={isMobileMenuOpen}
         onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
       />
 
@@ -235,10 +251,10 @@ function Layout() {
           }}
         />
 
-        <main className={`app-main custom-scrollbar relative min-h-0 w-full flex-1 ${isMessagesPage ? 'flex flex-col overflow-hidden' : 'overflow-y-auto'} bg-gray-50/80 text-gray-900 transition-all duration-300 ease-in-out dark:bg-[#0b0f17] dark:text-gray-100 ${showAquaPond ? 'aqua-pond-page' : ''}`}>
+        <main className={`app-main custom-scrollbar relative min-h-0 w-full flex-1 ${isMessagesPage ? 'flex flex-col overflow-hidden' : 'overflow-y-auto'} bg-gray-50/80 text-gray-900 transition-all duration-300 ease-in-out dark:bg-[#0b0f17] dark:text-gray-100 ${showAquaPond ? 'aqua-pond-page' : ''} ${themeMode === 'sky-light' ? 'sky-light-main' : ''}`}>
           <div
-            className={`relative z-10 ${isAquaTheme ? 'aqua-glass-page' : ''} ${isMessagesPage ? 'flex min-h-0 flex-1 flex-col' : ''}`}
-            onPointerMove={isAquaTheme ? handleAquaSurfacePointerMove : undefined}
+            className={`relative z-10 ${isGlassTheme ? 'aqua-glass-page' : ''} ${isMessagesPage ? 'flex min-h-0 flex-1 flex-col' : ''}`}
+            onPointerMove={isGlassTheme ? handleAquaSurfacePointerMove : undefined}
           >
             <Suspense fallback={<PageLoader />}>
               <Outlet />
@@ -246,7 +262,7 @@ function Layout() {
           </div>
         </main>
       </div>
-      <MobileBottomNav />
+      {!isMobileMenuOpen && <MobileBottomNav />}
     </div>
   );
 }
@@ -267,6 +283,7 @@ export default function App() {
     <>
       <AuthProvider>
         <ThemeProvider>
+          <SkyThemeBackground />
           <LiquiThemeProvider injectTokens={false}>
           {showSplash && (
             <SlidingLoader

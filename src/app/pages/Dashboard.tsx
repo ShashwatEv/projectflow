@@ -26,7 +26,7 @@ interface ActivityItem {
 
 export default function Dashboard() {
   const { reduceMotion, themeMode } = useTheme();
-  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
+  const isAquaTheme = themeMode === 'aqua-dark';
   const onlineUserIds = useOnlineUsers();
 
   const [stats, setStats] = useState({
@@ -135,7 +135,7 @@ export default function Dashboard() {
   const onlineUsersCount = onlineUserIds.size;
 
   return (
-    <div className={`p-6 md:p-8 space-y-6 max-w-7xl mx-auto ${isAquaTheme ? 'aqua-glass-page' : ''}`}>
+    <div className={`dashboard-overview p-6 md:p-8 space-y-6 max-w-7xl mx-auto ${isAquaTheme ? 'aqua-glass-page' : ''}`}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">

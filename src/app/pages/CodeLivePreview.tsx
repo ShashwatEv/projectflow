@@ -302,9 +302,8 @@ export default function CodeLivePreview({
   const [searchParams] = useSearchParams();
   const theme = useAccentTheme();
   const { themeMode, theme: colorMode } = useTheme();
-  const isAquaLight = themeMode === 'aqua-light';
   const isAquaDark = themeMode === 'aqua-dark';
-  const isAquaTheme = isAquaLight || isAquaDark;
+  const isAquaTheme = isAquaDark;
   const isDark = colorMode === 'dark' || isAquaDark;
 
   const [previewMode, setPreviewMode] = useState<'sandbox' | 'url'>('sandbox');
@@ -988,7 +987,7 @@ export default function CodeLivePreview({
               title="ProjectFlow Code Live Preview"
               sandbox="allow-scripts"
               srcDoc={srcDoc}
-              className={`flex-1 w-full border-0 ${isAquaLight ? 'bg-white/80' : 'bg-white'}`}
+              className="flex-1 w-full border-0 bg-white"
             />
           ) : safeActiveUrl ? (
             <iframe
@@ -997,7 +996,7 @@ export default function CodeLivePreview({
               title="ProjectFlow External URL Preview"
               sandbox="allow-scripts allow-forms allow-same-origin"
               src={safeActiveUrl}
-              className={`flex-1 w-full border-0 ${isAquaLight ? 'bg-white/80' : 'bg-white'}`}
+              className="flex-1 w-full border-0 bg-white"
             />
           ) : (
             <div className="flex flex-1 items-center justify-center p-6 text-center text-xs text-gray-500">

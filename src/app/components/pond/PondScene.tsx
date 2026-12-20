@@ -123,6 +123,17 @@ const PondScene = forwardRef<PondHandle, Props>(function PondScene(
     const disturbed = (event: PointerEvent) => {
       if (failed || stopped || !event.isPrimary || event.button !== 0) return;
       if (canvas.dataset.interactive !== 'true') return;
+      const target = event.target;
+      if (target !== canvas) {
+        if (!(target instanceof Element) || !target.closest('.app-main, .aqua-glass-page')) return;
+        if (
+          target.closest(
+            'button, a, input, select, textarea, label, summary, [role="button"], [role="link"], [role="switch"], [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
+          )
+        ) {
+          return;
+        }
+      }
       const bounds = canvas.getBoundingClientRect();
       if (!bounds.width || !bounds.height) return;
       const hit = viewport.pick(
@@ -157,7 +168,7 @@ const PondScene = forwardRef<PondHandle, Props>(function PondScene(
 
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
-    canvas.addEventListener('pointerdown', disturbed);
+    document.addEventListener('pointerdown', disturbed, true);
     canvas.addEventListener('webglcontextlost', lost);
     document.addEventListener('visibilitychange', syncFrame);
 
@@ -172,7 +183,7 @@ const PondScene = forwardRef<PondHandle, Props>(function PondScene(
     return () => {
       stopFrame();
       observer.disconnect();
-      canvas.removeEventListener('pointerdown', disturbed);
+      document.removeEventListener('pointerdown', disturbed, true);
       canvas.removeEventListener('webglcontextlost', lost);
       document.removeEventListener('visibilitychange', syncFrame);
       if (!failed) viewport.dispose();
@@ -207,7 +218,7 @@ const PondScene = forwardRef<PondHandle, Props>(function PondScene(
           availability !== 'live'
             ? 'invisible'
             : interactive && !paused
-            ? 'cursor-crosshair'
+            ? 'pointer-events-auto cursor-crosshair touch-pan-y'
             : 'pointer-events-none'
         }`}
       />

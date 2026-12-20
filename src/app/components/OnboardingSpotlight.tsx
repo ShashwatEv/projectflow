@@ -46,12 +46,10 @@ export default function OnboardingSpotlight({
 }: SpotlightProps) {
   const theme = useAccentTheme();
   const { themeMode } = useTheme();
-  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
-  const spotlightOverlayColor = themeMode === 'aqua-light'
-    ? 'rgba(7, 45, 50, 0.48)'
-    : isAquaTheme
-      ? 'rgba(1, 13, 17, 0.62)'
-      : 'rgba(5, 8, 15, 0.72)';
+  const isAquaTheme = themeMode === 'aqua-dark';
+  const spotlightOverlayColor = isAquaTheme
+    ? 'rgba(1, 13, 17, 0.62)'
+    : 'rgba(5, 8, 15, 0.72)';
   const [rect, setRect] = useState<TargetRect | null>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
 

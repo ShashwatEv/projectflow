@@ -93,17 +93,14 @@ describe('useAccentTheme', () => {
     expect(result.current).toHaveProperty('progressBar');
   });
 
-  it.each([
-    ['aqua-light', 'orange', 'bg-orange-600 hover:bg-orange-700 text-white'],
-    ['aqua-dark', 'rose', 'bg-rose-600 hover:bg-rose-700 text-white'],
-  ] as const)('uses the selected accent in %s mode', (themeMode, accent, buttonClass) => {
+  it('uses the selected accent in Aqua Dark mode', () => {
     localStorageMock.getItem.mockImplementation((key) =>
-      key === 'pf_theme_mode' ? themeMode : key === 'pf_accent_color' ? accent : null
+      key === 'pf_theme_mode' ? 'aqua-dark' : key === 'pf_accent_color' ? 'rose' : null
     );
 
     const { result } = renderHook(() => useAccentTheme(), { wrapper });
 
-    expect(result.current.accent).toBe(accent);
-    expect(result.current.btnPrimary).toBe(buttonClass);
+    expect(result.current.accent).toBe('rose');
+    expect(result.current.btnPrimary).toBe('bg-rose-600 hover:bg-rose-700 text-white');
   });
 });

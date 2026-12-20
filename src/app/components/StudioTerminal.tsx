@@ -195,7 +195,7 @@ export default function StudioTerminal({
 }: StudioTerminalProps) {
   const { themeMode, theme: colorMode } = useTheme();
   const accent = useAccentTheme();
-  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
+  const isAquaTheme = themeMode === 'aqua-dark';
   const isAquaDark = themeMode === 'aqua-dark';
   const isDark = colorMode === 'dark' || isAquaDark;
 

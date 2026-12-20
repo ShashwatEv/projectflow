@@ -96,7 +96,7 @@ function getDueLabel(value: string, now = new Date()) {
 export default function MyTasks() {
   const { user } = useAuth();
   const { themeMode } = useTheme();
-  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
+  const isAquaTheme = themeMode === 'aqua-dark';
   const {
     selectedTeamId,
     canViewAllTeams,

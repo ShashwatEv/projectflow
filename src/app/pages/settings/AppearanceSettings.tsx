@@ -1,4 +1,4 @@
-import { Check, Sun, Moon, Laptop, Waves, Fish } from 'lucide-react';
+import { Check, Sun, Moon, Laptop, Waves, Fish, CloudSun } from 'lucide-react';
 import {
   useTheme,
   AccentColor,
@@ -59,7 +59,7 @@ export default function AppearanceSettings() {
           Interface Theme
         </label>
         <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">
-          Aqua themes add an animated koi pond and translucent glass surfaces throughout the workspace.
+          Both backgrounds cycle from day to night, and blocks and buttons adapt with the lighting.
         </p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {/* Light Mode */}
@@ -145,36 +145,6 @@ export default function AppearanceSettings() {
             </div>
           </button>
 
-          {/* Aqua Light */}
-          <button
-            type="button"
-            aria-pressed={themeMode === 'aqua-light'}
-            onClick={() => {
-              setThemeMode('aqua-light');
-              toast.success('Switched to Aqua Light mode');
-            }}
-            className={`group rounded-2xl border p-3.5 text-left transition-all ${
-              themeMode === 'aqua-light'
-                ? 'border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/25 shadow-md'
-                : 'border-gray-200 bg-white hover:border-teal-300 dark:border-gray-800 dark:bg-gray-800'
-            }`}
-          >
-            <div className="mb-3 flex h-20 flex-col justify-between rounded-xl border border-teal-200/70 bg-gradient-to-br from-cyan-100 via-teal-100 to-emerald-100 p-2.5">
-              <div className="flex items-center gap-1.5">
-                <div className="h-4 w-4 rounded bg-teal-500" />
-                <div className="h-2 w-12 rounded bg-teal-700/25" />
-              </div>
-              <div className="rounded-lg border border-white/70 bg-white/55 p-1.5 shadow-sm backdrop-blur-sm">
-                <div className="h-1.5 w-full rounded bg-teal-700/15" />
-                <div className="mt-1 h-1.5 w-3/4 rounded bg-teal-700/15" />
-              </div>
-            </div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-gray-800 dark:text-gray-200">
-              <Waves size={15} className="text-teal-600" />
-              <span>Aqua Light</span>
-            </div>
-          </button>
-
           {/* Aqua Dark */}
           <button
             type="button"
@@ -194,14 +164,45 @@ export default function AppearanceSettings() {
                 <div className="h-4 w-4 rounded bg-cyan-400" />
                 <div className="h-2 w-12 rounded bg-cyan-100/25" />
               </div>
-              <div className="rounded-lg border border-white/15 bg-white/10 p-1.5 shadow-sm backdrop-blur-sm">
-                <div className="h-1.5 w-full rounded bg-cyan-100/25" />
-                <div className="mt-1 h-1.5 w-3/4 rounded bg-cyan-100/25" />
+              <div className="relative rounded-lg border border-white/80 bg-white/50 p-1.5 shadow-sm backdrop-blur-sm">
+                <div className="h-1.5 w-full rounded bg-sky-800/20" />
+                <div className="mt-1 h-1.5 w-3/4 rounded bg-sky-800/15" />
               </div>
             </div>
             <div className="flex items-center gap-2 text-xs font-semibold text-gray-800 dark:text-gray-200">
               <Fish size={15} className="text-cyan-500" />
               <span>Aqua Dark</span>
+            </div>
+          </button>
+
+          {/* Sky Light */}
+          <button
+            type="button"
+            aria-pressed={themeMode === 'sky-light'}
+            onClick={() => {
+              setThemeMode('sky-light');
+              toast.success('Switched to Sky Light mode');
+            }}
+            className={`group rounded-2xl border p-3.5 text-left transition-all ${
+              themeMode === 'sky-light'
+                ? 'border-sky-500 bg-sky-50 ring-2 ring-sky-500/25 shadow-md'
+                : 'border-gray-200 bg-white hover:border-sky-300 dark:border-gray-800 dark:bg-gray-800'
+            }`}
+          >
+            <div className="relative mb-3 flex h-20 flex-col justify-between overflow-hidden rounded-xl border border-sky-200/80 bg-gradient-to-br from-sky-500 via-sky-300 to-blue-100 p-2.5">
+              <div className="absolute -right-2 -top-5 h-16 w-16 rounded-full bg-white/70 blur-md" />
+              <div className="relative flex items-center gap-1.5">
+                <CloudSun size={19} className="text-white drop-shadow-sm" />
+                <div className="h-2 w-12 rounded bg-white/70" />
+              </div>
+              <div className="relative rounded-lg border border-white/80 bg-white/50 p-1.5 shadow-sm backdrop-blur-sm">
+                <div className="h-1.5 w-full rounded bg-sky-800/20" />
+                <div className="mt-1 h-1.5 w-3/4 rounded bg-sky-800/15" />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-xs font-semibold text-gray-800 dark:text-gray-200">
+              <CloudSun size={15} className="text-sky-600" />
+              <span>Sky Light</span>
             </div>
           </button>
         </div>
@@ -219,6 +220,9 @@ export default function AppearanceSettings() {
               <button
                 key={item.id}
                 type="button"
+                aria-label={`Set accent color to ${item.id}`}
+                aria-pressed={isSelected}
+                data-aqua-control="accent-swatch"
                 onClick={() => {
                   setAccentColor(item.id);
                   toast.success(`Accent color changed to ${item.id}`);
@@ -325,20 +329,20 @@ export default function AppearanceSettings() {
               <div className="flex items-start gap-2.5">
                 <Waves size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-teal-600 dark:text-teal-300" />
                 <div>
-                  <p className="text-xs font-bold text-gray-900 dark:text-white">Aqua Pond Background</p>
+                  <p className="text-xs font-bold text-gray-900 dark:text-white">Animated Background</p>
                   <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                    Show the water and koi on Aqua screens and loading screens.
+                    Show the koi pond in Aqua Dark or the animated sky in Sky Light.
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                aria-label="Toggle Aqua pond background"
+                aria-label="Toggle animated background"
                 aria-pressed={showAquaPond}
                 onClick={() => {
                   const nextState = !showAquaPond;
                   setShowAquaPond(nextState);
-                  toast.success(nextState ? 'Aqua pond background enabled' : 'Aqua pond background disabled');
+                  toast.success(nextState ? 'Animated background enabled' : 'Animated background disabled');
                 }}
                 className={`w-11 h-6 shrink-0 flex items-center rounded-full p-1 transition-colors duration-200 ${
                   showAquaPond ? 'bg-teal-600' : 'bg-gray-300 dark:bg-gray-600'

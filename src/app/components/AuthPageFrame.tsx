@@ -14,7 +14,8 @@ export default function AuthPageFrame({
   className = '',
   showKoi = false,
 }: AuthPageFrameProps) {
-  const { reduceMotion } = useTheme();
+  const { themeMode, reduceMotion, showAquaPond } = useTheme();
+  const showPond = showKoi && themeMode === 'aqua-dark' && showAquaPond;
   const cardContent = (
     <>
       <div
@@ -27,14 +28,14 @@ export default function AuthPageFrame({
   const cardClassName = `auth-card relative z-10 w-full max-w-md overflow-hidden ${className}`;
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-indigo-50/50 to-white px-3 py-5 transition-colors dark:from-[#090d17] dark:via-[#111827] dark:to-[#0d1117] sm:px-6 sm:py-8">
+    <main className={`auth-page relative flex min-h-dvh items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-indigo-50/50 to-white px-3 py-5 transition-colors dark:from-[#090d17] dark:via-[#111827] dark:to-[#0d1117] sm:px-6 sm:py-8 ${themeMode === 'sky-light' ? 'sky-light-page aqua-glass-page' : ''}`}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
         <div className="auth-ambient-glow absolute -left-28 -top-24 h-72 w-72 rounded-full blur-3xl" />
         <div className="auth-ambient-glow absolute -bottom-32 -right-24 h-96 w-96 rounded-full blur-3xl" />
       </div>
-      {showKoi && (
+      {showPond && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-          <PondScene paused={reduceMotion} interactive={false} />
+          <PondScene paused={reduceMotion} interactive={!reduceMotion} />
         </div>
       )}
       {showKoi ? (

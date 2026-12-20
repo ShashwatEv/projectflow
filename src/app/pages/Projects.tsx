@@ -106,8 +106,8 @@ export default function Projects() {
   const navigate = useNavigate();
   const theme = useAccentTheme();
   const { themeMode } = useTheme();
-  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
-  const folderTheme = themeMode === 'light' || themeMode === 'aqua-light' ? 'light' : 'dark';
+  const isAquaTheme = themeMode === 'aqua-dark';
+  const folderTheme = themeMode === 'light' ? 'light' : 'dark';
   const folderColor = FOLDER_COLORS[theme.accent];
   const { user: currentUser, session } = useAuth();
   const {

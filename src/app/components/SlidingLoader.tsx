@@ -67,14 +67,16 @@ export function SlidingLoader({
   onComplete,
   autoDismissMs,
 }: SlidingLoaderProps) {
-  const { themeMode, showAquaPond } = useTheme();
+  const { themeMode, showAquaPond, reduceMotion } = useTheme();
   const accent = useAccentTheme();
-  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
+  const isAquaTheme = themeMode === 'aqua-dark';
+  const isSkyLight = themeMode === 'sky-light';
+  const isGlassTheme = isAquaTheme || isSkyLight;
   const [activeIndex, setActiveIndex] = useState(0);
   const [cycleTick, setCycleTick] = useState(0);
 
   useEffect(() => {
-    if (SLIDES.length <= 1 || intervalMs <= 0) return;
+    if (SLIDES.length <= 1 || intervalMs <= 0 || reduceMotion) return;
 
     const timer = window.setTimeout(() => {
       setActiveIndex((prev) => (prev + 1) % SLIDES.length);
@@ -82,7 +84,7 @@ export function SlidingLoader({
     }, intervalMs);
 
     return () => window.clearTimeout(timer);
-  }, [activeIndex, cycleTick, intervalMs]);
+  }, [activeIndex, cycleTick, intervalMs, reduceMotion]);
 
   useEffect(() => {
     if (!onComplete || !autoDismissMs) return;
@@ -103,8 +105,10 @@ export function SlidingLoader({
 
   return (
     <div
-      className={`aqua-glass-page fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-4 py-8 backdrop-blur-md ${
-        isAquaTheme
+      className={`aqua-glass-page fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-4 py-8 ${
+        isSkyLight
+          ? 'sky-light-page bg-transparent'
+          : isAquaTheme
           ? showAquaPond
             ? 'bg-transparent'
             : 'bg-[#e8f7f5] dark:bg-[#071d23]'
@@ -135,14 +139,14 @@ export function SlidingLoader({
 
       {/* Main Editorial Card */}
       <div
-        data-aqua-surface={isAquaTheme ? 'loading-card' : undefined}
+        data-aqua-surface={isGlassTheme ? 'loading-card' : undefined}
         className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xl shadow-slate-900/10 dark:border-slate-800/90 dark:bg-slate-900 dark:shadow-black/40 sm:max-w-xl lg:max-w-2xl"
       >
         {/* Top Accent Line */}
         <div className={`h-1 w-full ${isAquaTheme ? 'bg-gradient-to-r from-teal-500 via-cyan-400 to-emerald-400' : 'bg-gradient-to-r from-[#4B74FF] via-indigo-500 to-violet-500'}`} />
 
         {/* Illustration Stage */}
-        <div className={`relative aspect-[16/10] w-full overflow-hidden sm:aspect-[16/9] ${
+        <div data-aqua-surface={isGlassTheme ? 'loading-stage' : undefined} className={`relative aspect-[16/10] w-full overflow-hidden sm:aspect-[16/9] ${
           isAquaTheme ? 'bg-[#d9f0ed]/55 backdrop-blur-sm dark:bg-[#123b42]/55' : 'bg-[#ECEEFF]'
         }`}>
           {SLIDES.map((slide, index) => {
@@ -152,12 +156,13 @@ export function SlidingLoader({
                 key={slide.id}
                 src={slide.image}
                 alt={slide.title}
-                className={`absolute inset-0 h-full w-full object-contain p-3 transition-all duration-700 ease-out sm:p-5 ${
+                aria-hidden={!isActive}
+                className={`absolute inset-0 h-full w-full object-contain p-3 transition-[opacity,transform,filter] ${
+                  reduceMotion ? 'duration-0' : 'duration-500 ease-out'
+                } sm:p-5 ${
                   isActive
-                    ? 'translate-x-0 scale-100 opacity-100'
-                    : index < safeIndex
-                      ? '-translate-x-8 scale-95 opacity-0 pointer-events-none'
-                      : 'translate-x-8 scale-95 opacity-0 pointer-events-none'
+                    ? 'scale-100 opacity-100 blur-0'
+                    : 'pointer-events-none scale-[1.025] opacity-0 blur-[2px]'
                 }`}
               />
             );
@@ -191,10 +196,13 @@ export function SlidingLoader({
                 <button
                   key={slide.id}
                   type="button"
+                  data-aqua-control="indicator"
                   onClick={() => handleSelectSlide(index)}
                   aria-label={`Show slide ${index + 1}: ${slide.title}`}
                   aria-current={isActive ? 'true' : undefined}
-                  className={`h-2 rounded-full transition-all duration-300 ${
+                  className={`h-2 rounded-full transition-all ${
+                    reduceMotion ? 'duration-0' : 'duration-300'
+                  } ${
                     isActive
                       ? `w-8 ${accent.progressBar}`
                       : 'w-2 bg-slate-300 hover:bg-slate-400 dark:bg-slate-700 dark:hover:bg-slate-600'

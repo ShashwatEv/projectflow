@@ -8,6 +8,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useTheme } from '../../context/ThemeContext';
 
 const ANDROID_APK_URL =
   'https://github.com/ShashwatEv/projectflow/releases/download/Projectflow/ProjectFlow.apk';
@@ -17,8 +18,11 @@ const WINDOWS_INSTALLER_URL =
   'https://github.com/ShashwatEv/projectflow/releases/download/Projectflow/ProjectFlow-Desktop-Setup.exe';
 
 export default function Downloads() {
+  const { themeMode } = useTheme();
+  const isSkyLight = themeMode === 'sky-light';
+
   return (
-    <main className="min-h-screen overflow-hidden bg-background text-foreground">
+    <main className={`downloads-page min-h-screen overflow-hidden bg-background text-foreground ${isSkyLight ? 'aqua-glass-page sky-light-page' : ''}`}>
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6 lg:px-8">
         <Link to="/login" aria-label="ProjectFlow sign in" className="flex items-center gap-2.5">
           <img src="/favicon.ico" alt="" className="h-9 w-9 rounded-xl border border-border bg-card p-1" />
@@ -34,7 +38,7 @@ export default function Downloads() {
       </header>
 
       <div className="mx-auto max-w-6xl px-4 pb-14 pt-4 sm:px-6 sm:pb-20 sm:pt-8 lg:px-8">
-        <section className="relative isolate overflow-hidden rounded-[2rem] bg-slate-950 px-6 py-10 text-white shadow-xl sm:px-10 sm:py-14 lg:px-14 lg:py-16">
+        <section data-aqua-surface={isSkyLight ? 'dark' : undefined} className="relative isolate overflow-hidden rounded-[2rem] bg-slate-950 px-6 py-10 text-white shadow-xl sm:px-10 sm:py-14 lg:px-14 lg:py-16">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-20 -top-32 -z-10 h-96 w-96 rounded-full bg-indigo-500/30 blur-3xl"

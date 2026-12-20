@@ -13,7 +13,11 @@ const seeds = [
   [5.2, 2.44, -2.89, 1.19],
   [-4.75, 1.77, 0.61, 1.23],
   [-1.6, 3.09, -2.66, 1.11],
+  [-6.15, -1.1, 0.58, 0.82],
+  [0.35, 3.7, -1.0, 0.78],
 ] as const;
+
+export const FISH_COUNT = seeds.length;
 
 export interface Koi {
   x: number;

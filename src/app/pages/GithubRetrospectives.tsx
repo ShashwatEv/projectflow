@@ -314,7 +314,7 @@ npm run dev
 export default function GitHubRetrospectives() {
   const { user } = useAuth();
   const { themeMode } = useTheme();
-  const isAquaTheme = themeMode === 'aqua-light' || themeMode === 'aqua-dark';
+  const isAquaTheme = themeMode === 'aqua-dark';
   const theme = useAccentTheme();
   const navigate = useNavigate();
 

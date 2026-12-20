@@ -6,7 +6,7 @@ import {
   type ChatWallpaper,
 } from '../lib/chatThemes';
 
-export type ThemeMode = 'light' | 'dark' | 'system' | 'aqua-light' | 'aqua-dark';
+export type ThemeMode = 'light' | 'dark' | 'system' | 'aqua-dark' | 'sky-light';
 export type AccentColor = 'indigo' | 'emerald' | 'blue' | 'purple' | 'rose' | 'orange';
 export type TypographySize = 'compact' | 'default' | 'large';
 export type UiDensity = 'comfortable' | 'compact';
@@ -35,7 +35,7 @@ interface ThemeContextType {
   setChatTextTheme: (textTheme: ChatTextTheme) => void;
 }
 
-const VALID_THEME_MODES: ThemeMode[] = ['light', 'dark', 'system', 'aqua-light', 'aqua-dark'];
+const VALID_THEME_MODES: ThemeMode[] = ['light', 'dark', 'system', 'aqua-dark', 'sky-light'];
 const VALID_ACCENTS: AccentColor[] = ['indigo', 'emerald', 'blue', 'purple', 'rose', 'orange'];
 const VALID_SIZES: TypographySize[] = ['compact', 'default', 'large'];
 const VALID_DENSITIES: UiDensity[] = ['comfortable', 'compact'];
@@ -77,19 +77,23 @@ function isUiDensity(value: string | null): value is UiDensity {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  // 1. Theme Mode (Light / Dark / System / Aqua)
+  // 1. Theme Mode (Light / Dark / System / Aqua Dark / Sky Light)
   const [themeMode, setThemeModeState] = useState<ThemeMode>(() => {
     const stored = readStorage('pf_theme_mode');
     const migrationComplete = readStorage('pf_theme_mode_aqua_migrated') === 'true';
+    if (stored === 'aqua-light') {
+      writeStorage('pf_theme_mode', 'aqua-dark');
+      writeStorage('pf_theme_mode_aqua_migrated', 'true');
+      return 'aqua-dark';
+    }
+
     if (!migrationComplete) {
       const initialMode: ThemeMode =
-        stored === 'light'
-          ? 'aqua-light'
-          : stored === 'dark'
-            ? 'aqua-dark'
-            : isThemeMode(stored)
-              ? stored
-              : 'aqua-dark';
+        stored === 'light' || stored === 'dark'
+          ? 'aqua-dark'
+          : isThemeMode(stored)
+            ? stored
+            : 'aqua-dark';
       writeStorage('pf_theme_mode_aqua_migrated', 'true');
       if (stored === 'light' || stored === 'dark') {
         writeStorage('pf_theme_mode', initialMode);
@@ -179,7 +183,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         resolved = mediaQuery.matches ? 'dark' : 'light';
       } else if (themeMode === 'aqua-dark') {
         resolved = 'dark';
-      } else if (themeMode === 'aqua-light') {
+      } else if (themeMode === 'sky-light') {
         resolved = 'light';
       } else {
         resolved = themeMode;
@@ -187,8 +191,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
       setThemeState(resolved);
       root.dataset.themeMode = themeMode;
-      root.dataset.aquaMode =
-        themeMode === 'aqua-light' || themeMode === 'aqua-dark' ? 'true' : 'false';
+      root.dataset.aquaMode = themeMode === 'aqua-dark' ? 'true' : 'false';
       if (resolved === 'dark') {
         root.classList.add('dark');
       } else {
@@ -246,13 +249,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const setTheme = (t: 'light' | 'dark') => {
-    const nextMode =
-      themeMode === 'aqua-light' || themeMode === 'aqua-dark'
-        ? t === 'dark'
-          ? 'aqua-dark'
-          : 'aqua-light'
-        : t;
-    setThemeMode(nextMode);
+    setThemeMode(t);
   };
 
   const setAccentColor = (color: AccentColor) => {

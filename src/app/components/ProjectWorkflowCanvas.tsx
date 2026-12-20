@@ -169,9 +169,8 @@ export default function ProjectWorkflowCanvas({
   forceReadOnly = false,
 }: ProjectWorkflowCanvasProps) {
   const { theme, themeMode } = useTheme();
-  const isAquaLight = themeMode === 'aqua-light';
   const isAquaDark = themeMode === 'aqua-dark';
-  const isAquaTheme = isAquaLight || isAquaDark;
+  const isAquaTheme = isAquaDark;
   const isDark = theme === 'dark' || isAquaDark;
   const isLight = !isDark;
 

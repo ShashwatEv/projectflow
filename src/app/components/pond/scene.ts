@@ -2,12 +2,14 @@ import * as T from 'three';
 import {
   BANK_X,
   BANK_Z,
+  FISH_COUNT,
   RIPPLE_LIFE,
   RIPPLE_LIMIT,
   RIPPLE_SPEED,
   type Koi,
   type Pond,
 } from './simulation';
+import { addWildlife } from './wildlife';
 
 const floorY = -2.2;
 const tau = Math.PI * 2;
@@ -30,13 +32,55 @@ const noise = `
       +sin(a.y*4.15-sin(a.x*2.36-t*.44)*1.5-t*.35)
       +sin((a.x+a.y)*3.15+t*.38)*.39;
     return pow(max(0.,1.-abs(l)*2.8),3.);
+  }
+  float daylight(vec2 q,float t){
+    vec2 window=(q-vec2(2.9,-1.68))/vec2(7.25,4.8);
+    float leaves=fbm(q*.48+vec2(sin(t*.22),cos(t*.25))*.15);
+    return exp(-dot(window,window))*(.25+.75*smoothstep(.31,.69,leaves));
   }`;
+
+function textureMaterial(
+  material: T.MeshStandardMaterial | T.MeshPhysicalMaterial,
+  key: string,
+  surface: string,
+  clock: { value: number }
+) {
+  material.customProgramCacheKey = () => key;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.pondTime = clock;
+    shader.vertexShader = `varying vec3 localP, pondP;\nuniform float pondTime;\n`
+      + shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        localP = position;
+        ${key === 'pond-grass' ? `
+          float sway = max(0.0, position.y + 2.2);
+          transformed.x += sway * sway * sin(position.z * 0.72 + pondTime * 1.04) * 0.15;
+          transformed.z += sway * sway * cos(position.x * 0.92 + pondTime * 0.79) * 0.11;` : ''}
+        vec4 pt = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          pt = instanceMatrix * pt;
+        #endif
+        pondP = (modelMatrix * pt).xyz;`
+      );
+    shader.fragmentShader = `varying vec3 localP, pondP;\nuniform float pondTime;\n${noise}\n`
+      + shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>\n${surface}`
+      );
+  };
+}
 
 function rng(seed: number) {
   return () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
+}
+
+function lerpAngle(from: number, to: number, alpha: number) {
+  const delta = Math.atan2(Math.sin(to - from), Math.cos(to - from));
+  return from + delta * alpha;
 }
 
 function makeRockGeometry() {
@@ -88,9 +132,11 @@ function addBed(scene: T.Scene, clock: { value: number }) {
         vec2 q=p.xz;
         float large=fbm(q*.32), grit=fbm(q*9.);
         float edge=smoothstep(.48,1.22,length(q/vec2(10.0,6.25)));
-        float lit=exp(-dot((q-vec2(2.6,-1.05))/vec2(9.,5.6),(q-vec2(2.6,-1.05))/vec2(9.,5.6)));
+        float lit=daylight(q,clock);
         vec3 c=mix(vec3(.010,.047,.042),vec3(.033,.147,.118),large*.51+lit*.62);
         c+=vec3(.034,.059,.039)*(grit-.41+noise(q*27.)*.22);
+        float sand=fbm(q*1.2+vec2(5.,2.));
+        c=mix(c,c*vec3(1.36,1.08,.74),smoothstep(.38,.68,sand)*.56);
         c=mix(c,c*.35,edge*.92);
         float ca=caustic(q,clock)*.46+caustic(q*1.51+9.,-clock*.69)*.2;
         c+=vec3(.058,.098,.068)*ca*lit*(.6+.5*large);
@@ -104,10 +150,23 @@ function addBed(scene: T.Scene, clock: { value: number }) {
   scene.add(bed);
 }
 
-function addScenery(scene: T.Scene, shadowTex: T.Texture) {
+function addScenery(scene: T.Scene, shadowTex: T.Texture, clock: { value: number }) {
   const random = rng(2717);
   const rockGeo = makeRockGeometry();
   const rockMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
+  textureMaterial(
+    rockMat,
+    'pond-stone',
+    `float pits = fbm(pondP.xz * 30.0 + pondP.y * 11.0);
+    float layers = sin(localP.y * 22.0 + fbm(localP.xz * 3.0) * 5.0);
+    float moss = smoothstep(0.39, 0.69, fbm(pondP.xz * 3.5 + pondP.y * 0.9))
+      * smoothstep(-0.2, 0.56, localP.y);
+    diffuseColor.rgb *= 0.66 + pits * 0.32 + layers * 0.072;
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.84, 1.28, 0.49), moss * 0.78);
+    diffuseColor.rgb += vec3(0.052, 0.066, 0.035)
+      * caustic(pondP.xz * 0.88, pondTime) * daylight(pondP.xz, pondTime);`,
+    clock
+  );
   const colors = ['#435b4c', '#586150', '#323d38', '#58655c', '#797765', '#394b46', '#6b745c'].map(
     (c) => new T.Color(c)
   );
@@ -221,12 +280,20 @@ function addScenery(scene: T.Scene, shadowTex: T.Texture) {
   blades.setAttribute('position', new T.Float32BufferAttribute(bladeP, 3));
   blades.setAttribute('color', new T.Float32BufferAttribute(bladeC, 3));
   blades.computeVertexNormals();
-  scene.add(
-    new T.Mesh(
-      blades,
-      new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.86 })
-    )
+  const grass = new T.MeshStandardMaterial({
+    vertexColors: true,
+    side: T.DoubleSide,
+    roughness: 0.86,
+  });
+  textureMaterial(
+    grass,
+    'pond-grass',
+    `diffuseColor.rgb *= 0.83 + fbm(pondP.xz * 31.0) * 0.30;
+    diffuseColor.rgb += vec3(0.028, 0.046, 0.013)
+      * caustic(pondP.xz * 0.91, pondTime) * daylight(pondP.xz, pondTime);`,
+    clock
   );
+  scene.add(new T.Mesh(blades, grass));
 }
 
 function makePad(radius: number, seed: number) {
@@ -272,13 +339,26 @@ function makePad(radius: number, seed: number) {
   return g;
 }
 
-function addSurfacePlants(scene: T.Scene, shadowTex: T.Texture) {
+function addSurfacePlants(scene: T.Scene, shadowTex: T.Texture, clock: { value: number }) {
   const pads: { mesh: T.Mesh; angle: number; phase: number; y: number }[] = [];
   const mat = new T.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.53,
     side: T.DoubleSide,
   });
+  textureMaterial(
+    mat,
+    'pond-pad',
+    `vec2 q = localP.xz + 0.0004;
+    float r = length(q), a = atan(q.y, q.x);
+    float veins = pow(max(0.0, cos(a * 12.0 + r * 0.79)), 40.0);
+    float fibers = pow(max(0.0, cos(a * 65.0 + r * 25.0)), 15.0) * 0.035;
+    float mottling = fbm(q * 9.0 + pondP.xz * 2.0);
+    float speckles = smoothstep(0.65, 0.81, noise(q * 47.0 + pondP.z * 5.0));
+    diffuseColor.rgb *= 0.66 + mottling * 0.48 + veins * 0.23 + fibers - speckles * 0.22;
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.20, 1.08, 0.66), veins * 0.59);`,
+    clock
+  );
   const padShadow = new T.MeshBasicMaterial({
     map: shadowTex,
     transparent: true,
@@ -358,6 +438,8 @@ const palette: [string, string, string][] = [
   ['#e8d6aa', '#c98d2d', '#764d26'],
   ['#ede2d5', '#ce5935', '#272e31'],
   ['#f1e7d3', '#9b8f77', '#4a4c40'],
+  ['#f2eadc', '#b94f39', '#422b29'],
+  ['#dfe8df', '#638a87', '#293d43'],
 ];
 
 function fishBody(index: number) {
@@ -368,8 +450,10 @@ function fishBody(index: number) {
   const colorsHex = palette[index] ?? palette[0]!;
   const [ivory, gold, ink] = colorsHex.map((hex) => new T.Color(hex)) as [T.Color, T.Color, T.Color];
   const pick = rng(1469 + index * 3127);
-  const markings = Array.from({ length: index === 6 ? 3 : 6 }, (_, i) => ({
-    x: 0.09 + i * (index === 6 ? 0.27 : 0.144) + pick() * 0.087,
+  const markingCount = index === 6 ? 3 : index >= 7 ? 4 : 6;
+  const markingSpacing = index === 6 ? 0.27 : index >= 7 ? 0.235 : 0.144;
+  const markings = Array.from({ length: markingCount }, (_, i) => ({
+    x: 0.09 + i * markingSpacing + pick() * 0.087,
     a: (pick() - 0.5) * 2.65,
     width: 0.067 + pick() * 0.113,
     height: 0.56 + pick() * 1.02,
@@ -612,9 +696,9 @@ export function createScene(canvas: HTMLCanvasElement) {
   const clock = { value: 0 };
   const shadowTex = makeShadowTexture();
   addBed(scene, clock);
-  addScenery(scene, shadowTex);
+  addScenery(scene, shadowTex, clock);
   const firstSurfaceObject = scene.children.length;
-  const updatePads = addSurfacePlants(scene, shadowTex);
+  const updatePads = addSurfacePlants(scene, shadowTex, clock);
   for (const object of scene.children.slice(firstSurfaceObject)) {
     if (object instanceof T.Mesh && object.material instanceof T.MeshBasicMaterial) continue;
     object.traverse((child) => child.layers.set(1));
@@ -634,10 +718,24 @@ export function createScene(canvas: HTMLCanvasElement) {
   const eyeMat = new T.MeshStandardMaterial({ color: '#161916', roughness: 0.29 });
   const bodyMat = new T.MeshPhysicalMaterial({
     vertexColors: true,
-    roughness: 0.53,
-    clearcoat: 0.19,
-    clearcoatRoughness: 0.49,
+    roughness: 0.45,
+    clearcoat: 0.3,
+    clearcoatRoughness: 0.34,
   });
+  textureMaterial(
+    bodyMat,
+    'pond-koi',
+    `float around = atan(localP.z, localP.y + 0.0001) * 6.2;
+    float row = floor(around), scaleX = fract(localP.x * 23.0 + mod(row, 2.0) * 0.5) - 0.5;
+    float scaleEdge = smoothstep(0.036, 0.095, abs(abs(scaleX) - (0.24 + fract(around) * 0.15)));
+    float fine = fbm(localP.xy * 66.0 + localP.z * 28.0);
+    float flank = smoothstep(0.035, 0.20, length(localP.yz))
+      * (1.0 - smoothstep(0.39, 0.72, localP.x));
+    diffuseColor.rgb *= 1.0 + flank * (0.105 * (scaleEdge - 0.57) + 0.08 * (fine - 0.51));
+    float focused = caustic(pondP.xz * 1.16, pondTime) * daylight(pondP.xz, pondTime);
+    diffuseColor.rgb += vec3(0.095, 0.113, 0.069) * focused * smoothstep(-0.045, 0.17, localP.y);`,
+    clock
+  );
   const finMat = new T.MeshStandardMaterial({
     side: T.DoubleSide,
     vertexColors: true,
@@ -646,9 +744,10 @@ export function createScene(canvas: HTMLCanvasElement) {
     opacity: 0.85,
     depthWrite: false,
   });
-  const fish = Array.from({ length: 7 }, (_, index) =>
+  const fish = Array.from({ length: FISH_COUNT }, (_, index) =>
     makeKoi(index, scene, shadowGeo, shadowMat, eyeGeo, eyeMat, bodyMat, finMat)
   );
+  const updateWildlife = addWildlife(scene, floorY, shadowTex);
   const ripples = Array.from({ length: RIPPLE_LIMIT }, () => new T.Vector3(0, 0, -1));
   const wakes = Array.from({ length: fish.length }, () => new T.Vector4());
   const viewDirection = new T.Vector3();
@@ -724,12 +823,15 @@ export function createScene(canvas: HTMLCanvasElement) {
         float fresnel=.027+.973*pow(1.-clamp(dot(normal,viewDirection),0.,1.),5.);
         vec2 canopyUV=q*.31+reflected.xz*6.1;
         float canopy=smoothstep(.37,.66,fbm(canopyUV));
-        float skyWindow=exp(-dot((q-vec2(3.2,-2.1))/vec2(6.7,4.7),(q-vec2(3.2,-2.1))/vec2(6.7,4.7)));
+        float skyWindow=daylight(q,t);
         vec3 sky=mix(vec3(.022,.055,.052),vec3(.38,.56,.51),canopy*.81);
         float shimmer=pow(max(0.,dot(reflected,normalize(vec3(-.14,.94,-.22)))),64.)
           *skyWindow*(.18+canopy*.82);
         waterColor=mix(waterColor,sky,fresnel*(1.+canopy*1.65));
-        waterColor+=vec3(.075,.106,.087)*shimmer+vec3(.28,.43,.34)*min(crest, .52);
+        float band=sin(dot(q,vec2(.67,-.92))*2.7+sin(q.x*.57+t*.11)*.62);
+        float shafts=pow(max(0.,band),4.)*skyWindow*smoothstep(.13,2.3,depth);
+        waterColor+=vec3(.045,.078,.057)*shafts+vec3(.075,.106,.087)*shimmer
+          +vec3(.28,.43,.34)*min(crest, .52);
         gl_FragColor=vec4(waterColor,1.);
         #include <colorspace_fragment>
       }`,
@@ -791,7 +893,7 @@ export function createScene(canvas: HTMLCanvasElement) {
               x: T.MathUtils.lerp(last.x, f.x, alpha),
               z: T.MathUtils.lerp(last.z, f.z, alpha),
               depth: T.MathUtils.lerp(last.depth, f.depth, alpha),
-              heading: T.MathUtils.lerp(last.heading, f.heading, alpha),
+              heading: lerpAngle(last.heading, f.heading, alpha),
               phase: T.MathUtils.lerp(last.phase, f.phase, alpha),
               bank: T.MathUtils.lerp(last.bank, f.bank, alpha),
               effort: T.MathUtils.lerp(last.effort, f.effort, alpha),
@@ -804,10 +906,12 @@ export function createScene(canvas: HTMLCanvasElement) {
           pose.z,
           pose.heading,
           T.MathUtils.smoothstep(pose.depth, -0.67, -0.23) *
-            T.MathUtils.smoothstep(Math.hypot(f.vx, f.vz), 0.3, 1.5)
+            T.MathUtils.smoothstep(Math.hypot(f.vx, f.vz), 0.3, 1.5) *
+            T.MathUtils.clamp(pose.size, 0.65, 1.35)
         );
       });
       updatePads(time);
+      updateWildlife(time, pond);
       camera.layers.set(0);
       renderer.setRenderTarget(underwater);
       renderer.render(scene, camera);
@@ -819,7 +923,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       const geometries = new Set<T.BufferGeometry>();
       const materials = new Set<T.Material>();
       scene.traverse((o) => {
-        if (o instanceof T.Mesh) {
+        if (o instanceof T.Mesh || o instanceof T.Points) {
           geometries.add(o.geometry);
           for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
             materials.add(mat);
