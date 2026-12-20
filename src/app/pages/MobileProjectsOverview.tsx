@@ -136,7 +136,7 @@ export default function MobileProjectsOverview() {
                 type="button"
                 aria-pressed={filter === id}
                 onClick={() => setFilter(id)}
-                className={`min-h-10 rounded-full border px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                className={`min-h-11 rounded-full border px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   filter === id
                     ? `${theme.bgSubtle} ${theme.textAccent} ${theme.borderAccent}/40`
                     : 'border-border bg-card text-muted-foreground hover:bg-muted'
@@ -157,7 +157,7 @@ export default function MobileProjectsOverview() {
         ) : loadError ? (
           <div role="alert" className="rounded-2xl border border-destructive/25 bg-destructive/5 p-5 text-center">
             <p className="text-sm font-semibold text-foreground">{loadError}</p>
-            <button type="button" onClick={loadProjects} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted">
+            <button type="button" onClick={loadProjects} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted">
               <RefreshCw size={15} />
               Try again
             </button>

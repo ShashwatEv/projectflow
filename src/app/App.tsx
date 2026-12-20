@@ -245,6 +245,7 @@ function Layout() {
       <div className="relative z-10 flex min-h-0 flex-1 overflow-hidden">
         <ModernSidebar
           isOpen={isSidebarOpen || isMobileMenuOpen}
+          isMobileMenuOpen={isMobileMenuOpen}
           onClose={() => {
             setIsMobileMenuOpen(false);
             setIsSidebarOpen(false);

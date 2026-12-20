@@ -277,8 +277,10 @@ export function ModernHeader({
         <button
           type="button"
           onClick={onMenuClick}
-          aria-label="Open navigation menu"
-          className={`lq-glass rounded-full p-2 text-gray-600 transition-all hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:text-gray-300 lg:hidden`}
+          aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={isMobileMenuOpen}
+          aria-controls="mobile-navigation-drawer"
+          className={`lq-glass flex h-11 w-11 items-center justify-center rounded-full text-gray-600 transition-all hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:text-gray-300 lg:hidden`}
         >
           <Menu size={20} />
         </button>

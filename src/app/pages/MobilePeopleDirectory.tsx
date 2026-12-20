@@ -126,7 +126,7 @@ export default function MobilePeopleDirectory() {
           <button
             type="button"
             onClick={() => navigate('/team')}
-            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Full directory
             <ArrowUpRight size={14} />
@@ -153,7 +153,7 @@ export default function MobilePeopleDirectory() {
                 type="button"
                 aria-pressed={roleFilter === role}
                 onClick={() => setRoleFilter(role)}
-                className={`min-h-10 rounded-full border px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                className={`min-h-11 rounded-full border px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   roleFilter === role
                     ? `${theme.bgSubtle} ${theme.textAccent} ${theme.borderAccent}/40`
                     : 'border-border bg-card text-muted-foreground hover:bg-muted'
@@ -174,7 +174,7 @@ export default function MobilePeopleDirectory() {
         ) : loadError ? (
           <div role="alert" className="rounded-2xl border border-destructive/25 bg-destructive/5 p-5 text-center">
             <p className="text-sm font-semibold text-foreground">{loadError}</p>
-            <button type="button" onClick={() => void loadPeople()} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold hover:bg-muted">
+            <button type="button" onClick={() => void loadPeople()} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold hover:bg-muted">
               <RefreshCw size={15} />
               Try again
             </button>
@@ -233,7 +233,7 @@ export default function MobilePeopleDirectory() {
                     type="button"
                     onClick={() => void startMessage(person.id)}
                     aria-label={`Message ${name}`}
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border ${theme.bgSubtle} ${theme.textAccent} transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border ${theme.bgSubtle} ${theme.textAccent} transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
                   >
                     <MessageCircle size={17} />
                   </button>

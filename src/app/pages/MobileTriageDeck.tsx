@@ -43,6 +43,7 @@ export default function MobileTriageDeck() {
   const [exitingDirection, setExitingDirection] = useState<'left' | 'right' | 'up' | null>(null);
 
   const touchStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const swipeHapticTriggeredRef = useRef(false);
 
   const fetchTriagePool = async () => {
     setLoading(true);
@@ -124,6 +125,7 @@ export default function MobileTriageDeck() {
     const touch = e.touches[0];
     if (!touch || deck.length === 0 || isActionPending) return;
     touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    swipeHapticTriggeredRef.current = false;
     setIsDragging(true);
   };
 
@@ -136,14 +138,19 @@ export default function MobileTriageDeck() {
     const diffY = touch.clientY - touchStartRef.current.y;
     setDragOffset({ x: diffX, y: diffY });
 
-    if (Math.abs(diffX) > 90 || diffY < -80) {
+    if ((Math.abs(diffX) > 90 || diffY < -80) && !swipeHapticTriggeredRef.current) {
       triggerHaptic('tap');
+      swipeHapticTriggeredRef.current = true;
     }
   };
 
   const handleTouchEnd = () => {
-    if (!isDragging || deck.length === 0) return;
+    if (!isDragging || deck.length === 0) {
+      swipeHapticTriggeredRef.current = false;
+      return;
+    }
     setIsDragging(false);
+    swipeHapticTriggeredRef.current = false;
 
     const activeTask = deck[0];
     if (!activeTask) return;
@@ -179,7 +186,7 @@ export default function MobileTriageDeck() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-gray-50 dark:bg-[#080c14] text-gray-900 dark:text-white p-4 select-none touch-none overflow-hidden transition-colors duration-200">
+    <div className="flex h-full flex-col overflow-hidden bg-gray-50 p-3 text-gray-900 transition-colors duration-200 dark:bg-[#080c14] dark:text-white select-none touch-none sm:p-4">
       {/* top app bar */}
       <div className="flex items-center justify-between pt-1 pb-3 shrink-0">
         <button
@@ -188,7 +195,7 @@ export default function MobileTriageDeck() {
             triggerHaptic('tap');
             navigate('/tasks');
           }}
-          className="p-2 rounded-xl bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white shadow-xs transition-colors"
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 shadow-xs transition-colors hover:text-gray-900 dark:border-white/10 dark:bg-white/5 dark:text-gray-400 dark:hover:text-white"
         >
           <ArrowLeft size={16} />
         </button>
@@ -204,7 +211,7 @@ export default function MobileTriageDeck() {
             triggerHaptic('tap');
             fetchTriagePool();
           }}
-          className="p-2 rounded-xl bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white shadow-xs transition-colors"
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 shadow-xs transition-colors hover:text-gray-900 dark:border-white/10 dark:bg-white/5 dark:text-gray-400 dark:hover:text-white"
           title="Refresh deck"
         >
           <RotateCcw size={16} />
@@ -212,7 +219,7 @@ export default function MobileTriageDeck() {
       </div>
 
       {/* gesture hint instructions */}
-      <div className="flex items-center justify-around py-2 px-3 rounded-2xl bg-white dark:bg-[#111726] border border-gray-200 dark:border-white/5 text-[10px] font-mono text-gray-600 dark:text-gray-400 shadow-xs shrink-0">
+      <div className="flex items-center justify-around rounded-2xl border border-gray-200 bg-white px-2 py-2 text-[11px] font-mono text-gray-600 shadow-xs dark:border-white/5 dark:bg-[#111726] dark:text-gray-400 sm:px-3">
         <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold">
           <ArrowLeft size={12} /> Left: Defer
         </span>
@@ -249,7 +256,7 @@ export default function MobileTriageDeck() {
             </button>
           </div>
         ) : (
-          <div className="relative w-full max-w-sm h-[400px]">
+          <div className="relative h-[min(400px,55dvh)] w-full max-w-sm">
             {/* background secondary card */}
             {nextTask && (
               <div className="absolute inset-0 bg-gray-100 dark:bg-[#121828] border border-gray-200 dark:border-white/5 rounded-3xl p-5 shadow-sm scale-95 translate-y-3 opacity-60 pointer-events-none flex flex-col justify-between">
@@ -358,7 +365,7 @@ export default function MobileTriageDeck() {
             type="button"
             onClick={() => handleAction(activeTask, 'left')}
             disabled={isActionPending}
-            className="py-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-transform shadow-xs"
+            className="min-h-12 rounded-2xl border border-amber-500/20 bg-amber-500/10 px-2 py-3 text-xs font-bold text-amber-600 shadow-xs transition-transform active:scale-95 dark:text-amber-400 flex items-center justify-center gap-1.5"
           >
             <Clock size={14} />
             <span>Defer</span>
@@ -367,7 +374,7 @@ export default function MobileTriageDeck() {
             type="button"
             onClick={() => handleAction(activeTask, 'up')}
             disabled={isActionPending}
-            className="py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-transform shadow-xs"
+            className="min-h-12 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-2 py-3 text-xs font-bold text-emerald-600 shadow-xs transition-transform active:scale-95 dark:text-emerald-400 flex items-center justify-center gap-1.5"
           >
             <Check size={14} />
             <span>Done</span>
@@ -376,7 +383,7 @@ export default function MobileTriageDeck() {
             type="button"
             onClick={() => handleAction(activeTask, 'right')}
             disabled={isActionPending}
-            className={`py-3 rounded-2xl ${theme.bgSubtle} border ${theme.borderAccent}/30 ${theme.textAccent} font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-transform shadow-xs`}
+            className={`min-h-12 rounded-2xl px-2 py-3 ${theme.bgSubtle} border ${theme.borderAccent}/30 ${theme.textAccent} font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-transform shadow-xs`}
           >
             <Flame size={14} />
             <span>Claim</span>

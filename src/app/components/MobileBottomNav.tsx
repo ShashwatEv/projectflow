@@ -1,11 +1,11 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CheckSquare, FolderKanban, Home, ShieldCheck, Users } from 'lucide-react';
+import { CheckSquare, FolderKanban, Home, MessageSquare, Users } from 'lucide-react';
 import { useAccentTheme } from '../../lib/useAccentTheme';
 
 const NAV_ITEMS = [
   { label: 'Home', path: '/dashboard', icon: Home, matches: (path: string) => path === '/dashboard' },
   { label: 'Projects', path: '/mobile/projects', icon: FolderKanban, matches: (path: string) => path.startsWith('/mobile/projects') },
-  { label: 'Authenticator', path: '/authenticator', icon: ShieldCheck, matches: (path: string) => path.startsWith('/authenticator') },
+  { label: 'Inbox', path: '/mobile/inbox', icon: MessageSquare, matches: (path: string) => path.startsWith('/mobile/inbox') || path.startsWith('/messages') },
   { label: 'People', path: '/mobile/people', icon: Users, matches: (path: string) => path.startsWith('/mobile/people') || path === '/team' },
   { label: 'Tasks', path: '/tasks', icon: CheckSquare, matches: (path: string) => path === '/tasks' },
 ];

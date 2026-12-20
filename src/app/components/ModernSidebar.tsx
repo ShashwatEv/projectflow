@@ -15,6 +15,7 @@ import {
   X,
   Code2,
   Sparkles,
+  ShieldCheck,
   Terminal,
   BookOpen,
   MessageSquareCode,
@@ -33,12 +34,13 @@ import GettingStartedWidget from './GettingStartedWidget';
 
 interface SidebarProps {
   isOpen?: boolean;
+  isMobileMenuOpen?: boolean;
   onClose?: () => void;
 }
 
 type SidebarSectionKey = 'overview' | 'mobileActions' | 'work' | 'team';
 
-export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
+export function ModernSidebar({ isOpen = true, isMobileMenuOpen = false, onClose }: SidebarProps) {
   const location = useLocation();
   const { user } = useAuth();
   const theme = useAccentTheme();
@@ -54,6 +56,17 @@ export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
     team: false,
   });
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen || !onClose) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileMenuOpen, onClose]);
 
   useEffect(() => {
     const activeUserId = user?.id;
@@ -144,7 +157,7 @@ export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
         />
       )}
 
-      <aside className={`app-sidebar ${sidebarClasses}`}>
+      <aside id="mobile-navigation-drawer" className={`app-sidebar ${sidebarClasses}`}>
         {onClose && (
           <div className="flex h-12 flex-shrink-0 items-center justify-between border-b border-gray-200/80 px-4 dark:border-gray-800 lg:hidden">
             <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
@@ -229,6 +242,14 @@ export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
             />
             {!collapsedSections.mobileActions && (
               <div className="space-y-0.5">
+                <NavItem
+                  to="/authenticator"
+                  icon={<ShieldCheck size={17} />}
+                  label="Authenticator"
+                  isActive={location.pathname === '/authenticator'}
+                  theme={theme}
+                  onClick={handleNavClick}
+                />
                 <NavItem
                   to="/triage"
                   icon={<Layers size={17} />}
@@ -505,7 +526,7 @@ function NavItem({
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}
       aria-current={isActive ? 'page' : undefined}
-      className={`app-nav-link group relative min-h-10 items-center rounded-full py-2 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 ${
+      className={`app-nav-link group relative min-h-11 items-center rounded-full py-2 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 lg:min-h-10 ${
         theme.ringAccent
       } focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900 ${
         collapsed ? 'px-3 lg:justify-center lg:px-0' : 'px-3'
