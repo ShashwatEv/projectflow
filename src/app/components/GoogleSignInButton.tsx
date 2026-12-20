@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { supabase } from '../../lib/supabaseClient';
 import { useLocation } from 'react-router-dom';
 import { getSafeReturnPath } from '../../lib/authRedirect';
+import { Button } from '../../components/ui/button';
 
 export default function GoogleSignInButton() {
   const location = useLocation();
@@ -43,11 +44,12 @@ export default function GoogleSignInButton() {
   };
 
   return (
-    <button
+    <Button
       type="button"
       onClick={() => void handleGoogleSignIn()}
       disabled={loading}
-      className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-[#0d1117] dark:text-gray-100 dark:hover:bg-gray-800"
+      glass={{ material: 'frost', radius: 14, blur: 2, bezel: 7, frost: 0.2, saturation: 1.5, specular: 0.5 }}
+      className="auth-glass-button auth-secondary-glass-button h-[50px] w-full rounded-xl bg-white/35 px-4 text-sm font-semibold text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:bg-[#0d1117]/35 dark:text-gray-100"
     >
       {loading ? (
         <Loader2 size={18} className="animate-spin" />
@@ -60,6 +62,6 @@ export default function GoogleSignInButton() {
         </svg>
       )}
       <span>{loading ? 'Connecting to Google…' : 'Continue with Google'}</span>
-    </button>
+    </Button>
   );
 }

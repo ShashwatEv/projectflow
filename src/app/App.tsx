@@ -5,6 +5,7 @@ import { ThemeProvider, useTheme } from '../context/ThemeContext';
 import { WorkspaceProvider } from '../context/WorkspaceContext';
 import { MeetingProvider } from '../context/MeetingContext';
 import { OnboardingSandboxProvider } from '../context/OnboardingSandboxContext';
+import { LiquiThemeProvider } from '@liqui-design/glass';
 import { ShieldAlert, ArrowRight } from 'lucide-react';
 import { Toaster } from 'sonner';
 import { supabase } from '../lib/supabaseClient';
@@ -266,6 +267,7 @@ export default function App() {
     <>
       <AuthProvider>
         <ThemeProvider>
+          <LiquiThemeProvider injectTokens={false}>
           {showSplash && (
             <SlidingLoader
               intervalMs={2000}
@@ -434,6 +436,7 @@ export default function App() {
               </AppRouter>
             </OnboardingSandboxProvider>
           </WorkspaceProvider>
+          </LiquiThemeProvider>
         </ThemeProvider>
       </AuthProvider>
     </>

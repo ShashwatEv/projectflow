@@ -9,6 +9,7 @@ import { getSafeReturnPath } from '../../lib/authRedirect';
 import AuthPageFrame from '../components/AuthPageFrame';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import { DesktopQrLoginBox } from '../components/auth/DesktopQrLoginBox';
+import { Button } from '../../components/ui/button';
 
 interface ApprovedQrSession {
   session_token: string;
@@ -231,24 +232,27 @@ export default function Login() {
                 placeholder="••••••••••••"
                 className={`w-full rounded-xl border border-gray-200 bg-gray-50/70 px-4 py-3 pr-11 text-sm text-gray-900 outline-none dark:border-gray-800 dark:bg-[#0d1117] dark:text-white ${theme.ringAccent} font-mono transition-colors`}
               />
-              <button
+              <Button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className={`auth-motion absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 ${theme.ringAccent} dark:hover:text-gray-200`}
+                size="icon"
+                glass={{ material: 'frost', radius: 16, blur: 2, bezel: 7, frost: 0.2, specular: 0.5 }}
+                className={`auth-glass-button absolute right-2 top-1/2 -translate-y-1/2 size-9 text-gray-500 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 ${theme.ringAccent} dark:text-gray-300 dark:hover:text-white`}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
+              </Button>
             </div>
           </div>
 
-          <button
+          <Button
             type="submit"
             disabled={loading}
-            className={`auth-motion flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${theme.ringAccent} dark:focus-visible:ring-offset-[#161b22] ${theme.btnPrimary}`}
+            glass={{ material: 'frost', radius: 14, blur: 2, bezel: 7, frost: 0.2, saturation: 1.5, specular: 0.55 }}
+            className={`auth-glass-button auth-primary-glass-button h-[52px] w-full rounded-xl px-4 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${theme.ringAccent} dark:focus-visible:ring-offset-[#161b22] ${theme.btnPrimary}`}
           >
             {loading ? <Loader2 size={18} className="animate-spin" /> : 'Sign In'}
-          </button>
+          </Button>
         </form>
 
         <div className="relative py-1">
@@ -266,14 +270,15 @@ export default function Login() {
           <GoogleSignInButton />
 
           {/* Desktop-only option below Google Sign-In that opens the QR pop-up */}
-          <button
+          <Button
             type="button"
             onClick={() => setIsQrModalOpen(true)}
-            className="hidden md:flex w-full items-center justify-center gap-2.5 rounded-xl border border-gray-300 bg-white/80 px-4 py-3 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-gray-700 dark:bg-[#0d1117]/90 dark:text-gray-100 dark:hover:bg-gray-800"
+            glass={{ material: 'frost', radius: 14, blur: 2, bezel: 7, frost: 0.2, saturation: 1.5, specular: 0.5 }}
+            className="auth-glass-button auth-secondary-glass-button hidden h-[50px] w-full rounded-xl bg-white/35 px-4 text-sm font-semibold text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 md:inline-flex dark:bg-[#0d1117]/35 dark:text-gray-100"
           >
             <QrCode size={18} className={theme.textAccent} />
             <span>Sign in with QR Code</span>
-          </button>
+          </Button>
         </div>
 
         {/* Footer Link */}

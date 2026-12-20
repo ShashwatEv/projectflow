@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:is(.dark *));
+
 /* 1. Tell Tailwind to create primary color classes (bg-primary, text-primary, etc.) */
 @theme {
   --color-primary: var(--theme-primary);
@@ -7,5 +9,54 @@
 
 /* 2. Set the default fallback color (Indigo) */
 :root {
-  --theme-primary: #4f46e5; 
+  --theme-primary: #4f46e5;
+  --lq-text: rgba(0, 0, 0, 0.85);
+  --lq-text-dim: rgba(0, 0, 0, 0.5);
+  --lq-tint: rgba(255, 255, 255, 0.48);
+  --lq-tint-deep: rgba(255, 255, 255, 0.14);
+  --lq-rim-hi: rgba(255, 255, 255, 0.85);
+  --lq-rim-lo: rgba(255, 255, 255, 0.28);
+  --lq-shadow: 0 24px 60px rgba(10, 15, 40, 0.35), 0 4px 14px rgba(10, 15, 40, 0.18);
+  --lq-highlight: rgba(255, 255, 255, 0.5);
+  --lq-control: rgba(255, 255, 255, 0.72);
+  --lq-control-rim: rgba(28, 28, 40, 0.16);
+  --lq-accent: #0088ff;
+  --lq-danger: #ff383c;
+  --lq-danger-text: #e0262b;
+  --lq-scrim: rgba(12, 14, 28, 0.32); 
+}
+
+@theme inline {
+  --lq-radius: 16px;
+  --color-lq-scrim: var(--lq-scrim);
+  --color-lq-danger-text: var(--lq-danger-text);
+  --color-lq-danger: var(--lq-danger);
+  --color-lq-accent: var(--lq-accent);
+  --color-lq-control-rim: var(--lq-control-rim);
+  --color-lq-control: var(--lq-control);
+  --color-lq-highlight: var(--lq-highlight);
+  --lq-shadow: var(--lq-shadow);
+  --color-lq-rim-lo: var(--lq-rim-lo);
+  --color-lq-rim-hi: var(--lq-rim-hi);
+  --color-lq-tint-deep: var(--lq-tint-deep);
+  --color-lq-tint: var(--lq-tint);
+  --color-lq-text-dim: var(--lq-text-dim);
+  --color-lq-text: var(--lq-text);
+}
+
+.dark {
+  --lq-text: rgba(255, 255, 255, 0.85);
+  --lq-text-dim: rgba(255, 255, 255, 0.55);
+  --lq-tint: rgba(30, 32, 46, 0.62);
+  --lq-tint-deep: rgba(18, 20, 32, 0.4);
+  --lq-rim-hi: rgba(255, 255, 255, 0.5);
+  --lq-rim-lo: rgba(255, 255, 255, 0.12);
+  --lq-shadow: 0 24px 60px rgba(0, 0, 5, 0.55), 0 4px 14px rgba(0, 0, 5, 0.35);
+  --lq-highlight: rgba(255, 255, 255, 0.18);
+  --lq-control: rgba(126, 128, 146, 0.3);
+  --lq-control-rim: rgba(255, 255, 255, 0.22);
+  --lq-accent: #0091ff;
+  --lq-danger: #ff4245;
+  --lq-danger-text: #ff6467;
+  --lq-scrim: rgba(0, 0, 6, 0.48);
 }

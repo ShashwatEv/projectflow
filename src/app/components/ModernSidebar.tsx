@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
@@ -153,9 +154,9 @@ export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
               type="button"
               onClick={onClose}
               aria-label="Close navigation menu"
-              className={`rounded-lg p-1 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white ${theme.ringAccent}`}
+              className={`lq-glass rounded-full p-1.5 text-gray-600 transition-all hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 dark:text-gray-300 ${theme.ringAccent}`}
             >
-              <X size={18} />
+              <X size={16} />
             </button>
           </div>
         )}
@@ -167,7 +168,7 @@ export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
           }`}
         >
           {!isRailCollapsed && (
-            <span className="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+            <span className="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
               Navigation
             </span>
           )}
@@ -176,7 +177,7 @@ export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
             onClick={toggleRailCollapse}
             aria-label={isRailCollapsed ? 'Expand sidebar rail' : 'Collapse sidebar rail'}
             title={isRailCollapsed ? 'Expand sidebar' : 'Collapse to icon rail'}
-            className={`rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-200 ${theme.ringAccent}`}
+            className={`lq-glass rounded-full p-1.5 text-gray-600 transition-all hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 dark:text-gray-300 ${theme.ringAccent}`}
           >
             {isRailCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
           </button>
@@ -413,7 +414,7 @@ export function ModernSidebar({ isOpen = true, onClose }: SidebarProps) {
         )}
 
         <div
-          className={`border-t border-gray-200/80 bg-gray-50/50 dark:border-gray-800/80 dark:bg-[#0d1117]/40 ${
+          className={`lq-glass border-t border-gray-200/80 dark:border-gray-800/80 ${
             isRailCollapsed ? 'p-3 lg:p-2' : 'p-3'
           }`}
         >
@@ -463,7 +464,7 @@ function SectionHeader({
       type="button"
       onClick={onToggle}
       aria-expanded={!collapsed}
-      className={`mb-1.5 flex w-full items-center justify-between rounded-lg px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-gray-400 transition-colors hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 ${className}`}
+      className={`mb-1.5 flex w-full items-center justify-between rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 ${className}`}
     >
       <span>{label}</span>
       <ChevronDown
@@ -504,27 +505,27 @@ function NavItem({
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}
       aria-current={isActive ? 'page' : undefined}
-      className={`app-nav-link group relative min-h-10 items-center rounded-xl py-2 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 ${
+      className={`app-nav-link group relative min-h-10 items-center rounded-full py-2 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 ${
         theme.ringAccent
       } focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900 ${
         collapsed ? 'px-3 lg:justify-center lg:px-0' : 'px-3'
       } ${desktopOnly ? 'hidden lg:flex' : 'flex'} ${
         isActive
-          ? `${theme.bgSubtle} ${theme.textAccent} font-semibold shadow-2xs`
-          : 'text-gray-600 hover:bg-gray-100/90 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800/70 dark:hover:text-gray-100'
+          ? `lq-glass ${theme.bgSubtle} ${theme.textAccent} font-semibold shadow-2xs`
+          : 'text-gray-600 hover:bg-white/40 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white'
       }`}
     >
       {isActive && (
         <span
           aria-hidden="true"
-          className={`absolute left-0 top-1/2 h-4 w-1 -translate-y-1/2 rounded-r-full ${theme.toggleActive}`}
+          className={`absolute left-1.5 top-1/2 h-4 w-1 -translate-y-1/2 rounded-full ${theme.toggleActive}`}
         />
       )}
       <span
         className={`shrink-0 transition-colors ${collapsed ? 'mr-3 lg:mr-0' : 'mr-3'} ${
           isActive
             ? theme.textAccent
-            : 'text-gray-400 group-hover:text-gray-600 dark:text-gray-500 dark:group-hover:text-gray-300'
+            : 'text-gray-500 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-200'
         }`}
       >
         {icon}
@@ -537,7 +538,7 @@ function NavItem({
           } ${
             isActive
               ? `${theme.bgSubtle} ${theme.textAccent} ${theme.borderAccent}/30`
-              : 'border-gray-200 bg-gray-100 text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300'
+              : 'border-gray-200/80 bg-white/60 text-gray-700 dark:border-gray-700/80 dark:bg-gray-800/70 dark:text-gray-200'
           }`}
         >
           {badge}

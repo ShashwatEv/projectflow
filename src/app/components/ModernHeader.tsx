@@ -276,7 +276,7 @@ export function ModernHeader({
           type="button"
           onClick={onMenuClick}
           aria-label="Open navigation menu"
-          className={`rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:text-gray-400 dark:hover:bg-gray-800 lg:hidden`}
+          className={`lq-glass rounded-full p-2 text-gray-600 transition-all hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:text-gray-300 lg:hidden`}
         >
           <Menu size={20} />
         </button>
@@ -287,7 +287,7 @@ export function ModernHeader({
           aria-label="About ProjectFlow"
           className="flex select-none items-center transition-opacity hover:opacity-85 md:hidden"
         >
-          <div className="mr-2 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white p-0.5 shadow-2xs dark:border-gray-700/60">
+          <div className="lq-glass mr-2 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-xl p-0.5 shadow-2xs">
             <img src="/favicon.ico" alt="Logo" className="h-full w-full object-contain" />
           </div>
           <span className="text-sm font-bold tracking-tight text-gray-900 dark:text-white">
@@ -301,14 +301,14 @@ export function ModernHeader({
             type="button"
             onClick={onToggleSidebar}
             title={isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-            className={`flex cursor-pointer select-none items-center gap-1 rounded-md font-bold tracking-tight text-gray-900 transition-colors ${accentTextHoverClasses} focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:text-white`}
+            className={`lq-glass flex cursor-pointer select-none items-center gap-1 rounded-full px-3 py-1 font-bold tracking-tight text-gray-900 transition-all ${accentTextHoverClasses} focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:text-white`}
           >
             Workspace
           </button>
-          <ChevronRight size={14} className="mx-2 text-gray-400 opacity-50" />
+          <ChevronRight size={14} className="mx-2 text-gray-400 opacity-60" />
           <Link
             to={location.pathname}
-            className={`text-xs font-medium text-gray-500 transition-colors ${accentTextHoverClasses} dark:text-gray-400`}
+            className={`rounded-full px-2.5 py-0.5 text-xs font-medium text-gray-600 transition-colors ${accentTextHoverClasses} dark:text-gray-300`}
           >
             {getPageTitle()}
           </Link>
@@ -321,9 +321,9 @@ export function ModernHeader({
       <Link
         to="/about"
         aria-label="About ProjectFlow"
-        className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer select-none items-center transition-opacity hover:opacity-85"
+        className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 cursor-pointer select-none items-center transition-opacity hover:opacity-85 md:flex"
       >
-        <div className="mr-2.5 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white p-0.5 shadow-2xs dark:border-gray-700/60">
+        <div className="lq-glass mr-2.5 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-xl p-0.5 shadow-2xs">
           <img src="/favicon.ico" alt="Logo" className="h-full w-full object-contain" />
         </div>
         <span className="text-base font-bold tracking-tight text-gray-900 dark:text-white">
@@ -339,7 +339,7 @@ export function ModernHeader({
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('open-command-palette'))}
           aria-label="Open search"
-          className={`rounded-xl p-2 text-gray-500 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:text-gray-400 dark:hover:bg-gray-800 sm:hidden`}
+          className={`lq-glass rounded-full p-2 text-gray-600 transition-all hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:text-gray-300 sm:hidden`}
         >
           <Search size={18} />
         </button>
@@ -350,7 +350,7 @@ export function ModernHeader({
           onClick={() => window.dispatchEvent(new CustomEvent('open-command-palette'))}
           aria-label="Search projects, people, and pages"
           title="Search projects, people, and pages (Ctrl+K)"
-          className={`hidden h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-gray-50 text-gray-500 transition-colors ${accentHoverClasses} focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 sm:inline-flex`}
+          className={`lq-glass hidden h-9 w-9 items-center justify-center rounded-full text-gray-600 transition-all ${accentHoverClasses} focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:text-gray-300 sm:inline-flex`}
         >
           <Search size={17} />
         </button>
@@ -358,7 +358,7 @@ export function ModernHeader({
         <Link
           to="/downloads"
           aria-label="Download ProjectFlow apps"
-          className={`hidden h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-gray-50 text-gray-500 transition-colors ${accentHoverClasses} focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 sm:inline-flex`}
+          className={`lq-glass hidden h-9 w-9 items-center justify-center rounded-full text-gray-600 transition-all ${accentHoverClasses} focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:text-gray-300 sm:inline-flex`}
           title="Download ProjectFlow apps"
         >
           <Download size={17} aria-hidden="true" />
@@ -383,7 +383,7 @@ export function ModernHeader({
             onClick={() => setIsNotifOpen((prev) => !prev)}
             aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
             aria-expanded={isNotifOpen}
-            className={`relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-transparent text-gray-500 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 ${accentHoverClasses} focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent}`}
+            className={`lq-glass relative inline-flex h-9 w-9 items-center justify-center rounded-full text-gray-600 transition-all dark:text-gray-300 ${accentHoverClasses} focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent}`}
             title="Notifications"
           >
             <Bell size={18} />
@@ -398,8 +398,8 @@ export function ModernHeader({
           </button>
 
           {isNotifOpen && (
-            <div className="animate-in fade-in zoom-in-95 absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl border border-gray-200 bg-white p-3 shadow-2xl duration-150 dark:border-gray-700 dark:bg-gray-800 sm:w-80">
-              <div className="flex items-center justify-between border-b border-gray-100 px-1 pb-2.5 dark:border-gray-700/60">
+            <div className="lq-glass animate-in fade-in zoom-in-95 absolute right-0 top-full z-50 mt-2 w-72 rounded-3xl p-3 shadow-2xl duration-150 sm:w-80">
+              <div className="flex items-center justify-between border-b border-gray-200/60 px-1 pb-2.5 dark:border-gray-700/60">
                 <span className="text-xs font-bold text-gray-900 dark:text-white">
                   Notifications
                 </span>
@@ -412,7 +412,7 @@ export function ModernHeader({
                 </Link>
               </div>
 
-              <div className="custom-scrollbar max-h-64 divide-y divide-gray-100 overflow-y-auto py-2 dark:divide-gray-700/50">
+              <div className="custom-scrollbar max-h-64 divide-y divide-gray-200/50 overflow-y-auto py-2 dark:divide-gray-700/50">
                 {recentNotifs.length === 0 ? (
                   <div className="py-6 text-center text-xs text-gray-500 dark:text-gray-400">
                     No new notifications right now.
@@ -425,7 +425,7 @@ export function ModernHeader({
                         setIsNotifOpen(false);
                         navigate('/notifications');
                       }}
-                      className="cursor-pointer rounded-xl p-2 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/40"
+                      className="cursor-pointer rounded-2xl p-2 transition-colors hover:bg-white/35 dark:hover:bg-white/10"
                     >
                       <p className="truncate text-xs font-semibold text-gray-900 dark:text-gray-100">
                         {item.title}
@@ -441,7 +441,7 @@ export function ModernHeader({
           )}
         </div>
 
-        <div className="mx-0.5 h-6 w-px bg-gray-200 dark:bg-gray-800" />
+        <div className="mx-0.5 h-6 w-px bg-gray-200/80 dark:bg-gray-700/80" />
 
         {/* User Profile Avatar (Square Frame in Top Nav) */}
         <div className="relative" ref={dropdownRef}>
@@ -450,7 +450,7 @@ export function ModernHeader({
             onClick={() => setIsProfileOpen((current) => !current)}
             aria-label="Open account menu"
             aria-expanded={isProfileOpen}
-            className={`flex items-center gap-2 rounded-xl p-1 transition-all hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent} dark:hover:bg-gray-800`}
+            className={`lq-glass flex items-center gap-2 rounded-full p-1 pr-2.5 transition-all hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 ${accentTheme.ringAccent}`}
           >
             <div className="hidden text-right md:block">
               <p className="text-xs font-bold leading-none text-gray-900 dark:text-white">
@@ -478,8 +478,11 @@ export function ModernHeader({
           </button>
 
           {isProfileOpen && (
-            <div className="animate-in fade-in zoom-in-95 absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl duration-150 dark:border-gray-700 dark:bg-gray-800">
-              <div className="border-b border-gray-100 p-3 dark:border-gray-700 md:hidden">
+            <div
+              data-aqua-surface="profile-menu"
+              className="lq-glass animate-in fade-in zoom-in-95 absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-3xl shadow-xl duration-150"
+            >
+              <div className="border-b border-gray-200/60 p-3 dark:border-gray-700/60 md:hidden">
                 <p className="text-xs font-bold text-gray-900 dark:text-white">{currentName}</p>
                 <p className="truncate text-[11px] text-gray-500 dark:text-gray-400">
                   {user?.email}
@@ -488,33 +491,36 @@ export function ModernHeader({
               <div className="space-y-1 p-1.5 text-xs">
                 <button
                   type="button"
+                  data-aqua-profile-action=""
                   onClick={() => {
                     navigate(`/profile/${user?.id}`);
                     setIsProfileOpen(false);
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700/50"
+                  className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-left text-gray-700 transition-colors hover:bg-white/40 dark:text-gray-200 dark:hover:bg-white/10"
                 >
                   <User size={15} />
                   <span>My Profile</span>
                 </button>
                 <button
                   type="button"
+                  data-aqua-profile-action=""
                   onClick={() => {
                     navigate('/settings');
                     setIsProfileOpen(false);
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700/50"
+                  className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-left text-gray-700 transition-colors hover:bg-white/40 dark:text-gray-200 dark:hover:bg-white/10"
                 >
                   <Settings size={15} />
                   <span>Settings</span>
                 </button>
               </div>
 
-              <div className="border-t border-gray-100 p-1.5 dark:border-gray-700">
+              <div className="border-t border-gray-200/60 p-1.5 dark:border-gray-700/60">
                 <button
                   type="button"
+                  data-aqua-profile-logout=""
                   onClick={() => void handleLogout()}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                  className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-left text-xs text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
                 >
                   <LogOut size={15} />
                   <span>Log Out</span>

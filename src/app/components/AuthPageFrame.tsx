@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { LiquiGlass } from '@liqui-design/glass';
 import PondScene from './pond/PondScene';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -14,6 +15,16 @@ export default function AuthPageFrame({
   showKoi = false,
 }: AuthPageFrameProps) {
   const { reduceMotion } = useTheme();
+  const cardContent = (
+    <>
+      <div
+        aria-hidden="true"
+        className="auth-card-accent-line pointer-events-none absolute inset-x-10 top-0 h-px"
+      />
+      {children}
+    </>
+  );
+  const cardClassName = `auth-card relative z-10 w-full max-w-md overflow-hidden ${className}`;
 
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-indigo-50/50 to-white px-3 py-5 transition-colors dark:from-[#090d17] dark:via-[#111827] dark:to-[#0d1117] sm:px-6 sm:py-8">
@@ -26,17 +37,30 @@ export default function AuthPageFrame({
           <PondScene paused={reduceMotion} interactive={false} />
         </div>
       )}
-      <div
-        className={`auth-card relative z-10 w-full max-w-md space-y-5 overflow-hidden rounded-3xl border border-white/80 bg-white/90 p-5 shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/[0.03] backdrop-blur-xl dark:border-gray-700/80 dark:bg-[#161b22]/95 dark:shadow-black/40 dark:ring-white/[0.04] sm:space-y-6 sm:p-8 ${
-          showKoi ? 'auth-card--liquid-glass' : ''
-        } ${className}`}
-      >
+      {showKoi ? (
+        <LiquiGlass
+          radius={28}
+          blur={2}
+          refraction={120}
+          bezel={24}
+          frost={0.28}
+          saturation={1.55}
+          specular={0.98}
+          hairline={0.85}
+          edgeShade={0.4}
+          elevated
+          className={`${cardClassName} auth-card--liquid-glass border border-white/80 dark:border-gray-700/80`}
+          contentClassName="relative space-y-5 p-5 sm:space-y-6 sm:p-8"
+        >
+          {cardContent}
+        </LiquiGlass>
+      ) : (
         <div
-          aria-hidden="true"
-          className="auth-card-accent-line pointer-events-none absolute inset-x-10 top-0 h-px"
-        />
-        {children}
-      </div>
+          className={`${cardClassName} space-y-5 rounded-3xl border border-white/80 bg-white/90 p-5 shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/[0.03] backdrop-blur-xl dark:border-gray-700/80 dark:bg-[#161b22]/95 dark:shadow-black/40 dark:ring-white/[0.04] sm:space-y-6 sm:p-8`}
+        >
+          {cardContent}
+        </div>
+      )}
     </main>
   );
 }
