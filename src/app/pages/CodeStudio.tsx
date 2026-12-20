@@ -169,7 +169,8 @@ export default function CodeStudio() {
   const theme = useAccentTheme();
   const { themeMode, theme: colorMode } = useTheme();
   const isAquaDark = themeMode === 'aqua-dark';
-  const isAquaTheme = isAquaDark;
+  const isSkyLight = themeMode === 'sky-light';
+  const isGlassTheme = isAquaDark || isSkyLight;
   const isDark = colorMode === 'dark' || isAquaDark;
 
   const { user, session } = useAuth();
@@ -1360,40 +1361,44 @@ export default function CodeStudio() {
     activeProject?.locked_by !== user?.id &&
     !isSuperAdmin;
 
-  const liquidGlassStyle: CSSProperties | undefined = isAquaTheme
+  const liquidGlassStyle: CSSProperties | undefined = isGlassTheme
     ? {
-        backgroundColor: isAquaDark ? 'rgba(13, 21, 36, 0.56)' : 'rgba(255, 255, 255, 0.36)',
+        backgroundColor: isAquaDark
+          ? 'rgba(13, 21, 36, 0.56)'
+          : 'color-mix(in srgb, var(--card) 68%, transparent)',
         backdropFilter: 'blur(22px) saturate(175%)',
         WebkitBackdropFilter: 'blur(22px) saturate(175%)',
-        borderColor: isAquaDark ? 'rgba(125, 211, 252, 0.2)' : 'rgba(255, 255, 255, 0.72)',
+        borderColor: isAquaDark ? 'rgba(125, 211, 252, 0.2)' : 'var(--border)',
       }
     : undefined;
 
-  const liquidPillStyle: CSSProperties | undefined = isAquaTheme
+  const liquidPillStyle: CSSProperties | undefined = isGlassTheme
     ? {
-        backgroundColor: isAquaDark ? 'rgba(15, 23, 42, 0.48)' : 'rgba(255, 255, 255, 0.48)',
+        backgroundColor: isAquaDark
+          ? 'rgba(15, 23, 42, 0.48)'
+          : 'color-mix(in srgb, var(--secondary) 82%, transparent)',
         backdropFilter: 'blur(14px) saturate(160%)',
         WebkitBackdropFilter: 'blur(14px) saturate(160%)',
-        borderColor: isAquaDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.76)',
+        borderColor: isAquaDark ? 'rgba(255, 255, 255, 0.16)' : 'var(--border)',
       }
     : undefined;
 
-  const liquidMenuStyle: CSSProperties | undefined = isAquaTheme
+  const liquidMenuStyle: CSSProperties | undefined = isGlassTheme
     ? {
-        backgroundColor: isAquaDark ? 'rgba(15, 23, 42, 0.94)' : 'rgba(255, 255, 255, 0.94)',
+        backgroundColor: isAquaDark ? 'rgba(15, 23, 42, 0.94)' : 'var(--popover)',
         backdropFilter: 'blur(24px) saturate(180%)',
         WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-        borderColor: isAquaDark ? 'rgba(125, 211, 252, 0.28)' : 'rgba(148, 163, 184, 0.45)',
+        borderColor: isAquaDark ? 'rgba(125, 211, 252, 0.28)' : 'var(--border)',
       }
     : undefined;
 
-  const surfaceBarClass = isAquaTheme
+  const surfaceBarClass = isGlassTheme
     ? ''
     : isDark
       ? 'border-gray-800 bg-[#161b22]'
       : 'border-gray-200 bg-white';
 
-  const controlInputClass = isAquaTheme
+  const controlInputClass = isGlassTheme
     ? isAquaDark
       ? 'border-white/15 bg-slate-950/45 text-gray-100 focus:border-cyan-400'
       : 'border-white/75 bg-white/55 text-gray-900 focus:border-cyan-600'
@@ -1412,13 +1417,13 @@ export default function CodeStudio() {
           type="button"
           onClick={() => !isPendingDelete && void loadFileContent(file)}
           disabled={isPendingDelete}
-          style={isAquaTheme && !isSelected ? liquidPillStyle : undefined}
+          style={isGlassTheme && !isSelected ? liquidPillStyle : undefined}
           className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left truncate transition-all ${
             isPendingDelete
               ? 'text-rose-500/80 line-through'
               : isSelected
                 ? `${theme.bgSubtle} ${theme.textAccent} font-semibold border border-current/20`
-                : isAquaTheme
+                : isGlassTheme
                   ? isAquaDark
                     ? 'border text-gray-200 hover:brightness-110'
                     : 'border text-gray-800 hover:bg-white/65'
@@ -1459,13 +1464,13 @@ export default function CodeStudio() {
   return (
     <div
       className={`code-studio-page flex flex-col h-[calc(100vh-4rem)] max-h-[calc(100vh-4rem)] overflow-hidden ${
-        isAquaTheme
+        isGlassTheme
           ? 'bg-transparent text-gray-900 dark:text-gray-100'
           : isDark
             ? 'bg-[#0d1117] text-gray-200'
             : 'bg-gray-50 text-gray-900'
       }`}
-      data-theme={colorMode}
+      data-theme={isSkyLight ? 'sky-light' : colorMode}
     >
       {/* Clean Top Studio Bar */}
       <div
@@ -1626,7 +1631,7 @@ export default function CodeStudio() {
           <button
             type="button"
             onClick={() => setIsSplitPreviewOpen((prev) => !prev)}
-            style={isAquaTheme && !isSplitPreviewOpen ? liquidPillStyle : undefined}
+            style={isGlassTheme && !isSplitPreviewOpen ? liquidPillStyle : undefined}
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 transition-all active:scale-95 ${
               isSplitPreviewOpen
                 ? 'bg-emerald-600 text-white border-emerald-500 shadow-xs'
@@ -1643,7 +1648,7 @@ export default function CodeStudio() {
           <button
             type="button"
             onClick={() => setShowAiDrawer(!showAiDrawer)}
-            style={isAquaTheme && !showAiDrawer ? liquidPillStyle : undefined}
+            style={isGlassTheme && !showAiDrawer ? liquidPillStyle : undefined}
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 transition-all active:scale-95 ${
               showAiDrawer
                 ? 'bg-purple-600 text-white border-purple-500 shadow-xs'
@@ -1696,7 +1701,7 @@ export default function CodeStudio() {
                 role="menu"
                 style={liquidMenuStyle}
                 className={`absolute right-0 mt-1.5 w-52 rounded-xl border p-1.5 shadow-2xl z-[100] text-xs space-y-0.5 animate-in fade-in zoom-in-95 duration-100 ${
-                  isAquaTheme
+                  isGlassTheme
                     ? ''
                     : isDark
                       ? 'bg-[#161b22] border-gray-700 text-gray-200'
@@ -1800,7 +1805,7 @@ export default function CodeStudio() {
         <div
           style={liquidGlassStyle}
           className={`border-b px-4 py-1.5 flex items-center justify-between gap-3 text-xs shrink-0 ${
-            isAquaTheme
+            isGlassTheme
               ? ''
               : isDark
                 ? 'bg-indigo-950/35 border-indigo-500/25 text-indigo-200'
@@ -1858,7 +1863,7 @@ export default function CodeStudio() {
         <div
           style={liquidGlassStyle}
           className={`border-b px-4 py-2.5 flex items-center justify-between gap-4 text-xs shrink-0 ${
-            isAquaTheme ? '' : isDark ? 'bg-[#1f242c] border-gray-700' : 'bg-gray-100 border-gray-200'
+            isGlassTheme ? '' : isDark ? 'bg-[#1f242c] border-gray-700' : 'bg-gray-100 border-gray-200'
           }`}
         >
           <div className="flex items-center gap-2">
@@ -1966,7 +1971,7 @@ export default function CodeStudio() {
           forceReadOnly={isWorkflowViewLink}
         />
       ) : (
-        <div className="code-studio-workspace flex flex-1 min-h-0 overflow-hidden bg-transparent" data-theme={colorMode}>
+        <div className="code-studio-workspace flex flex-1 min-h-0 overflow-hidden bg-transparent" data-theme={isSkyLight ? 'sky-light' : colorMode}>
           {fileAction && (
             <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
               <section
@@ -2055,7 +2060,7 @@ export default function CodeStudio() {
             style={liquidGlassStyle}
             className={`w-56 md:w-64 border-r flex flex-col shrink-0 min-h-0 ${surfaceBarClass}`}
           >
-            <div className={`border-b p-2.5 space-y-2 shrink-0 ${isAquaTheme ? 'border-white/25 dark:border-white/10' : isDark ? 'border-gray-800' : 'border-gray-200'}`}>
+            <div className={`border-b p-2.5 space-y-2 shrink-0 ${isGlassTheme ? 'border-white/25 dark:border-white/10' : isDark ? 'border-gray-800' : 'border-gray-200'}`}>
               <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                 <span>Files ({files.length})</span>
                 <button type="button" onClick={() => void fetchRepoFiles(repoInput, selectedBranch)} className="hover:opacity-80" title="Refresh tree">
@@ -2087,7 +2092,7 @@ export default function CodeStudio() {
                   disabled={!selectedBranch}
                   style={liquidPillStyle}
                   className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-semibold disabled:opacity-40 ${
-                    isAquaTheme
+                    isGlassTheme
                       ? 'text-gray-800 dark:text-gray-200 hover:brightness-105'
                       : isDark ? 'border-gray-700 text-gray-300 hover:bg-gray-800' : 'border-gray-200 text-gray-700 hover:bg-gray-100'
                   }`}
@@ -2101,7 +2106,7 @@ export default function CodeStudio() {
                   disabled={!selectedBranch}
                   style={liquidPillStyle}
                   className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-semibold disabled:opacity-40 ${
-                    isAquaTheme
+                    isGlassTheme
                       ? 'text-gray-800 dark:text-gray-200 hover:brightness-105'
                       : isDark ? 'border-gray-700 text-gray-300 hover:bg-gray-800' : 'border-gray-200 text-gray-700 hover:bg-gray-100'
                   }`}
@@ -2118,7 +2123,7 @@ export default function CodeStudio() {
                   disabled={!files.length}
                   style={liquidPillStyle}
                   className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-semibold disabled:opacity-40 ${
-                    isAquaTheme
+                    isGlassTheme
                       ? 'text-gray-800 dark:text-gray-200 hover:text-rose-600'
                       : isDark ? 'border-gray-700 text-gray-300 hover:border-rose-800 hover:text-rose-300' : 'border-gray-200 text-gray-700 hover:border-rose-300 hover:text-rose-700'
                   }`}
@@ -2174,7 +2179,7 @@ export default function CodeStudio() {
                           <span className="ml-auto text-[10px] opacity-50">{folderItems.length}</span>
                         </button>
                         {!isCollapsed && (
-                          <div className={`ml-2.5 pl-1.5 border-l space-y-0.5 ${isAquaTheme ? 'border-white/40 dark:border-white/15' : isDark ? 'border-gray-800' : 'border-gray-200'}`}>
+                          <div className={`ml-2.5 pl-1.5 border-l space-y-0.5 ${isGlassTheme ? 'border-white/40 dark:border-white/15' : isDark ? 'border-gray-800' : 'border-gray-200'}`}>
                             {folderItems.map((file) =>
                               renderFileRow(file, file.path.split('/').pop() || file.path)
                             )}
@@ -2206,10 +2211,10 @@ export default function CodeStudio() {
                       <div
                         key={tab.path}
                         onClick={() => setActiveFile(tab.path)}
-                        style={isAquaTheme && isActive ? liquidPillStyle : undefined}
+                        style={isGlassTheme && isActive ? liquidPillStyle : undefined}
                         className={`flex items-center gap-2 px-3 py-1 rounded-t-lg text-xs font-mono cursor-pointer transition-all border-b-2 shrink-0 ${
                           isActive
-                            ? isAquaTheme
+                            ? isGlassTheme
                               ? 'text-gray-950 dark:text-white border-cyan-500 font-semibold'
                               : isDark
                                 ? 'bg-[#0d1117] text-white border-indigo-500'
@@ -2258,7 +2263,7 @@ export default function CodeStudio() {
 
               <Editor
                 height="100%"
-                theme={isDark ? 'vs-dark' : 'light'}
+                theme={isDark || isSkyLight ? 'vs-dark' : 'light'}
                 language={getLanguageFromPath(activeFile)}
                 value={activeFileContent}
                 onMount={handleEditorDidMount}
@@ -2365,7 +2370,7 @@ export default function CodeStudio() {
               <div
                 style={{ width: `${assistantWidth}px`, maxWidth: '60vw', ...(liquidGlassStyle || {}) }}
                 className={`flex shrink-0 flex-col border-l shadow-2xl min-h-0 ${
-                  isAquaTheme ? '' : isDark ? 'border-gray-800 bg-[#161b22]' : 'border-gray-200 bg-white'
+                  isGlassTheme ? '' : isDark ? 'border-gray-800 bg-[#161b22]' : 'border-gray-200 bg-white'
                 } ${isResizingAssistant ? 'select-none' : 'animate-in slide-in-from-right-10 duration-200'}`}
               >
                 <div className={`p-3 border-b flex items-center justify-between shrink-0 ${isDark ? 'border-gray-800' : 'border-gray-200/70'}`}>
@@ -2506,11 +2511,11 @@ export default function CodeStudio() {
                         )}
 
                         <div
-                          style={isAquaTheme && msg.sender === 'assistant' ? liquidPillStyle : undefined}
+                          style={isGlassTheme && msg.sender === 'assistant' ? liquidPillStyle : undefined}
                           className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
                             msg.sender === 'user'
                               ? 'bg-purple-600 text-white shadow-xs'
-                              : isAquaTheme
+                              : isGlassTheme
                                 ? 'border text-gray-900 dark:text-gray-100'
                                 : isDark
                                   ? 'bg-[#0d1117] border border-gray-800 text-gray-200'
@@ -2583,7 +2588,7 @@ export default function CodeStudio() {
                   onSubmit={(e) => void handleAskAi(e)}
                   style={liquidGlassStyle}
                   className={`space-y-2 border-t p-3 shrink-0 ${
-                    isAquaTheme ? '' : isDark ? 'border-gray-800 bg-[#0d1117]' : 'border-gray-200 bg-gray-50'
+                    isGlassTheme ? '' : isDark ? 'border-gray-800 bg-[#0d1117]' : 'border-gray-200 bg-gray-50'
                   }`}
                 >
                   <div className="flex flex-wrap gap-1">
@@ -2597,7 +2602,7 @@ export default function CodeStudio() {
                         onClick={() => setAiPrompt(suggestion)}
                         style={liquidPillStyle}
                         className={`rounded-full border px-2 py-0.5 text-[9px] transition ${
-                          isAquaTheme
+                          isGlassTheme
                             ? 'text-gray-800 dark:text-gray-200 hover:brightness-105'
                             : isDark
                               ? 'border-gray-800 text-gray-400 hover:border-purple-700/70 hover:text-purple-200'

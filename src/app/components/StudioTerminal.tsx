@@ -195,8 +195,9 @@ export default function StudioTerminal({
 }: StudioTerminalProps) {
   const { themeMode, theme: colorMode } = useTheme();
   const accent = useAccentTheme();
-  const isAquaTheme = themeMode === 'aqua-dark';
   const isAquaDark = themeMode === 'aqua-dark';
+  const isSkyLight = themeMode === 'sky-light';
+  const isGlassTheme = isAquaDark || isSkyLight;
   const isDark = colorMode === 'dark' || isAquaDark;
 
   const [logs, setLogs] = useState<TerminalLog[]>(() => [
@@ -710,32 +711,36 @@ Modified tabs (${dirtyFiles.length}): ${
     setTimeout(() => setCopiedLogs(false), 1800);
   };
 
-  const glassHeaderStyle: CSSProperties | undefined = isAquaTheme
+  const glassHeaderStyle: CSSProperties | undefined = isGlassTheme
     ? {
-        backgroundColor: isAquaDark ? 'rgba(15, 23, 42, 0.58)' : 'rgba(255, 255, 255, 0.45)',
+        backgroundColor: isAquaDark
+          ? 'rgba(15, 23, 42, 0.58)'
+          : 'color-mix(in srgb, var(--card) 68%, transparent)',
         backdropFilter: 'blur(20px) saturate(165%)',
         WebkitBackdropFilter: 'blur(20px) saturate(165%)',
-        borderColor: isAquaDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.55)',
+        borderColor: isAquaDark ? 'rgba(255, 255, 255, 0.14)' : 'var(--border)',
       }
     : undefined;
 
   return (
     <div
+      style={isSkyLight ? { borderColor: 'var(--border)' } : undefined}
       className={`z-10 flex shrink-0 flex-col border-t transition-all duration-300 ${
         isOpen ? 'h-64' : 'h-9'
       } ${
-        isAquaTheme
+        isGlassTheme
           ? 'border-white/30 bg-transparent dark:border-white/10'
           : isDark
             ? 'border-gray-800 bg-[#0d1117]'
             : 'border-gray-200 bg-white'
       }`}
+      data-theme={isSkyLight ? 'sky-light' : colorMode}
     >
       {/* Terminal Header & Lifecycle Action Pills */}
       <div
         style={glassHeaderStyle}
         className={`flex h-9 shrink-0 select-none items-center justify-between gap-2 border-b px-3 text-xs overflow-x-auto custom-scrollbar ${
-          isAquaTheme
+          isGlassTheme
             ? ''
             : isDark
               ? 'border-gray-800 bg-[#161b22]'
@@ -902,6 +907,14 @@ Modified tabs (${dirtyFiles.length}): ${
       {/* Collapsible Deploy Hook Bar */}
       {isOpen && showDeployConfig && (
         <div
+          style={
+            isSkyLight
+              ? {
+                  backgroundColor: 'color-mix(in srgb, var(--card) 68%, transparent)',
+                  borderColor: 'var(--border)',
+                }
+              : undefined
+          }
           className={`flex items-center gap-2 border-b px-3 py-1.5 text-[11px] shrink-0 ${
             isDark ? 'border-gray-800 bg-[#11161e]' : 'border-gray-200 bg-gray-50'
           }`}
@@ -970,12 +983,20 @@ Modified tabs (${dirtyFiles.length}): ${
               void executeCommand(command);
             }}
             className={`flex h-9 shrink-0 items-center gap-2 border-t px-3 ${
-              isAquaTheme
+              isGlassTheme
                 ? 'border-white/25 bg-white/20 dark:border-white/10 dark:bg-slate-900/30'
                 : isDark
                   ? 'border-gray-800/80 bg-[#0d1117]'
                   : 'border-gray-200 bg-gray-50/70'
             }`}
+            style={
+              isSkyLight
+                ? {
+                    backgroundColor: 'color-mix(in srgb, var(--input-background) 76%, transparent)',
+                    borderColor: 'var(--border)',
+                  }
+                : undefined
+            }
           >
             <span className="font-mono text-xs font-bold text-emerald-500">❯</span>
             <input

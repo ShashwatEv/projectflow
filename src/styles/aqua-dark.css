@@ -393,3 +393,55 @@ html.dark[data-theme-mode="aqua-dark"] :is(.app-header, .app-sidebar, .app-mobil
     inset 0 1px 0 rgb(255 255 255 / 92%) !important;
 }
 
+html.dark[data-theme-mode="aqua-dark"] .app-sidebar .app-nav-link:not([aria-current="page"]) {
+  color: #c8ddda !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .app-sidebar .app-nav-link:not([aria-current="page"]) > span:first-child {
+  color: #a9c7c3 !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .app-sidebar .app-nav-link:hover:not([aria-current="page"]) {
+  color: #f0fffc !important;
+  background-color: color-mix(in srgb, var(--app-accent, #2dd4bf) 16%, transparent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent, #2dd4bf) 30%, transparent);
+}
+
+html.dark[data-theme-mode="aqua-dark"] .app-sidebar .app-nav-link[aria-current="page"] {
+  color: color-mix(in srgb, var(--app-accent, #2dd4bf) 46%, #e6fffb) !important;
+  background-color: color-mix(in srgb, var(--app-accent, #2dd4bf) 22%, transparent) !important;
+  background-image: none !important;
+  border: 1px solid color-mix(in srgb, var(--app-accent, #2dd4bf) 48%, transparent) !important;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--app-accent, #2dd4bf) 24%, transparent),
+    0 4px 16px color-mix(in srgb, var(--app-accent, #2dd4bf) 16%, transparent) !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .app-sidebar .app-nav-link[aria-current="page"] > span:not([aria-hidden="true"]) {
+  color: #e6fffb !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .app-sidebar nav > button[aria-expanded] {
+  color: #a9c7c3 !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .app-sidebar .app-nav-link:focus-visible,
+html.dark[data-theme-mode="aqua-dark"] .app-mobile-bottom-nav button:focus-visible {
+  outline: 2px solid #99f6e4 !important;
+  outline-offset: 2px;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .app-mobile-bottom-nav button:not([aria-current="page"]):not([role="switch"]):not([data-aqua-control="indicator"]):not([data-aqua-control="accent-swatch"]):not(:disabled) {
+  color: #c8ddda !important;
+}
+
+html.dark[data-theme-mode="aqua-dark"] .app-mobile-bottom-nav button[aria-current="page"]:not([role="switch"]):not([data-aqua-control="indicator"]):not([data-aqua-control="accent-swatch"]):not(:disabled) {
+  color: #e6fffb !important;
+  background-color: color-mix(in srgb, var(--app-accent, #2dd4bf) 18%, transparent) !important;
+  background-image: none !important;
+  border-color: color-mix(in srgb, var(--app-accent, #2dd4bf) 45%, transparent) !important;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--app-accent, #2dd4bf) 28%, transparent),
+    0 3px 12px color-mix(in srgb, var(--app-accent, #2dd4bf) 15%, transparent) !important;
+}
+

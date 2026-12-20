@@ -170,7 +170,8 @@ export default function ProjectWorkflowCanvas({
 }: ProjectWorkflowCanvasProps) {
   const { theme, themeMode } = useTheme();
   const isAquaDark = themeMode === 'aqua-dark';
-  const isAquaTheme = isAquaDark;
+  const isSkyLight = themeMode === 'sky-light';
+  const isGlassTheme = isAquaDark || isSkyLight;
   const isDark = theme === 'dark' || isAquaDark;
   const isLight = !isDark;
 
@@ -780,25 +781,29 @@ export default function ProjectWorkflowCanvas({
   const taskTitle = (id: string | null) =>
     tasks.find((task) => task.id === id)?.title || 'Unlinked task';
 
-  const glassSurfaceStyle: CSSProperties | undefined = isAquaTheme
+  const glassSurfaceStyle: CSSProperties | undefined = isGlassTheme
     ? {
-        backgroundColor: isAquaDark ? 'rgba(13, 21, 36, 0.56)' : 'rgba(255, 255, 255, 0.42)',
+        backgroundColor: isAquaDark
+          ? 'rgba(13, 21, 36, 0.56)'
+          : 'color-mix(in srgb, var(--card) 68%, transparent)',
         backdropFilter: 'blur(20px) saturate(170%)',
         WebkitBackdropFilter: 'blur(20px) saturate(170%)',
-        borderColor: isAquaDark ? 'rgba(125, 211, 252, 0.2)' : 'rgba(255, 255, 255, 0.72)',
+        borderColor: isAquaDark ? 'rgba(125, 211, 252, 0.2)' : 'var(--border)',
       }
     : undefined;
 
-  const glassCardStyle: CSSProperties | undefined = isAquaTheme
+  const glassCardStyle: CSSProperties | undefined = isGlassTheme
     ? {
-        backgroundColor: isAquaDark ? 'rgba(15, 23, 42, 0.66)' : 'rgba(255, 255, 255, 0.66)',
+        backgroundColor: isAquaDark
+          ? 'rgba(15, 23, 42, 0.66)'
+          : 'color-mix(in srgb, var(--card) 80%, transparent)',
         backdropFilter: 'blur(16px) saturate(165%)',
         WebkitBackdropFilter: 'blur(16px) saturate(165%)',
-        borderColor: isAquaDark ? 'rgba(125, 211, 252, 0.24)' : 'rgba(255, 255, 255, 0.82)',
+        borderColor: isAquaDark ? 'rgba(125, 211, 252, 0.24)' : 'var(--border)',
       }
     : undefined;
 
-  const barSurfaceClass = isAquaTheme
+  const barSurfaceClass = isGlassTheme
     ? ''
     : isLight
       ? 'border-gray-200 bg-white'
@@ -811,13 +816,14 @@ export default function ProjectWorkflowCanvas({
   if (!projectId) {
     return (
       <div
-        className={`flex min-h-0 flex-1 items-center justify-center p-8 text-center ${
-          isAquaTheme
+        className={`project-workflow-canvas flex min-h-0 flex-1 items-center justify-center p-8 text-center ${
+          isGlassTheme
             ? 'bg-transparent text-gray-900 dark:text-gray-100'
             : isLight
               ? 'bg-gray-50 text-gray-600'
               : 'bg-[#0d1117] text-gray-300'
         }`}
+        data-theme={isSkyLight ? 'sky-light' : theme}
       >
         <div>
           <Workflow className="mx-auto mb-3 text-indigo-500" size={32} />
@@ -829,13 +835,14 @@ export default function ProjectWorkflowCanvas({
 
   return (
     <div
-      className={`flex min-h-0 flex-1 flex-col overflow-hidden ${
-        isAquaTheme
+      className={`project-workflow-canvas flex min-h-0 flex-1 flex-col overflow-hidden ${
+        isGlassTheme
           ? 'bg-transparent text-gray-900 dark:text-gray-100'
           : isLight
             ? 'bg-gray-50 text-gray-800'
             : 'bg-[#0d1117] text-gray-200'
       }`}
+      data-theme={isSkyLight ? 'sky-light' : theme}
     >
       {/* Workflow Header */}
       <header
@@ -1158,7 +1165,7 @@ export default function ProjectWorkflowCanvas({
         {showHistory && (
           <div
             className={`grid gap-4 border-t px-4 py-3 lg:grid-cols-2 ${
-              isAquaTheme
+              isGlassTheme
                 ? 'border-white/25 dark:border-white/10'
                 : isLight
                   ? 'border-gray-100 bg-gray-50'
@@ -1194,7 +1201,7 @@ export default function ProjectWorkflowCanvas({
                         key={run.id}
                         style={glassCardStyle}
                         className={`rounded-lg border p-2.5 ${
-                          isAquaTheme ? '' : isLight ? 'border-gray-200 bg-white' : 'border-gray-800 bg-[#161b22]'
+                          isGlassTheme ? '' : isLight ? 'border-gray-200 bg-white' : 'border-gray-800 bg-[#161b22]'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1269,7 +1276,7 @@ export default function ProjectWorkflowCanvas({
                       key={version.id}
                       style={glassCardStyle}
                       className={`flex items-center justify-between gap-2 rounded-lg border p-2.5 ${
-                        isAquaTheme ? '' : isLight ? 'border-gray-200 bg-white' : 'border-gray-800 bg-[#161b22]'
+                        isGlassTheme ? '' : isLight ? 'border-gray-200 bg-white' : 'border-gray-800 bg-[#161b22]'
                       }`}
                     >
                       <span className={`text-xs ${isLight ? 'text-gray-800' : 'text-gray-200'}`}>
@@ -1304,12 +1311,14 @@ export default function ProjectWorkflowCanvas({
       <div className="flex min-h-0 flex-1 bg-transparent">
         <div
           className={`relative min-w-0 flex-1 overflow-auto ${
-            isAquaTheme ? 'bg-transparent' : isLight ? 'bg-white' : 'bg-[#0d1117]'
+            isGlassTheme ? 'bg-transparent' : isLight ? 'bg-white' : 'bg-[#0d1117]'
           }`}
           style={{
-            backgroundImage: isLight
-              ? 'radial-gradient(rgba(15, 118, 110, 0.24) 0.85px, transparent 0.85px)'
-              : 'radial-gradient(rgba(148, 163, 184, 0.25) 0.85px, transparent 0.85px)',
+            backgroundImage: isSkyLight
+              ? 'radial-gradient(color-mix(in srgb, var(--foreground) 25%, transparent) 0.85px, transparent 0.85px)'
+              : isLight
+                ? 'radial-gradient(rgba(15, 118, 110, 0.24) 0.85px, transparent 0.85px)'
+                : 'radial-gradient(rgba(148, 163, 184, 0.25) 0.85px, transparent 0.85px)',
             backgroundSize: `${24 * scale}px ${24 * scale}px`,
           }}
         >
@@ -1339,7 +1348,10 @@ export default function ProjectWorkflowCanvas({
                   markerHeight="7"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 0 L 10 5 L 0 10 z" fill={isLight ? '#475569' : '#94a3b8'} />
+                  <path
+                    d="M 0 0 L 10 5 L 0 10 z"
+                    fill={isSkyLight ? 'var(--muted-foreground)' : isLight ? '#475569' : '#94a3b8'}
+                  />
                 </marker>
               </defs>
               {workflow.edges.map((edge) => {
@@ -1356,7 +1368,7 @@ export default function ProjectWorkflowCanvas({
                     <path
                       d={`M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`}
                       fill="none"
-                      stroke={isLight ? '#64748b' : '#94a3b8'}
+                      stroke={isSkyLight ? 'var(--muted-foreground)' : isLight ? '#64748b' : '#94a3b8'}
                       strokeWidth="2"
                       markerEnd="url(#workflow-arrow)"
                     />
@@ -1424,7 +1436,7 @@ export default function ProjectWorkflowCanvas({
                       : isLight
                         ? 'border-gray-200 hover:border-indigo-300'
                         : 'border-gray-700 hover:border-gray-500'
-                  } ${isAquaTheme ? '' : isLight ? 'bg-white' : 'bg-[#161b22]'} ${
+                  } ${isGlassTheme ? '' : isLight ? 'bg-white' : 'bg-[#161b22]'} ${
                     connectingFrom
                       ? 'cursor-crosshair'
                       : canEdit
@@ -1468,7 +1480,7 @@ export default function ProjectWorkflowCanvas({
               <div
                 style={glassCardStyle}
                 className={`absolute left-1/2 top-1/2 w-76 -translate-x-1/2 -translate-y-1/2 rounded-2xl border p-6 text-center shadow-lg ${
-                  isAquaTheme ? '' : isLight ? 'border-gray-200 bg-white text-gray-600' : 'border-gray-800 bg-[#161b22] text-gray-400'
+                  isGlassTheme ? '' : isLight ? 'border-gray-200 bg-white text-gray-600' : 'border-gray-800 bg-[#161b22] text-gray-400'
                 }`}
               >
                 <Workflow className="mx-auto mb-3 text-indigo-500" size={32} />
