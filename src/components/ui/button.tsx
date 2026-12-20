@@ -1,7 +1,6 @@
 'use client';
 
-import type * as React from 'react';
-import { Button as BaseButton } from '@base-ui/react/button';
+import * as React from 'react';
 import { LiquiGlass, type LiquiGlassProps } from '@liqui-design/glass';
 import { cva, type VariantProps } from 'class-variance-authority';
 
@@ -69,48 +68,71 @@ const BUTTON_GLASS = {
 } satisfies Partial<LiquiGlassProps>;
 
 export interface ButtonProps
-  extends BaseButton.Props,
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof solidButtonVariants> {
   glass?: Partial<LiquiGlassProps>;
 }
 
-export function Button({
-  variant = 'glass',
-  size = 'md',
-  glass,
-  className,
-  style,
-  ...props
-}: ButtonProps) {
-  if (variant !== 'glass') {
-    return (
-      <BaseButton
-        {...props}
-        style={{
-          ['--lq-r' as string]: `${glass?.radius ?? BUTTON_GLASS.radius}px`,
-          ['--lq-h' as string]: `${SOLID_HEIGHT[size ?? 'md']}px`,
-          ...(style as React.CSSProperties),
-        }}
-        className={cn(solidButtonVariants({ variant, size }), className)}
-      />
-    );
-  }
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  function Button(
+    {
+      variant = 'glass',
+      size = 'md',
+      glass,
+      className,
+      style,
+      children,
+      ...props
+    },
+    ref,
+  ) {
+    if (variant !== 'glass') {
+      return (
+        <button
+          {...props}
+          ref={ref}
+          style={{
+            '--lq-r': `${glass?.radius ?? BUTTON_GLASS.radius}px`,
+            '--lq-h': `${SOLID_HEIGHT[size ?? 'md']}px`,
+            ...style,
+          } as React.CSSProperties}
+          className={cn(solidButtonVariants({ variant, size }), className)}
+        >
+          {children}
+        </button>
+      );
+    }
 
-  return (
-    <BaseButton
-      {...props}
-      style={style}
-      nativeButton={false}
-      className={cn(glassButtonVariants(), className)}
-      render={
+    return (
+      <button
+        {...props}
+        ref={ref}
+        style={style}
+        className={cn(
+          'group relative isolate inline-flex cursor-pointer select-none items-center justify-center overflow-hidden outline-none',
+          'transition-[transform,box-shadow] duration-150 active:scale-[0.97]',
+          'disabled:cursor-not-allowed disabled:opacity-50',
+          className,
+        )}
+      >
         <LiquiGlass
           {...BUTTON_GLASS}
           {...glass}
-          contentClassName={glassButtonContentVariants({ size })}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0"
         />
-      }
-    />
-  );
-}
+        <span
+          className={cn(
+            'relative z-10 inline-flex items-center justify-center',
+            glassButtonVariants(),
+            glassButtonContentVariants({ size }),
+          )}
+        >
+          {children}
+        </span>
+      </button>
+    );
+  },
+);
 
 export { solidButtonVariants as buttonVariants };
